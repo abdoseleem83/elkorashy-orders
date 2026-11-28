@@ -2198,6 +2198,10 @@ html .sico.haslogo .sico-logo .slogo{width:100%;height:auto;max-height:none;obje
 .sh-thumb.shp{width:76px;height:56px;background:#fff;border:1px solid rgba(120,140,180,.3);}
 .sh-thumb.shp .pcshape{height:100%;width:100%;max-width:none;border:0;padding:3px;margin:0;border-radius:0;background:transparent;}
 .pc-head .pclogo,.cartgrouptitle .pclogo,.hres .pclogo{margin:0 0 0 8px;display:inline-block;vertical-align:middle;}
+/* v330: في رأس الكارت المفتوح الرسمة واللوجو ياخدوا مقاسهم بس، والاسم ياخد الباقي (قبل كده الرسمة كانت 88% من العرض فالاسم يتقطع ويتداخل مع شارة الأنواع) */
+.pc-head .pcshape{width:auto;max-width:92px;min-width:56px;flex:0 0 auto;height:40px;}
+.pc-head .pclogo{flex:0 0 auto;max-width:64px;}
+.pc-head .pc-name{flex:1 1 0;min-width:0;overflow-wrap:anywhere;}
 .cartgrouptitle{display:flex;align-items:center;gap:8px;}
 /* عدسة البحث أصغر (v276) */
 .fixedsearch{margin:0 12px 6px !important;}
@@ -2370,7 +2374,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v329-lengths';
+const APP_BUILD = 'v330-header';
 const MIN_SERVER_BUILD = 'v320';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
 const APP_URL = 'https://abdoseleem83.github.io/elkorashy-orders/';
