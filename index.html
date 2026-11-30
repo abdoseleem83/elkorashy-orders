@@ -892,6 +892,12 @@ button.mini2027{cursor:pointer;}
 .sh-dot.on i{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--shb);transform:scale(1.04)}
 .sh-dot b{font-size:13.5px;font-weight:900}
 .sh-dot small{font-size:11.5px;color:var(--shm);font-weight:700;min-height:14px}
+.sh-dot small{border-radius:999px;padding:1px 7px;line-height:1.5}
+.sh-dot small:empty{display:none}
+.sh-dot.ok small{background:#16A34A;color:#fff!important}
+.sh-dot.low small{background:#F59E0B;color:#fff!important}
+.sh-dot.out small,.sh-dot.off small{background:#DC2626;color:#fff!important}
+.pt-av{font-style:normal;font-size:10px;font-weight:900;border-radius:999px;padding:1px 7px;background:#16A34A;color:#fff;line-height:1.5;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .sh-dot.out i{border:2px dashed #DC2626}.sh-dot.low small{color:#B45309}.sh-dot.out small{color:#B91C1C}.sh-dot.off{opacity:.35}
 .sh-rows{display:flex;flex-direction:column;gap:6px}
 .sh-qtop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 2px;min-height:18px}
@@ -2374,7 +2380,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v330-header';
+const APP_BUILD = 'v331-avail';
 const MIN_SERVER_BUILD = 'v320';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
 const APP_URL = 'https://abdoseleem83.github.io/elkorashy-orders/';
@@ -7226,6 +7232,16 @@ function renderProductSheet_(s, moveChip=''){
     </div></div>`;
 }
 
+// v331: علامة توضيح تحت اسم الصنف (كرافت/كومبن/نيو) للأصناف اللي ليها أكتر من لون: «متاح: أبيض فقط». للتوضيح بس، مفيهاش أرقام وما بتغيّرش الكمية.
+function availNote_(main, rows, av){
+  try{
+    if(!/كومبن|كرافت|نيو/.test(main) || !av || !av.tracked || rows.length<2) return '';
+    const ok = rows.filter(r=>r.available!==false && ['ok','low','crit'].includes(colorStockLevel(r)));
+    if(!ok.length) return '';
+    const txt = ok.length===rows.length ? 'متاح: كل الألوان' : 'متاح: ' + (ok.length===1 ? ok[0].color + ' فقط' : ok.map(r=>r.color).join('، '));
+    return `<em class="pt-av">${esc(txt)}</em>`;
+  }catch(e){ return ''; }
+}
 function renderProductCard_(main, n, inlineKeys){
   const stagedEntry = state.staged.find(x=>x.key===stagedKey(main, n));
   const isStaged = !!stagedEntry;
@@ -7285,7 +7301,7 @@ function renderProductCard_(main, n, inlineKeys){
       ${lvl ? `<i class="pt-dot ${lvl}" aria-label="${lvlTxt}"></i>` : ''}
       ${pcShape_(main, n)}
       <span class="pc-name pt-name">${nameHtml_(main, n)}</span>
-      
+      ${availNote_(main, withColors, av)}
       ${unavailable ? '<em class="pt-tag off">موقوف</em>' : (inCart ? '<em class="pt-tag">في السلة</em>' : '')}
       ${inlineMove?`</button>${inlineMove}`:''}
     </${pickTag}>`;
