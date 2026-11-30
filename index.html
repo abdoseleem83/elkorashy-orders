@@ -897,7 +897,8 @@ button.mini2027{cursor:pointer;}
 .sh-dot.ok small{background:#16A34A;color:#fff!important}
 .sh-dot.low small{background:#F59E0B;color:#fff!important}
 .sh-dot.out small,.sh-dot.off small{background:#DC2626;color:#fff!important}
-.pt-av{font-style:normal;font-size:10px;font-weight:900;border-radius:999px;padding:1px 7px;background:#16A34A;color:#fff;line-height:1.5;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pt-av.out{background:#DC2626;}
+.pt-av{font-style:normal;font-size:10px;font-weight:900;border-radius:10px;padding:2px 7px;background:#16A34A;color:#fff;line-height:1.45;max-width:100%;box-sizing:border-box;white-space:normal;overflow:visible;text-align:center;word-break:normal;overflow-wrap:break-word;}
 .sh-dot.out i{border:2px dashed #DC2626}.sh-dot.low small{color:#B45309}.sh-dot.out small{color:#B91C1C}.sh-dot.off{opacity:.35}
 .sh-rows{display:flex;flex-direction:column;gap:6px}
 .sh-qtop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 2px;min-height:18px}
@@ -2380,7 +2381,8 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v331-avail';
+const APP_BUILD = 'v332';
+const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v320';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
 const APP_URL = 'https://abdoseleem83.github.io/elkorashy-orders/';
@@ -5408,7 +5410,7 @@ function renderGlobalError(){
 async function checkSendCompatibility_(){
   state.toolsOpen=false;state.showDiag=true;state.diagText='جارٍ فحص التوافق فقط، من غير إرسال طلب أو تعديل بيانات…';render();
   const standalone=window.matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
-  const lines=['فحص توافق الإرسال، لا يرسل طلبات ولا يغيّر بياناتك','نسخة التطبيق: '+APP_BUILD,'وضع الفتح: '+(standalone?'أيقونة التطبيق المثبّت':'نافذة المتصفح'),'اتصال آمن: '+(window.isSecureContext?'نعم':'لا')];
+  const lines=['فحص توافق الإرسال، لا يرسل طلبات ولا يغيّر بياناتك','نسخة التطبيق: '+APP_VER_AR,'وضع الفتح: '+(standalone?'أيقونة التطبيق المثبّت':'نافذة المتصفح'),'اتصال آمن: '+(window.isSecureContext?'نعم':'لا')];
   let supported=false;
   try{
     if(!window.isSecureContext || !navigator.locks || typeof navigator.locks.request!=='function')throw Error('API_UNAVAILABLE');
@@ -6371,7 +6373,7 @@ function renderHeader(){
   <div class="profile-bar"><span></span><span></span><span></span><span></span><span></span></div>
   ${stripHtml_}
   </div></div>
-  <div class="versionline" style="text-align:center;font-size:11.2px;color:var(--muted);padding:2px;">نسخة ${APP_BUILD}${CREDIT_LINE ? ` · ${esc(CREDIT_LINE)}` : ''}</div>
+  <div class="versionline" style="text-align:center;font-size:11.2px;color:var(--muted);padding:2px;">الإصدار ${APP_VER_AR}${CREDIT_LINE ? ` · ${esc(CREDIT_LINE)}` : ''}</div>
   `;
 }
 
@@ -7235,9 +7237,13 @@ function renderProductSheet_(s, moveChip=''){
 // v331: علامة توضيح تحت اسم الصنف (كرافت/كومبن/نيو) للأصناف اللي ليها أكتر من لون: «متاح: أبيض فقط». للتوضيح بس، مفيهاش أرقام وما بتغيّرش الكمية.
 function availNote_(main, rows, av){
   try{
-    if(!/كومبن|كرافت|نيو/.test(main) || !av || !av.tracked || rows.length<2) return '';
+    if(!/كومبن|كرافت|نيو/.test(main) || !av || !av.tracked || !rows.length) return '';
     const ok = rows.filter(r=>r.available!==false && ['ok','low','crit'].includes(colorStockLevel(r)));
-    if(!ok.length) return '';
+    if(!ok.length){
+      // v332: مفيش أي لون متاح خالص → «غير متوفر» بخلفية حمراء (الصنف الموقوف يدويًا ليه علامة «موقوف» الخاصة بيه)
+      return rows.every(r=>r.available===false) ? '' : `<em class="pt-av out">غير متوفر</em>`;
+    }
+    if(rows.length<2) return '';
     const txt = ok.length===rows.length ? 'متاح: كل الألوان' : 'متاح: ' + (ok.length===1 ? ok[0].color + ' فقط' : ok.map(r=>r.color).join('، '));
     return `<em class="pt-av">${esc(txt)}</em>`;
   }catch(e){ return ''; }
@@ -7301,7 +7307,7 @@ function renderProductCard_(main, n, inlineKeys){
       ${lvl ? `<i class="pt-dot ${lvl}" aria-label="${lvlTxt}"></i>` : ''}
       ${pcShape_(main, n)}
       <span class="pc-name pt-name">${nameHtml_(main, n)}</span>
-      ${availNote_(main, withColors, av)}
+      ${availNote_(main, uniqueColorRows_(main, n), av)}
       ${unavailable ? '<em class="pt-tag off">موقوف</em>' : (inCart ? '<em class="pt-tag">في السلة</em>' : '')}
       ${inlineMove?`</button>${inlineMove}`:''}
     </${pickTag}>`;
