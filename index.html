@@ -2381,7 +2381,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v334';
+const APP_BUILD = 'v336';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v320';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -7140,12 +7140,13 @@ function grpAvailTag_(g){
   }catch(e){ return ''; }
 }
 function renderGroupCard_(g){
+  GRP_REG_[g.key] = g.items;
   const open = state.openGroup === g.key;
   const inCart = g.items.some(it=>state.cart.some(c=>c.main===it.e.main && c.product===it.e.name));
   const lvl = groupLevel_(g.items);
   if(!open){
     return `
-    <button type="button" class="pcard pt grp ${inCart?'incart':''}" data-act="open-group" data-val="${esc(g.key)}">
+    <button type="button" class="pcard pt grp ${inCart?'incart':''}" data-act="grp-open" data-val="${esc(g.key)}">
       ${lvl ? `<i class="pt-dot ${lvl}"></i>` : ''}
       ${groupShape_(g)}
       <span class="pc-name pt-name">${nameHtml_(g.items[0].e.main, g.base)}</span>
@@ -7153,7 +7154,7 @@ function renderGroupCard_(g){
     </button>`;
   }
   return `
-    <div class="pcard exp grpcard">
+    <div class="pcard exp grpcard" style="grid-column:1/-1;">
       <div class="pc-head" data-act="open-group" data-val="${esc(g.key)}">${groupShape_(g)}<span class="pc-name">${nameHtml_(g.items[0].e.main, g.base)}</span><span class="incarttag">▴</span></div>
       <div class="vchips" role="group" aria-label="نوع الصنف">
         ${g.items.map(it=>{ const a = productAvail_(it.e.main, it.e.name); const gr = a.groups, inN = gr.ok.length+gr.low.length+gr.crit.length;
@@ -7202,6 +7203,7 @@ async function moveAccInline_(main,product,group){
 
 // ===== الورقة السفلية: بتفتح لما الموزع يدوس على صنف (نفس منطق التحديد والتأكيد القديم) =====
 let sheetBuf_ = [];
+let GRP_REG_ = {};   // v336: المجموعات (أصناف بأطوال) اللي اترسمت في الشاشة دي: مفتاح ← الأصناف الحقيقية
 let sheetPrevKeys_ = new Set(), sheetCurKeys_ = new Set();   // الورقة بتتحرك مرة واحدة بس عند الفتح (مش مع كل تحديث)
 let sheetActive_ = {};   // الورقة: اللون اللي بيتعدّل كميته دلوقتي (لكل صنف)
 // 🙈 v325: أرقام الرصيد للإدارة بس. الموزّع يشوف الحالة بالكلام (متاح / قليل / أعواد بس / غير متوفر) من غير أي رقم،
@@ -7214,16 +7216,47 @@ function sheetStockTxt_(r, av){
   if(!canSeeStockNums_()) return STOCK_WORD_[colorStockLevel(r)] || '';
   return isFinite(n) && n>0 ? n + ' عود' : 'غير متوفر';
 }
+// v336: دمج ألوان أطوال الصنف الواحد (6 / 6.5 / 5.8) في قايمة ألوان واحدة. عرض وتنقل بس: كل لون لسه بيشاور على الصنف الحقيقي (بكوده وطوله)،
+// واللي بيتضاف للسلة هو الصنف الحقيقي زي ما هو. اللون المتاح في طولين بيظهر مرتين (كل طول بطوله)، واللون اللي نفد في كل الأطوال بيظهر مرة واحدة أحمر.
+function grpOfItem_(main, product){
+  const ks = Object.keys(GRP_REG_);
+  for(let i=0;i<ks.length;i++){ const items = GRP_REG_[ks[i]]; if(items.some(it=>it.e.main===main && it.e.name===product)) return items; }
+  return null;
+}
+function grpMergedColors_(main, product){
+  try{
+    const items = grpOfItem_(main, product);
+    if(!items || items.length<2) return null;
+    const lenOf = {}; items.forEach(it=>{ lenOf[it.e.name] = it.parts.len || '6 م'; });
+    const colors = [];
+    items.forEach(it=>{ uniqueColorRows_(it.e.main, it.e.name).filter(r=>r.color).forEach(r=>{ if(!colors.includes(r.color)) colors.push(r.color); }); });
+    if(!colors.length) return null;
+    const list = [];
+    colors.forEach(c=>{
+      const have = [];
+      items.forEach(it=>{ const r = uniqueColorRows_(it.e.main, it.e.name).find(x=>x.color===c); if(r) have.push({ r, item_name: it.e.name, len: lenOf[it.e.name] }); });
+      const ok = have.filter(h=>h.r.available!==false && colorStockLevel(h.r)!=='out');
+      (ok.length ? ok : [have[0]]).forEach(h=>list.push(h));
+    });
+    return { list, lenOf };
+  }catch(e){ return null; }
+}
 function renderProductSheet_(s, moveChip=''){
   const main = s.main, n = s.product, k = esc(s.key), sc = s.selectedColors;
   const av = productAvail_(main, n);
   const rows = uniqueColorRows_(main, n).filter(r=>r.color);
-  const dots = rows.length ? `<div class="sh-lbl">اللون</div><div class="sh-dots" role="group" aria-label="الألوان">${rows.map(r=>{
-    const c = r.color, on = sc.includes(c), off = r.available===false, lvl = colorStockLevel(r);
-    const cls = off ? 'off' : (av.tracked ? (lvl==='out'?'out':lvl==='ok'?'ok':'low') : 'ok');
+  const mg = grpMergedColors_(main, n);   // v336: ألوان كل الأطوال في قايمة واحدة (null لو الصنف مش جزء من مجموعة)
+  const dotsList = mg ? mg.list : rows.map(r=>({ r, item:null, item_name:n, len:'' }));
+  const dots = dotsList.length ? `<div class="sh-lbl">اللون</div><div class="sh-dots" role="group" aria-label="الألوان">${dotsList.map(d=>{
+    const r = d.r, pn = d.item_name || n, own = pn===n, avp = own ? av : productAvail_(main, pn);
+    const c = r.color, on = own && sc.includes(c), off = r.available===false, lvl = colorStockLevel(r);
+    const cls = off ? 'off' : (avp.tracked ? (lvl==='out'?'out':lvl==='ok'?'ok':'low') : 'ok');
     const hx = colorHex_(c);
-    return `<button type="button" class="sh-dot ${cls} ${on?'on':''}" style="--dc:${hx};--ck:${inkOn_(hx)}" data-act="${off?'noop-unavailable':'tile-color'}" data-prod="${esc(n)}" data-main="${esc(main)}" data-val="${esc(c)}"><i>${on?'✓':''}</i><b>${esc(c)}</b><small>${esc(sheetStockTxt_(r,av))}</small></button>`;
-  }).join('')}</div>${pavailHtml_(av)?`<div class="pavail">${pavailHtml_(av)}</div>`:''}` : '';
+    const act = off ? 'noop-unavailable' : (own ? 'tile-color' : 'grp-switch');
+    const st = sheetStockTxt_(r, avp);
+    const sm = [st, d.len].filter(Boolean).join(' · ');
+    return `<button type="button" class="sh-dot ${cls} ${on?'on':''}" style="--dc:${hx};--ck:${inkOn_(hx)}" data-act="${act}" data-prod="${esc(pn)}" data-main="${esc(main)}" data-val="${esc(c)}"><i>${on?'✓':''}</i><b>${esc(c)}</b><small>${esc(sm)}</small></button>`;
+  }).join('')}</div>${pavailHtml_(av)&&!mg?`<div class="pavail">${pavailHtml_(av)}</div>`:''}` : '';
   const rowsHtml = sc.map(c=>{
     const unitType = s.units[c] || s.unitOptions[0];
     const q = Number(s.qtys[c]) || 0;
@@ -7235,7 +7268,7 @@ function renderProductSheet_(s, moveChip=''){
     const hx = colorHex_(c);
     const units = s.unitOptions.length>1 ? `<span class="sh-units" role="group" aria-label="الوحدة">${s.unitOptions.map(u=>`<button type="button" class="sh-unit ${unitType===u?'on':''}" data-act="set-color-unit-btn" ${kv} data-unit="${esc(u)}">${esc(u)}</button>`).join('')}</span>` : '';
     return `<div class="sh-q">
-      <div class="sh-qtop"><span class="sh-qname"><i class="sh-qdot" style="background:${hx}"></i>${esc(c||'الكمية')}</span>${eq}</div>
+      <div class="sh-qtop"><span class="sh-qname"><i class="sh-qdot" style="background:${hx}"></i>${esc(c||'الكمية')}${(mg && mg.lenOf[n]) ? ' · ' + esc(mg.lenOf[n]) : ''}</span>${eq}</div>
       <div class="sh-qline">
         <button type="button" class="sh-pm" data-act="staged-qty-dec" ${kv} aria-label="نقّص">−</button>
         <input class="sh-qin" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${q>0?q:''}" data-act="staged-qty-input" ${kv} aria-label="الكمية ${esc(c)}">
@@ -7437,7 +7470,7 @@ function renderOrderView(){
   // داعي نودّي الموزع لقسم "حدد التفاصيل" البعيد. أي صنف تاني (لسه محتاج
   // يختار لون بنفسه) بيفضل يظهر في قسم "حدد التفاصيل" العادي تحت.
   const inlineStagedKeys_ = [];
-  sheetBuf_ = []; sheetPrevKeys_ = sheetCurKeys_; sheetCurKeys_ = new Set();
+  sheetBuf_ = []; sheetPrevKeys_ = sheetCurKeys_; sheetCurKeys_ = new Set(); GRP_REG_ = {};
   if(state.mainGroup && state.mainGroup!==OTHER_SECTOR){
     {
       // كل أصناف القطاع (القطاع الموحّد «اكسسوارات pvc» بيجمع أكتر من main) — أبجدي، والموقوف في الآخر.
@@ -7509,8 +7542,7 @@ function renderOrderView(){
             const visible = accSearch_ && !q ? famShown.filter(e=>accProductGroup_(e.main,e.name)===accActive_) : famShown;
             const grouped = accSearch_ ? visible.map(e=>({one:true,e})) : groupVariants_(visible);
             // لما يفتح مجموعة (يدوس عليها): بتفضل هي بس وباقي الأصناف بتختفي عشان ما يتلخبطش
-            const openG = grouped.find(g=>!g.one && g.key===state.openGroup);
-            if(openG) return renderGroupCard_(openG);
+            // v335: المجموعة المفتوحة بتتفتح مكانها (صف كامل) وباقي الأصناف فضلانين ظاهرين حواليها
             return grouped.length ? grouped.map(g=> g.one ? renderProductCard_(g.e.main, g.e.name, inlineStagedKeys_) : renderGroupCard_(g)).join('') : '<div class="empty">مفيش نتائج بالاسم ده</div>';
           })()}
         </div>
@@ -9326,6 +9358,29 @@ async function onActionInner(act, el){
       state.viewHistory = state.viewHistory || []; state.viewHistory.push(state.view);
       state.view = 'order'; render(); window.scrollTo(0, 0);
       break;
+    // v336: دوسة على خانة الصنف المتجمّع = فتح شيت الألوان المدموج (على أول صنف حقيقي فيها). مفيش حاجة بتتضاف أو بتتغيّر في السلة.
+    case 'grp-open':{
+      const items = GRP_REG_[el.getAttribute('data-val')];
+      if(!items || !items.length) break;
+      if(items.some(it=>state.staged.some(x=>x.key===stagedKey(it.e.main,it.e.name)))) break;
+      toggleStagedProduct(items[0].e.main, items[0].e.name);
+      break;
+    }
+    // v336: دوسة على لون تابع لطول تاني جوه الشيت المدموج: لو الطول الحالي مفيهوش اختيار بنقفله ونفتح الطول التاني على اللون ده؛ ولو فيه اختيار/كمية بنطلب يضيف أو يلغي الأول (مفيش حاجة بتضيع).
+    case 'grp-switch':{
+      const name = el.getAttribute('data-prod'), color = el.getAttribute('data-val');
+      const pm = el.getAttribute('data-main') || state.mainGroup;
+      const items = grpOfItem_(pm, name) || [];
+      const cur = state.staged.filter(x=>items.some(it=>it.e.main===x.main && it.e.name===x.product));
+      if(cur.some(x=>x.product===name)){ break; }
+      if(cur.some(x=>x.selectedColors.length>0 || x.isEditingExisting)){ showToast('ضيف الطلب الحالي للسلة أو اقفله (✕) الأول، وبعدين اختار الطول التاني'); break; }
+      cur.forEach(x=>{ state.staged = state.staged.filter(y=>y.key!==x.key); });
+      toggleStagedProduct(pm, name);
+      const key = stagedKey(pm, name);
+      const st = state.staged.find(x=>x.key===key);
+      if(st && !st.selectedColors.includes(color)) toggleStagedColor(key, color);
+      break;
+    }
     case 'open-group': state.openGroup = (state.openGroup===el.getAttribute('data-val')) ? null : el.getAttribute('data-val'); render(); break;
     case 'acc-family': { const key=el.getAttribute('data-val'); state.accFamily=state.accFamily===key?'':key; render(); break; }
     case 'set-family': { const v = el.getAttribute('data-val') || ''; state.family = (state.family!==null && v===state.family) ? null : v; render(); } window.scrollTo({ top: 0, behavior:'smooth' }); break;
