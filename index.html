@@ -2381,7 +2381,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v332';
+const APP_BUILD = 'v334';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v320';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -7108,6 +7108,37 @@ function groupLevel_(items){
   if(!anyTracked) return '';
   return out===items.length ? 'out' : ok===items.length ? 'ok' : 'mid';
 }
+// v333: زر النوع جوه الخانة الواحدة = الألوان المتاحة + الطول («أبيض · 6 م»). للعرض بس: الزر لسه بيفتح الصنف الحقيقي بنفس الكود.
+function vchipLabel_(it){
+  try{
+    const rows = uniqueColorRows_(it.e.main, it.e.name).filter(r=>r.color);
+    const trk = productAvail_(it.e.main, it.e.name).tracked;
+    if(!rows.length) return it.label;
+    const ok = rows.filter(r=>colorStockLevel(r)!=='out');
+    if(!ok.length) return it.label + (trk ? ' · غير متوفر' : '');   // مفيش لون متاح
+    const len = it.parts && it.parts.len ? it.parts.len : '';
+    const base = it.label.replace(/\s*\(\d+\)$/,'');
+    const cols = (ok.length===rows.length && rows.length>2) ? 'كل الألوان' : ok.map(r=>r.color).join('، ');
+    const lenTxt = len || (/\d/.test(base) ? base : '');
+    return [cols, lenTxt, trk ? 'متوفر' : ''].filter(Boolean).join(' · ') + (/\(\d+\)$/.test(it.label) ? ' ' + it.label.match(/\(\d+\)$/)[0] : '');
+  }catch(e){ return it.label; }
+}
+// v334: على الكارت المقفول مفيش «أنواع» ولا أطوال: «متوفر: أبيض وبيج» (الألوان المتاحة من كل الأطوال). الأطوال بتظهر جوه بس.
+function grpAvailTag_(g){
+  try{
+    const names = [];
+    let tracked = false;
+    g.items.forEach(it=>{
+      const a = productAvail_(it.e.main, it.e.name);
+      if(!a.tracked || !a.total) return;
+      tracked = true;
+      uniqueColorRows_(it.e.main, it.e.name).filter(r=>r.color && colorStockLevel(r)!=='out').forEach(r=>{ if(!names.includes(r.color)) names.push(r.color); });
+    });
+    if(!tracked) return '';
+    if(!names.length) return '<em class="pt-av out">غير متوفر</em>';
+    return '<em class="pt-av">متوفر: ' + esc(names.join(' و')) + '</em>';
+  }catch(e){ return ''; }
+}
 function renderGroupCard_(g){
   const open = state.openGroup === g.key;
   const inCart = g.items.some(it=>state.cart.some(c=>c.main===it.e.main && c.product===it.e.name));
@@ -7118,17 +7149,17 @@ function renderGroupCard_(g){
       ${lvl ? `<i class="pt-dot ${lvl}"></i>` : ''}
       ${groupShape_(g)}
       <span class="pc-name pt-name">${nameHtml_(g.items[0].e.main, g.base)}</span>
-      <em class="pt-tag grpn">${g.items.length} أنواع ▾</em>
+      ${grpAvailTag_(g)}
     </button>`;
   }
   return `
     <div class="pcard exp grpcard">
-      <div class="pc-head" data-act="open-group" data-val="${esc(g.key)}">${groupShape_(g)}<span class="pc-name">${nameHtml_(g.items[0].e.main, g.base)}</span><span class="incarttag">${g.items.length} أنواع ▴</span></div>
+      <div class="pc-head" data-act="open-group" data-val="${esc(g.key)}">${groupShape_(g)}<span class="pc-name">${nameHtml_(g.items[0].e.main, g.base)}</span><span class="incarttag">▴</span></div>
       <div class="vchips" role="group" aria-label="نوع الصنف">
         ${g.items.map(it=>{ const a = productAvail_(it.e.main, it.e.name); const gr = a.groups, inN = gr.ok.length+gr.low.length+gr.crit.length;
           const l = (a.tracked && a.total) ? (!inN ? 'out' : (gr.ok.length && !gr.low.length && !gr.crit.length && !gr.out.length) ? 'ok' : 'mid') : '';
           const inC = state.cart.some(c=>c.main===it.e.main && c.product===it.e.name);
-          return `<button type="button" class="vchip ${inC?'incart':''}" data-act="toggle-product" data-val="${esc(it.e.name)}" data-main="${esc(it.e.main)}" title="${esc(it.e.name)}">${l ? `<i class="pt-dot ${l}"></i>` : ''}${esc(it.label)}${inC ? ' ✓' : ''}</button>`; }).join('')}
+          return `<button type="button" class="vchip ${inC?'incart':''}" data-act="toggle-product" data-val="${esc(it.e.name)}" data-main="${esc(it.e.main)}" title="${esc(it.e.name)}">${l ? `<i class="pt-dot ${l}"></i>` : ''}${esc(vchipLabel_(it))}${inC ? ' ✓' : ''}</button>`; }).join('')}
       </div>
     </div>`;
 }
