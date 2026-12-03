@@ -2283,6 +2283,10 @@ html[data-theme="dark"] .acc-family{background:linear-gradient(145deg,hsl(var(--
 html[data-theme="dark"] .acc-family b{color:#f1f6ff;}
 html[data-theme="dark"] .acc-family small{color:#c3cfdf;}
 html[data-theme="dark"] .acc-family-art img{mix-blend-mode:normal;box-shadow:0 2px 10px #0002;}
+/* v337: في الثيم الغامق شرائح الأقسام المفتوحة خلفيتها فاتحة (باستيل) فالكلام لازم يبقى غامق وواضح */
+html[data-theme="dark"] .acc-families.is-open .acc-family:not(.on) b{color:#0F2438;font-weight:800;}
+html[data-theme="dark"] .acc-families.is-open .acc-family:not(.on) small{color:#2E4259;}
+.acc-families.is-open .acc-family:not(.on) b{color:#0F2438;font-weight:800;}
 @media(max-width:350px){.acc-family{padding:8px;min-height:100px;}.acc-family b{font-size:11.5px;}.acc-family small{font-size:9px;}}
 </style>
 <style>/* Presentation-only sector frames. No order/auth/storage changes. */
@@ -2381,7 +2385,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v336';
+const APP_BUILD = 'v337';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v320';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
