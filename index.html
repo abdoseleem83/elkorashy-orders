@@ -1187,9 +1187,12 @@ button.mini2027{cursor:pointer;}
 /* أزرار الطلب الأربعة (اتصال · واتساب · صورة · PDF) — تحت كل طلب في متابعة
    الطلبات، زي تطبيق جيفيس. كلها بنفس الشكل الأزرق الهادي، ومش حمراء عشان
    مايبانوش كأنهم حذف. */
-.ordactrow{margin-top:8px;flex-wrap:nowrap;gap:4px;}
-.adminbtnrow.ordactrow .delbtn{padding:6px 3px;font-size:11px;white-space:nowrap;}
-.adminbtnrow.ordactrow .delbtn svg{width:12px;height:12px;}
+.ordactrow{margin-top:8px;flex-wrap:nowrap;gap:3px;}
+.adminbtnrow.ordactrow .delbtn{padding:6px 2px;font-size:10.5px;white-space:nowrap;gap:2px;letter-spacing:0;}
+.adminbtnrow.ordactrow .delbtn svg{width:11px;height:11px;margin:0 1px;}
+.adminbtnrow.ordactrow .delbtn[data-act="ord-call"],.adminbtnrow.ordactrow .delbtn[data-act="ord-wa"],.adminbtnrow.ordactrow .delbtn[data-act="adm-edit-start"],.adminbtnrow.ordactrow .delbtn[data-act="delete-order"]{flex:0 0 40px;padding:7px 0;display:inline-flex;align-items:center;justify-content:center;}
+.adminbtnrow.ordactrow .delbtn[data-act="ord-call"] svg,.adminbtnrow.ordactrow .delbtn[data-act="ord-wa"] svg,.adminbtnrow.ordactrow .delbtn[data-act="adm-edit-start"] svg,.adminbtnrow.ordactrow .delbtn[data-act="delete-order"] svg{width:18px;height:18px;margin:0;display:block;}
+.adminbtnrow.ordactrow .delbtn[data-act="ord-image"],.adminbtnrow.ordactrow .delbtn[data-act="ord-pdf"]{flex:1 1 auto;font-size:12.5px;}
 .adminbtnrow.ordactrow .delbtn{
   width:auto;flex:1 1 auto;min-width:0;padding:7px 6px;font-size:12px;
   border-color:#1080C0;color:#0B5F8F;font-weight:800;
@@ -2398,7 +2401,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v341';
+const APP_BUILD = 'v342';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v320';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -8859,17 +8862,17 @@ function renderAdminOrdersColumn_(title, orders){
           const busyKind = state.orderSheetBusy && state.orderSheetBusy[o.id];
           const noPhone = ph ? '' : ' disabled title="مفيش رقم تليفون مسجّل في الطلب ده"';
           return `
-        <div class="adminbtnrow adminbtnrow-compact ordactrow">
-          <button class="delbtn" data-act="ord-call" data-id="${esc(o.id)}" data-href="${ph ? 'tel:' + ph.tel : ''}"${noPhone}>${ico_('phoneIcon',12)} اتصال</button>
-          <button class="delbtn" data-act="ord-wa" data-id="${esc(o.id)}" data-href="${orderWaHref_(o)}"${noPhone}>${ico_('waIcon',12)} واتساب</button>
+        <div class="adminbtnrow adminbtnrow-compact ordactrow${(!isDone && !state.adminEdits[o.id]) ? ' hasedit' : ''}">
+          <button class="delbtn" aria-label="اتصال" title="اتصال" data-act="ord-call" data-id="${esc(o.id)}" data-href="${ph ? 'tel:' + ph.tel : ''}"${noPhone}>${ico_('phoneIcon',17)}</button>
+          <button class="delbtn" aria-label="واتساب" title="واتساب" data-act="ord-wa" data-id="${esc(o.id)}" data-href="${orderWaHref_(o)}"${noPhone}>${ico_('waIcon',17)}</button>
           <button class="delbtn" data-act="ord-image" data-id="${esc(o.id)}"${busyKind ? ' disabled' : ''}>${busyKind==='image' ? '⏳' : ico_('imageIcon',12)} صورة</button>
           <button class="delbtn" data-act="ord-pdf" data-id="${esc(o.id)}"${busyKind ? ' disabled' : ''}>${busyKind==='pdf' ? '⏳' : ico_('fileIcon',12)} PDF</button>
-          <button class="delbtn" data-act="delete-order" data-id="${esc(o.id)}">${ico_('trashIcon',12)} حذف</button>
+          ${(!isDone && !state.adminEdits[o.id]) ? `<button class="delbtn" aria-label="تعديل" title="تعديل الكمية والوحدة" data-act="adm-edit-start" data-id="${esc(o.id)}">${ico_('editIcon',17)}</button>` : ''}
+          <button class="delbtn" aria-label="حذف" title="حذف الطلب" data-act="delete-order" data-id="${esc(o.id)}">${ico_('trashIcon',17)}</button>
         </div>`;
         })()}
         <div class="dmeta" style="margin:2px 0 6px;">${esc(o.distRegion||'')} · ${esc(o.distPhone||'بدون رقم')}</div>
-        ${state.adminEdits[o.id] ? adminEditItemsHtml_(o) : `
-        ${!isDone ? `<div class="adminedit"><button class="delbtn pdf" data-act="adm-edit-start" data-id="${esc(o.id)}">${ico_('editIcon',11)} تعديل الكمية والوحدة</button></div>` : ''}`}
+        ${state.adminEdits[o.id] ? adminEditItemsHtml_(o) : ''}
         ${o.note ? `<div class="note">${esc(o.note)}</div>` : ''}
 
       </div>`;
