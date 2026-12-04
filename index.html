@@ -358,13 +358,15 @@ textarea{resize:vertical;min-height:60px;}
 .waconf{background:var(--card);border:1.5px solid var(--success);border-radius:12px;padding:8px 10px;margin-bottom:10px;}
 .waconf-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800;font-size:13px;color:var(--ink);margin-bottom:6px;}
 .waconf-head b{background:var(--success);color:#fff;border-radius:999px;min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;padding:0 6px;}
-.waconf-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line);}
+.waconf-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;row-gap:4px;padding:6px 0;border-top:1px solid var(--line);}
 .waconf-row .wc-info{display:flex;flex-direction:column;min-width:0;font-size:13px;color:var(--ink);}
 .waconf-row .wc-info b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .waconf-row .wc-info span{font-size:11.5px;color:var(--muted);font-weight:700;}
+.waconf .wc-bad{color:#DC2626;font-style:normal;font-weight:800;}
 .waconf-row .wc-btns{display:flex;gap:6px;flex-shrink:0;}
 .waconf button{font-family:'Cairo',sans-serif;font-weight:800;font-size:12px;border:none;border-radius:8px;padding:7px 12px;cursor:pointer;}
 .waconf .wc-send{background:#25D366;color:#fff;}
+.waconf .wc-fix{background:#FFB300;color:#222;}
 .waconf .wc-share{background:var(--surface3);color:var(--ink);border:1px solid var(--line);}
 .waconf .wc-skip{background:var(--surface3);color:var(--muted);}
 .waconf .wc-bad{font-size:11.5px;color:var(--danger);font-weight:700;align-self:center;}
@@ -2417,7 +2419,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v345';
+const APP_BUILD = 'v346';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v320';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -2524,6 +2526,7 @@ const state = {
   regDistName:'',
   regDistRegion:'',
   regDistPhone:'',
+  phoneFix:null,   // v346: تعديل رقم موزّع على الجهاز ده (مش بيتغيّر في الشيت)
   regDistType:'موزع',
   forgotUsername:'',
   forgotNewPassword:'',
@@ -3428,13 +3431,31 @@ function waMarkDone_(ids){
   (Array.isArray(ids) ? ids : [ids]).forEach(function(i){ set.add(String(i)); });
   waSaveDone_(set);
 }
-// رقم موبايل مصري محلي (01xxxxxxxxx) → صيغة wa.me. غير صالح → ''
+// ✅ v345: رقم موبايل مصري صالح بس. بيقبل أرقام عربي، مسافات/شرطات، +20 / 0020،
+// ورقم من ١٠ أرقام بيبدأ بـ 1 (الشيت بيشيل الصفر من الأول: 1006892466 = 01006892466).
+// بيرجّع 01xxxxxxxxx (١١ رقم، بيبدأ 010/011/012/015) أو '' لو الرقم مش صالح.
+function egMobileNorm_(v){
+  let d = String(v == null ? '' : v)
+    .replace(/[٠-٩]/g, function(c){ return String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)); })
+    .replace(/[۰-۹]/g, function(c){ return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c)); })
+    .replace(/\D/g, '');
+  if(d.indexOf('0020') === 0) d = d.slice(4);
+  else if(d.indexOf('20') === 0 && d.length === 12) d = d.slice(2);
+  if(d.length === 10 && d.charAt(0) === '1') d = '0' + d;
+  return /^01[0125][0-9]{8}$/.test(d) ? d : '';
+}
+const LS_WA_PHONEFIX = 'elkWaPhoneFix';
+function waPhoneFixes_(){
+  try{ const m = JSON.parse(localStorage.getItem(LS_WA_PHONEFIX) || '{}'); return (m && typeof m === 'object') ? m : {}; }catch(e){ return {}; }
+}
+// الرقم اللي بنستخدمه للطلب: تصحيح الأدمن على الجهاز ده لو موجود، وإلا الرقم المحفوظ في الطلب
+function waOrderPhoneRaw_(o){
+  const fx = o && o.id != null ? waPhoneFixes_()[String(o.id)] : '';
+  return fx ? fx : (o && o.distPhone);
+}
 function waConfirmPhone_(p){
-  let d = String(p == null ? '' : p).replace(/\D/g, '');
-  if(d.indexOf('0020') === 0) d = d.slice(2);
-  if(/^01[0-9]{9}$/.test(d)) return '2' + d;
-  if(/^201[0-9]{9}$/.test(d)) return d;
-  return '';
+  const n = egMobileNorm_(p);
+  return n ? '2' + n : '';
 }
 // الرسالة بالظبط زي ما بتتفتح في واتساب. «فرع …» من غير «أستاذ».
 function waConfirmText_(o){
@@ -3456,7 +3477,7 @@ function waConfirmText_(o){
   ].join('\n');
 }
 function waConfirmLink_(o){
-  const ph = waConfirmPhone_(o && o.distPhone);
+  const ph = waConfirmPhone_(waOrderPhoneRaw_(o));
   return ph ? ('https://wa.me/' + ph + '?text=' + encodeURIComponent(waConfirmText_(o))) : '';
 }
 // الطلبات الجديدة اللي لسه ماتأكّدتش: «تم استلام الطلب»، مش تعديل، آخر ٣ أيام
@@ -3481,11 +3502,11 @@ function waRowsHtml_(list, max){
   return list.slice(0, max).map(function(o){
     const ok = !!waConfirmLink_(o);
     return `<div class="waconf-row">
-      <div class="wc-info"><b>${esc(asText(o.distName) || 'موزّع')}</b><span>#${esc(orderNoDisplay_(o))}</span></div>
+      <div class="wc-info"><b>${esc(asText(o.distName) || 'موزّع')}</b><span>#${esc(orderNoDisplay_(o))}${ok ? '' : ' · <i class="wc-bad">رقم غير صالح</i>'}</span></div>
       <div class="wc-btns">
-        ${ok ? `<button class="wc-send" data-act="wa-confirm-send" data-id="${esc(String(o.id))}">📨 واتساب</button>`
-             : `<span class="wc-bad">رقم غير صالح</span>`}
-        <button class="wc-share" data-act="wa-confirm-share" data-id="${esc(String(o.id))}">↗ مشاركة</button>
+        ${ok ? `<button class="wc-send" data-act="wa-confirm-send" data-id="${esc(String(o.id))}">📨 واتساب</button>
+        <button class="wc-share" data-act="wa-confirm-share" data-id="${esc(String(o.id))}">↗ مشاركة</button>`
+             : `<button class="wc-fix" data-act="wa-fix-phone" data-id="${esc(String(o.id))}">✏️ عدّل الرقم</button>`}
         <button class="wc-skip" data-act="wa-confirm-skip" data-id="${esc(String(o.id))}">تخطي</button>
       </div>
     </div>`;
@@ -4504,6 +4525,7 @@ async function submitRegister(){
   if(password !== state.authPassword2){ state.authError='تأكيد كلمة المرور مش مطابق'; render(); return; }
   if(!distName){ state.authError='من فضلك اكتب اسم الموزع / الفرع'; render(); return; }
   if(!distPhone){ state.authError='من فضلك اكتب رقم الهاتف'; render(); return; }
+  if(!egMobileNorm_(distPhone)){ state.authError='رقم الموبايل غير صالح — اكتب ١١ رقم يبدأ بـ 010 أو 011 أو 012 أو 015'; render(); return; }
   state.authLoading = true; state.authError=''; render();
   try{
     const data = await apiPost({ action:'register', username, password, distName, distRegion, distPhone, distType: state.regDistType });
@@ -4865,6 +4887,16 @@ async function requestSubmit(){
   if(!state.distName.trim()){ showToast('من فضلك اكتب اسم الموزع / الفرع'); return; }
   if(!state.distRegion.trim()){ showToast('من فضلك اكتب المنطقة'); return; }
   if(!state.distPhone.trim()){ showToast('من فضلك اكتب رقم الهاتف — محتاجه عشان تقدر تستعلم عن طلباتك بعدين'); return; }
+  {
+    // v345: رقم الموبايل لازم يكون موبايل مصري صالح قبل ما الطلب يتبعت. المسودة والسلة بيفضلوا زي ما هم.
+    const phoneOk_ = egMobileNorm_(state.distPhone);
+    if(!phoneOk_){
+      state.distEdit = true; render();
+      showToast('رقم الموبايل غير صالح — اكتب ١١ رقم يبدأ بـ 010 أو 011 أو 012 أو 015 وبعدين ابعت الطلب');
+      return;
+    }
+    if(phoneOk_ !== state.distPhone){ state.distPhone = phoneOk_; try{ autoSaveDraft(); saveProfile(); }catch(e){} }
+  }
   // المخزن بيتسأل عنه هنا، وقت الإرسال — مش في بيانات الموزع. العميل مالوش
   // دعوة بالمخزن أصلاً فمابيتسألش عنه خالص.
   if(!asText(state.warehouse).trim() && !isClientAccount()){
@@ -5055,6 +5087,23 @@ async function actuallySubmit(){
   // دلوقتي شاشة النجاح بتظهر فورًا، والملفات بتتولّد بضغطة زرار وقت ما تحتاجها.
 }
 
+// ✏️ v346: تعديل رقم الموزّع على الطلب (محلي على الجهاز ده — الشيت مالوش علاقة)
+function renderPhoneFixModal(){
+  const f = state.phoneFix; if(!f) return '';
+  const o = (state.orders || []).find(function(x){ return String(x.id) === String(f.id); }) || {};
+  const nm = asText(o.distName) || 'الموزّع';
+  return `<div style="position:fixed;inset:0;z-index:99999;background:rgba(10,20,45,.6);display:flex;align-items:center;justify-content:center;padding:18px;" data-act="wa-fix-cancel">
+    <div style="background:var(--card,#fff);color:var(--ink,#111);border-radius:22px;padding:20px 18px;width:100%;max-width:380px;box-shadow:0 20px 50px rgba(0,0,0,.35);text-align:center;" data-act="noop">
+      <div style="font-size:34px;">✏️</div>
+      <div style="font-size:18px;font-weight:900;margin:6px 0 4px;">تعديل رقم الموزّع</div>
+      <div style="font-size:13px;opacity:.75;margin-bottom:12px;">${esc(nm)} — الطلب #${esc(orderNoDisplay_(o))}</div>
+      <input type="tel" inputmode="numeric" autocomplete="tel" placeholder="01xxxxxxxxx" value="${esc(f.val)}" data-act="wa-fix-val" style="width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1.5px solid rgba(0,0,0,.15);font-family:'Cairo',sans-serif;font-weight:800;font-size:17px;text-align:center;letter-spacing:1px;color:#111;background:#fff;direction:ltr;">
+      <div style="font-size:12px;opacity:.7;margin-top:8px;">١١ رقم يبدأ بـ 010 أو 011 أو 012 أو 015</div>
+      ${f.err ? `<div style="color:#DC2626;font-weight:800;font-size:13px;margin-top:8px;">${esc(f.err)}</div>` : ''}
+      <button class="btn" data-act="wa-fix-save" style="width:100%;margin-top:12px;padding:12px;font-size:16px;font-weight:900;">حفظ الرقم</button>
+      <button data-act="wa-fix-cancel" style="margin-top:8px;background:none;border:0;color:inherit;opacity:.7;font-size:13px;">إلغاء</button>
+    </div></div>`;
+}
 // 🔑 تجديد الجلسة من غير خروج: باسورد بس ← توكن جديد ← نكمّل إرسال الطلب
 function renderReauthModal(){
   const r = state.reauth;
@@ -8571,7 +8620,7 @@ function digitsOnly_(v){
 // مصر: 01xxxxxxxxx → 201xxxxxxxxx · 0020... → 20... · 1012345678 (١٠ أرقام) → 20...
 // رقم أقصر من ٧ أرقام بنعتبره ناقص ومش بنحاول نتصل بيه.
 function orderPhones_(order){
-  const raw = digitsOnly_(order && order.distPhone);
+  const raw = digitsOnly_(waOrderPhoneRaw_(order));
   if(raw.length < 7) return null;
   let intl = raw;
   if(intl.indexOf('00') === 0) intl = intl.slice(2);
@@ -9407,7 +9456,7 @@ function render(){
     else view = renderAdminView();
     const banner = state.showInstallBanner ? renderInstallBanner() : '';
     document.documentElement.setAttribute('data-view', state.view);   // للـCSS: عرض الشاشة حسب نوعها
-    app.innerHTML = renderHeader() + banner + view + renderBottomNav_() + renderDiagModal() + renderWarehouseModal() + renderStockModal() + renderPwRequestsModal() + renderCatalogUploadModal() + renderCartReviewModal() + renderMergeAskModal() + renderNewOrdersPopup() + renderPreviewModal() + renderSheetPicker_() + renderReauthModal() + renderGlobalError();
+    app.innerHTML = renderHeader() + banner + view + renderBottomNav_() + renderDiagModal() + renderWarehouseModal() + renderStockModal() + renderPwRequestsModal() + renderCatalogUploadModal() + renderCartReviewModal() + renderMergeAskModal() + renderNewOrdersPopup() + renderPreviewModal() + renderSheetPicker_() + renderReauthModal() + renderPhoneFixModal() + renderGlobalError();
     bindEvents();
     applyFixedHeaderSpacing_();
     applyFixedFooterSpacing_();
@@ -9809,6 +9858,7 @@ function onInputChange(act, el, val){
     case 'auth-username': state.authUsername = val; state.authError=''; break;
     case 'auth-password': state.authPassword = val; state.authError=''; break;
     case 'reauth-pw': if(state.reauth){ state.reauth.pw = val; state.reauth.err=''; } break;
+    case 'wa-fix-val': if(state.phoneFix){ state.phoneFix.val = val; state.phoneFix.err = ''; } break;
     case 'auth-password2': state.authPassword2 = val; state.authError=''; break;
     case 'reg-distname': state.regDistName = val; break;
     case 'reg-distregion': state.regDistRegion = val; break;
@@ -10351,6 +10401,25 @@ async function onActionInner(act, el){
       render();
       break;
     }
+    case 'wa-fix-phone':{
+      const id = el.getAttribute('data-id');
+      const o = (state.orders || []).find(function(x){ return String(x.id) === String(id); });
+      if(!o) break;
+      state.phoneFix = { id: String(id), val: egMobileNorm_(waOrderPhoneRaw_(o)) || '', err: '' };
+      render();
+      break;
+    }
+    case 'wa-fix-save':{
+      if(!state.phoneFix) break;
+      const n = egMobileNorm_(state.phoneFix.val);
+      if(!n){ state.phoneFix.err = 'الرقم ده مش موبايل مصري صالح'; render(); break; }
+      const m = waPhoneFixes_(); m[String(state.phoneFix.id)] = n;
+      try{ localStorage.setItem(LS_WA_PHONEFIX, JSON.stringify(m)); }catch(e){}
+      state.phoneFix = null; render();
+      showToast('اتحفظ الرقم على الجهاز ده — زرار واتساب جاهز دلوقتي');
+      break;
+    }
+    case 'wa-fix-cancel': state.phoneFix = null; render(); break;
     case 'wa-confirm-share':{
       const id = el.getAttribute('data-id');
       const o = (state.orders || []).find(function(x){ return String(x.id) === String(id); });
