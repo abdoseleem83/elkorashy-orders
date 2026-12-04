@@ -1187,7 +1187,9 @@ button.mini2027{cursor:pointer;}
 /* أزرار الطلب الأربعة (اتصال · واتساب · صورة · PDF) — تحت كل طلب في متابعة
    الطلبات، زي تطبيق جيفيس. كلها بنفس الشكل الأزرق الهادي، ومش حمراء عشان
    مايبانوش كأنهم حذف. */
-.ordactrow{margin-top:8px;}
+.ordactrow{margin-top:8px;flex-wrap:nowrap;gap:4px;}
+.adminbtnrow.ordactrow .delbtn{padding:6px 3px;font-size:11px;white-space:nowrap;}
+.adminbtnrow.ordactrow .delbtn svg{width:12px;height:12px;}
 .adminbtnrow.ordactrow .delbtn{
   width:auto;flex:1 1 auto;min-width:0;padding:7px 6px;font-size:12px;
   border-color:#1080C0;color:#0B5F8F;font-weight:800;
@@ -2396,7 +2398,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v340';
+const APP_BUILD = 'v341';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v320';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -2545,6 +2547,7 @@ const state = {
   successMode:'new',           // new | updated
   lastOrder:null,
   previewModal:null,
+  sheetPicker:null,
   pinChecking:false,
   orderImages:null,
   orderImgPreparing:false,
@@ -5513,6 +5516,44 @@ async function sharePreviewModal(){
   showToast('اتحملت الصورة — ابعتها من المعرض');
 }
 
+// اختيار الصورة اللي هتتبعت في الطلب المختلط (كرافت ونيو / كومبن واكسسوارات)
+function renderSheetPicker_(){
+  const p = state.sheetPicker;
+  if(!p) return '';
+  const cards = p.items.map(function(it, i){
+    return `<div style="border:1px solid #DCE4EC;border-radius:12px;padding:10px;margin-bottom:12px;background:#fff;">
+      <div style="font-weight:800;color:#002050;margin-bottom:8px;font-size:15px;">${esc(it.label)} <span style="color:#6B7A8C;font-weight:700;font-size:12.5px;">· ${it.count} صنف</span></div>
+      <div style="max-height:200px;overflow:hidden;border-radius:8px;border:1px solid #EEF2F6;"><img src="${it.thumb}" style="width:100%;display:block;" alt=""></div>
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button class="savebtn" style="flex:1;" data-act="sheetpick-share" data-val="${i}">${ico_('shareIcon',14)} ابعت دي</button>
+        <button class="savebtn" style="flex:1;background:#fff;color:#002050;border:1px solid #DCE4EC;" data-act="sheetpick-dl" data-val="${i}">⬇️ تنزيل</button>
+      </div>
+    </div>`;
+  }).join('');
+  return `
+  <div class="modalbg" data-act="close-sheetpicker">
+    <div class="previewmodal" data-act="noop">
+      <div class="previewhead">
+        <span>اختار الصورة اللي هتتبعت · طلب #${esc(p.orderNo)}</span>
+        <button class="previewclose" data-act="close-sheetpicker">✕</button>
+      </div>
+      <div class="previewbody">${cards}</div>
+    </div>
+  </div>`;
+}
+async function sheetPickerShare_(idx){
+  const p = state.sheetPicker; const it = p && p.items[idx];
+  if(!it) return;
+  try{
+    if(canNativeShareFiles_([it.file])){ await navigator.share({ files:[it.file], title: it.label + ' - طلب #' + p.orderNo }); return; }
+  }catch(e){ if(e && e.name === 'AbortError') return; }
+  downloadBlob(it.file, it.file.name);
+  showToast('اتحملت الصورة — ابعتها من المعرض');
+}
+function sheetPickerDownload_(idx){
+  const p = state.sheetPicker; const it = p && p.items[idx];
+  if(it) downloadBlob(it.file, it.file.name);
+}
 function renderPreviewModal(){
   const p = state.previewModal;
   if(!p) return '';
@@ -6545,12 +6586,12 @@ async function preloadShapeData_(items){
     }catch(e){}
   }));
 }
-function rowShapePdf_(it){
+function rowShapePdf_(it, big){
   const id = shapeIdOfItem_(it), d = id && SHAPE_DATA_[id];
   // الصنف اللي ملوش رسمة (زي الاكسسوارات) بياخد لوجو القطاع — عشان مكان الصورة مايفضلش فاضي
   const lg = sectorLogo_(groupOfMain_((it && it.main) || '')), d2 = lg && LOGO_DATA_[lg];
   const src = d || d2;
-  return src ? `<img src="${src}" style="width:52px;height:36px;object-fit:contain;background:#fff;border:1px solid #DCE4EC;border-radius:4px;flex:none;margin-left:6px;vertical-align:middle;">` : '';
+  return src ? `<img src="${src}" style="width:${big?64:52}px;height:${big?44:36}px;object-fit:contain;background:#fff;border:1px solid #DCE4EC;border-radius:4px;flex:none;margin-left:6px;vertical-align:middle;">` : '';
 }
 async function preloadSectorLogos_(items){
   const urls = [...new Set((items||[]).map(it=>sectorLogo_(groupOfMain_((it && it.main) || ''))).filter(Boolean))].filter(u=>!LOGO_DATA_[u]);
@@ -8464,6 +8505,15 @@ function sheetColorChip_(color){
   else if(/رمادي|رصاصي|grey|gray/i.test(c)) bg = '#B9C6D4';
   return '<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+bg+';border:1px solid #9FB2C6;margin-left:6px;vertical-align:middle;"></span>';
 }
+// لون عنوان لكل قطاع عشان الطلب المختلط يتقرأ بسرعة: كومبن أزرق، كرافت بني/برتقالي، نيو أخضر، اكسسوارات بنفسجي
+function sheetSectorTheme_(main){
+  const m = String(main||'');
+  if(isAccMain_(m) || /اكسسوار/.test(m)) return { sec:'#E7E0F6', sub:'#F2EEFA', bar:'#6D4FB8', txt:'#3B2A78' };
+  if(/كومبن/.test(m)) return { sec:'#D6E8F8', sub:'#EAF3FB', bar:'#1080C0', txt:'#002050' };
+  if(/كرافت/.test(m)) return { sec:'#F7E0C8', sub:'#FCF0E3', bar:'#C26A12', txt:'#6B3A06' };
+  if(/نيو/.test(m)) return { sec:'#D8F0DC', sub:'#EBF8ED', bar:'#2E8B45', txt:'#14532A' };
+  return { sec:'#F2F7FC', sub:'#EAF3FB', bar:'#A9C6DF', txt:'#002050' };
+}
 function sheetSectorShort_(main){
   const m = String(main||'');
   if(isAccMain_(m) || /اكسسوار/.test(m)) return 'اكسسوارات';
@@ -8471,6 +8521,31 @@ function sheetSectorShort_(main){
   if(/كرافت/.test(m)) return 'كرافت';
   if(/نيو/.test(m)) return 'نيو';
   return m;
+}
+// تقسيم الطلب الطويل لصفحات (صور) بحد أقصى عدد صفوف: القطع عند نهاية مجموعة اللون،
+// ولو مجموعة أكبر من الحد بتتقطع وعنوان اللون بيتكرر في الصفحة اللي بعدها.
+function sheetPages_(items, maxRows){
+  maxRows = maxRows || 16;
+  const list = items || [];
+  if(list.length <= maxRows) return [list];
+  const chunks = [];
+  sheetSections_(list).forEach(function(sec){
+    (sec.groups || [{rows: sec.rows}]).forEach(function(g){
+      for(let i = 0; i < g.rows.length; i += maxRows) chunks.push(g.rows.slice(i, i + maxRows));
+    });
+  });
+  const pages = [];
+  let cur = [];
+  chunks.forEach(function(ch){
+    if(cur.length && cur.length + ch.length > maxRows){ pages.push(cur); cur = []; }
+    cur = cur.concat(ch);
+  });
+  if(cur.length) pages.push(cur);
+  // لو آخر صفحة صغيرة جدًا (٣ صفوف أو أقل) نضمها للي قبلها لو ده مش هيكبّرها أوي
+  if(pages.length > 1 && pages[pages.length-1].length <= 3 && pages[pages.length-2].length + pages[pages.length-1].length <= maxRows + 3){
+    const last = pages.pop(); pages[pages.length-1] = pages[pages.length-1].concat(last);
+  }
+  return pages;
 }
 // مجموعات الإرسال للصور — نفس تقسيم النواقص (كرافت+نيو / كومبن+إكسسوارات).
 // أي قطاع تاني بياخد صورة لوحده بدل ما يضيع من غير ما يتبعت.
@@ -8496,7 +8571,14 @@ function sheetSendGroups_(order){
 
 // ورقة الطلب نفسها: لوجو + بيانات الطلب + الأصناف مجمّعة (قطاع ← لون) + الملاحظة.
 // opts.items = أصناف جزء معيّن بس (مجموعة الإرسال)، و opts.groupLabel = اسم المجموعة.
+// الصورة بتتكبّر: كل أحجام الخط بتتضرب في opts.fontScale (الخط الكبير أوضح لما الصورة تتفتح على الموبايل)
 function orderSheetHTML_(order, opts){
+  const html = orderSheetHTMLRaw_(order, opts);
+  const k = Number(opts && opts.fontScale) || 1;
+  if(k === 1) return html;
+  return html.replace(/font-size:\s*([0-9.]+)px/g, function(m, n){ return 'font-size:' + (Math.round(parseFloat(n) * k * 10) / 10) + 'px'; });
+}
+function orderSheetHTMLRaw_(order, opts){
   opts = opts || {};
   const items = opts.items || order.items || [];
   const groupLabel = opts.groupLabel || '';
@@ -8509,15 +8591,17 @@ function orderSheetHTML_(order, opts){
   const sections = sheetSections_(items);
   const th = 'border:1px solid #DCE4EC;background:#EAF3FB;padding:8px;text-align:center;font-size:12.6px;color:#002050;font-weight:800;';
   const td = 'border:1px solid #DCE4EC;padding:6px 8px;text-align:center;font-size:13px;color:#0F1F38;';
-  let rowNo = 0;
+  let rowNo = Number(opts.rowStart) || 0;
+  let rodRows = 0;
   const rows = [];
   sections.forEach(function(sec){
     const units = sec.rows.reduce(function(t,it){ return t + (Number(it.qty)||0); }, 0);
     // لو القطاع كله لون واحد، اللون بيتكتب في عنوان القطاع نفسه (من غير صف فرعي مكرر)
+    const thm = sheetSectorTheme_(sec.main);
     const secGs = sec.groups || [];
     const onlyCol = secGs.length === 1 ? asText(secGs[0].color).trim() : '';
     const onlyColTxt = (onlyCol && onlyCol !== '—') ? ' · ' + onlyCol : '';
-    rows.push('<tr><td colspan="5" style="border:1px solid #DCE4EC;background:#F2F7FC;padding:7px 10px;text-align:right;font-size:13.2px;font-weight:800;color:#002050;">'
+    rows.push('<tr><td colspan="5" style="border:1px solid #DCE4EC;border-right:8px solid ' + thm.bar + ';background:' + thm.sec + ';padding:7px 10px;text-align:right;font-size:13.2px;font-weight:800;color:' + thm.txt + ';">'
       + esc(sec.main + onlyColTxt)
       + ' <span style="color:#6B7A8C;font-weight:700;font-size:11.8px;">· ' + sec.rows.length + ' صنف · ' + units + ' وحدة</span>'
       + '</td></tr>');
@@ -8529,7 +8613,7 @@ function orderSheetHTML_(order, opts){
       const hasColor = colLabel && colLabel !== '—';
       if(multiColor){
         const head = sheetSectorShort_(sec.main) + (hasColor ? ' ' + colLabel : '');
-        rows.push('<tr><td colspan="5" style="border:1px solid #DCE4EC;border-top:2px solid #A9C6DF;background:#EAF3FB;padding:6px 10px;text-align:right;font-size:12.9px;font-weight:800;color:#002050;">'
+        rows.push('<tr><td colspan="5" style="border:1px solid #DCE4EC;border-top:2px solid ' + thm.bar + ';border-right:8px solid ' + thm.bar + ';background:' + thm.sub + ';padding:6px 10px;text-align:right;font-size:12.9px;font-weight:800;color:' + thm.txt + ';">'
           + sheetColorChip_(hasColor ? colLabel : '')
           + esc(head)
           + ' <span style="color:#6B7A8C;font-weight:700;font-size:11.4px;">· ' + grp.rows.length + ' صنف · ' + gUnits + ' وحدة</span>'
@@ -8538,17 +8622,20 @@ function orderSheetHTML_(order, opts){
       grp.rows.forEach(function(it){
       rowNo++;
       const shape = rowShapePdf_(it);
-      rows.push('<tr>'
-        + '<td style="' + td + '">' + rowNo + '</td>'
-        + '<td style="' + td + ';text-align:right;">'
+      const isRod = String(it.unitType || '').trim() === 'عود';
+      if(isRod) rodRows++;
+      const tdr = isRod ? td + 'background:#FFF0C2;' : td;
+      rows.push('<tr' + (isRod ? ' style="background:#FFF0C2;"' : '') + '>'
+        + '<td style="' + tdr + '">' + rowNo + '</td>'
+        + '<td style="' + tdr + ';text-align:right;">'
         +   '<div style="display:flex;align-items:center;gap:8px;justify-content:flex-start;">'
         +     (shape || '')
         +     '<span style="font-weight:700;">' + esc(it.product) + '</span>'
         +   '</div>'
         + '</td>'
-        + '<td style="' + td + '">' + esc(it.color || '—') + '</td>'
-        + '<td style="' + td + ';font-weight:800;">' + esc(it.qty) + '</td>'
-        + '<td style="' + td + '">' + esc(it.unitType || '') + '</td>'
+        + '<td style="' + tdr + '">' + esc(it.color || '—') + '</td>'
+        + '<td style="' + tdr + ';font-weight:800;">' + esc(it.qty) + '</td>'
+        + '<td style="' + tdr + '">' + esc(it.unitType || '') + '</td>'
         + '</tr>');
       });
     });
@@ -8583,6 +8670,7 @@ function orderSheetHTML_(order, opts){
     +   '<thead><tr><th style="' + th + 'width:34px;">م</th><th style="' + th + '">الصنف</th><th style="' + th + 'width:86px;">اللون</th><th style="' + th + 'width:64px;">الكمية</th><th style="' + th + 'width:74px;">الوحدة</th></tr></thead>'
     +   '<tbody>' + rows.join('') + '</tbody>'
     + '</table>'
+    + (rodRows ? '<div style="margin-top:10px;font-size:12px;color:#5A4A16;"><span style="display:inline-block;width:14px;height:10px;background:#FFF0C2;border:1px solid #E5CD85;border-radius:2px;margin-left:6px;vertical-align:middle;"></span>الصفوف الملوّنة = مطلوبة بالعود</div>' : '')
     + '<div style="margin-top:10px;font-size:12.6px;color:#6B7A8C;">عدد الأصناف: <b style="color:#002050;">' + items.length + '</b> · إجمالي الوحدات: <b style="color:#002050;">' + totalUnits + '</b></div>'
     + (order.note ? '<div style="margin-top:12px;padding:10px 12px;background:#FFF9E8;border:1px solid #F2E2B4;border-radius:8px;font-size:13px;color:#5A4A16;"><b>ملاحظة: </b>' + esc(order.note) + '</div>' : '')
     + (PREPARED_BY_LINE ? '<div style="margin-top:12px;text-align:center;color:#A8A498;font-size:9.6px;">' + esc(PREPARED_BY_LINE) + '</div>' : '')
@@ -8602,7 +8690,7 @@ async function buildOrderSheetCanvas_(order, opts){
   try{ await preloadSectorLogos_(items); }catch(e){}
   const wrap = document.createElement('div');
   wrap.style.position='fixed'; wrap.style.top='-9999px'; wrap.style.left='-9999px';
-  wrap.style.width='760px';
+  wrap.style.width=(opts.width || 760) + 'px';
   wrap.style.fontFamily = "'Cairo', sans-serif";
   wrap.style.direction='rtl';
   wrap.style.background='#FFFFFF';
@@ -8613,7 +8701,7 @@ async function buildOrderSheetCanvas_(order, opts){
   document.body.appendChild(wrap);
   try{
     return await withTimeout(
-      html2canvas(wrap, {scale: pdfScale_(items.length), backgroundColor:'#ffffff', useCORS:true, allowTaint:true}),
+      html2canvas(wrap, {scale: opts.scale || pdfScale_(items.length), backgroundColor:'#ffffff', useCORS:true, allowTaint:true}),
       25000, 'order-sheet'
     );
   }catch(e){
@@ -8644,22 +8732,46 @@ async function adminOrderSheet_(id, kind){
 
     if(kind === 'image'){
       const groups = sheetSendGroups_(ord);
-      const files = [];
+      const files = [], canvases = [], metas = [];
+      // صورة واحدة لكل مجموعة إرسال، بخط أكبر وعرض أضيق ودقة عالية (2×) حتى على الموبايل
+      const imgScale = 2;
       for(const g of groups){
-        const canvas = await buildOrderSheetCanvas_(ord, { items: g.items, groupLabel: g.label });
-        if(!canvas) continue;
-        const blob = await canvasToPngBlob_(canvas);
-        if(!blob) continue;
-        const fname = base + '_' + g.label.replace(/\s+/g,'_') + '.png';
-        files.push(new File([blob], fname, {type:'image/png'}));
+        const pages = [g.items];
+        let rowStart = 0;
+        for(let pi = 0; pi < pages.length; pi++){
+          const pg = pages[pi];
+          const label = g.label + (pages.length > 1 ? ' - صفحة ' + (pi+1) + ' من ' + pages.length : '');
+          const canvas = await buildOrderSheetCanvas_(ord, { items: pg, groupLabel: label, rowStart: rowStart, scale: g.items.length > 60 ? 1.5 : imgScale, fontScale: 1.3, width: 680 });
+          rowStart += pg.length;
+          if(!canvas) continue;
+          const blob = await canvasToPngBlob_(canvas);
+          if(!blob) continue;
+          const fname = base + '_' + g.label.replace(/\s+/g,'_') + (pages.length > 1 ? '_' + (pi+1) : '') + '.png';
+          files.push(new File([blob], fname, {type:'image/png'}));
+          canvases.push(canvas);
+          metas.push({ label: g.label, count: pg.length });
+        }
       }
       if(!files.length){ showToast('مفيش صور اتجهزت، جرّب تاني'); return; }
+      // طلب مختلط (أكتر من مجموعة): بنعرض الصور وهو يختار اللي يبعتها — مفيش مشاركة تلقائية
+      if(files.length > 1){
+        state.sheetPicker = {
+          orderNo: orderNo,
+          items: files.map(function(fl, i){
+            let thumb = '';
+            try{ thumb = canvases[i].toDataURL('image/jpeg', 0.8); }catch(e){}
+            return { file: fl, label: metas[i].label, count: metas[i].count, thumb: thumb };
+          })
+        };
+        render();
+        return;
+      }
       if(canNativeShareFiles_(files)){
         try{ await navigator.share({ files: files, title:'طلب #' + orderNo }); return; }
         catch(e){ if(e && e.name === 'AbortError') return; }
       }
       if(files.length === 1){
-        const c = await buildOrderSheetCanvas_(ord, { items: groups[0].items, groupLabel: groups[0].label });
+        const c = canvases[0];
         state.previewModal = { imgUrl: c ? c.toDataURL('image/png') : null, blob: files[0], filename: files[0].name, kind:'image', stockGeneration:null };
         render();
         return;
@@ -8670,7 +8782,7 @@ async function adminOrderSheet_(id, kind){
     }
 
     // ===== PDF: مستند واحد بكل الأصناف =====
-    const canvas = await buildOrderSheetCanvas_(ord, {});
+    const canvas = await buildOrderSheetCanvas_(ord, { scale: /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') ? 1.5 : 2 });
     if(!canvas) return;
     const imgData = canvas.toDataURL('image/png');
     const { jsPDF } = window.jspdf;
@@ -8727,10 +8839,10 @@ function renderAdminOrdersColumn_(title, orders){
       const isOpen = !!state.adminOpenIds[o.id];
       const nItems = (o.items && o.items.length) || 0;
       return `
-      <div class="card ordercard ${isOpen?'open':''}">
+      <div class="card ordercard">
         <div class="ohead">
-          <div class="oheadmain" data-act="toggle-order" data-id="${esc(o.id)}" title="دوس عشان تفتح/تقفل الأصناف">
-            <div class="dname"><span class="ochev">${isOpen?'▾':'▸'}</span> ${esc(o.distName)}</div>
+          <div class="oheadmain">
+            <div class="dname">${esc(o.distName)}</div>
             ${orderSectorsHtml_(o)}
             <div class="dmeta">${ico_('store',13)} ${esc(o.warehouse||'—')}</div>
             <div class="dmeta">${ico_('clockIcon',12)} ${dateStr}</div>
@@ -8740,8 +8852,6 @@ function renderAdminOrdersColumn_(title, orders){
             <button class="statusbadge ${si.cls}" data-act="toggle-status" data-id="${esc(o.id)}" title="دوس عشان تتقدّم للمرحلة الجاية">
               ${si.icon} ${esc(si.label)}
             </button>
-            ${normStatus_(o.status)===STATUS_EDITED ? `<button class="delquick" data-act="delete-order" data-id="${esc(o.id)}" title="حذف النسخة القديمة">${ico_('trashIcon',12)} حذف</button>` : ''}
-            ${normStatus_(o.status)===STATUS_PREPARING ? `<button class="delquick" data-act="delete-order" data-id="${esc(o.id)}" title="حذف الطلب وهو قيد التجهيز">${ico_('trashIcon',12)} حذف</button>` : ''}
           </div>
         </div>
         ${(function(){
@@ -8754,34 +8864,14 @@ function renderAdminOrdersColumn_(title, orders){
           <button class="delbtn" data-act="ord-wa" data-id="${esc(o.id)}" data-href="${orderWaHref_(o)}"${noPhone}>${ico_('waIcon',12)} واتساب</button>
           <button class="delbtn" data-act="ord-image" data-id="${esc(o.id)}"${busyKind ? ' disabled' : ''}>${busyKind==='image' ? '⏳' : ico_('imageIcon',12)} صورة</button>
           <button class="delbtn" data-act="ord-pdf" data-id="${esc(o.id)}"${busyKind ? ' disabled' : ''}>${busyKind==='pdf' ? '⏳' : ico_('fileIcon',12)} PDF</button>
+          <button class="delbtn" data-act="delete-order" data-id="${esc(o.id)}">${ico_('trashIcon',12)} حذف</button>
         </div>`;
         })()}
-        ${!isOpen ? '' : `
         <div class="dmeta" style="margin:2px 0 6px;">${esc(o.distRegion||'')} · ${esc(o.distPhone||'بدون رقم')}</div>
         ${state.adminEdits[o.id] ? adminEditItemsHtml_(o) : `
-        <div class="items">
-          ${o.items.map(it=>`
-            <div class="item-row"><span>${rowShape_(it)}${esc(it.product)}${it.color?' — '+esc(it.color):''}</span><b>×${esc(it.qty)} ${esc(it.unitType||'')}</b></div>
-          `).join('')}
-        </div>
         ${!isDone ? `<div class="adminedit"><button class="delbtn pdf" data-act="adm-edit-start" data-id="${esc(o.id)}">${ico_('editIcon',11)} تعديل الكمية والوحدة</button></div>` : ''}`}
         ${o.note ? `<div class="note">${esc(o.note)}</div>` : ''}
-        <div class="adminbtnrow adminbtnrow-compact">
-          ${isDone ? `<button class="delbtn pdf" data-act="notify-dist" data-id="${esc(o.id)}">${ico_('bellIcon',11)} بلّغ الموزع</button>` : ''}
-          <!-- بطلب صريح: شاشة الإدارة بتبعت النواقص بس (من غير عرض السعر) —
-               الأدمن محتاج يوجّه المخزن، مش يبعتله عرض سعر. وكل مجموعة
-               (كرافت+نيو / كومبن+اكسسوارات) بقالها أيقونة منفصلة بدل ما
-               يتبعتوا مع بعض. -->
-          ${Object.keys(SHORTAGE_IMG_GROUPS_).map(function(gk){
-            const group = SHORTAGE_IMG_GROUPS_[gk];
-            if(!o.items.some(it=>group.mains.includes(it.main))) return '';
-            const busy = state.shareShortageGroupBusy && state.shareShortageGroupBusy[o.id+'|'+gk];
-            return `<button class="delbtn pdf" data-act="share-shortage-group" data-id="${esc(o.id)}" data-group="${esc(gk)}" ${busy?'disabled':''}>
-              ${busy ? '⏳ جارٍ...' : ico_('imageIcon',11) + ' نواقص ' + esc(group.label)}
-            </button>`;
-          }).join('')}
-        </div>
-        <button class="delbtn" data-act="delete-order" data-id="${esc(o.id)}">${ico_('trashIcon',14)} حذف الطلب</button>`}
+
       </div>`;
     }).join('');
 
@@ -9137,7 +9227,7 @@ function render(){
     else view = renderAdminView();
     const banner = state.showInstallBanner ? renderInstallBanner() : '';
     document.documentElement.setAttribute('data-view', state.view);   // للـCSS: عرض الشاشة حسب نوعها
-    app.innerHTML = renderHeader() + banner + view + renderBottomNav_() + renderDiagModal() + renderWarehouseModal() + renderStockModal() + renderPwRequestsModal() + renderCatalogUploadModal() + renderCartReviewModal() + renderMergeAskModal() + renderNewOrdersPopup() + renderPreviewModal() + renderReauthModal() + renderGlobalError();
+    app.innerHTML = renderHeader() + banner + view + renderBottomNav_() + renderDiagModal() + renderWarehouseModal() + renderStockModal() + renderPwRequestsModal() + renderCatalogUploadModal() + renderCartReviewModal() + renderMergeAskModal() + renderNewOrdersPopup() + renderPreviewModal() + renderSheetPicker_() + renderReauthModal() + renderGlobalError();
     bindEvents();
     applyFixedHeaderSpacing_();
     applyFixedFooterSpacing_();
@@ -9976,6 +10066,9 @@ async function onActionInner(act, el){
     case 'close-preview': closePreviewModal(); break;
     case 'download-preview': downloadPreviewModal(); break;
     case 'share-preview': sharePreviewModal(); break;
+    case 'close-sheetpicker': state.sheetPicker = null; render(); break;
+    case 'sheetpick-share': sheetPickerShare_(Number(el.getAttribute('data-val'))); break;
+    case 'sheetpick-dl': sheetPickerDownload_(Number(el.getAttribute('data-val'))); break;
     case 'clear-save-error': state.saveError=''; render(); break;
     case 'notify-dist': notifyDistributorManually(el.getAttribute('data-id')); break;
     // أزرار الطلب الأربعة في متابعة الطلبات (اتصال · واتساب · صورة · PDF)
