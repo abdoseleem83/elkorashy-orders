@@ -2419,7 +2419,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v346';
+const APP_BUILD = 'v347';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v320';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -2526,7 +2526,7 @@ const state = {
   regDistName:'',
   regDistRegion:'',
   regDistPhone:'',
-  phoneFix:null,   // v346: تعديل رقم موزّع على الجهاز ده (مش بيتغيّر في الشيت)
+  phoneFix:null,   // v347: تعديل رقم موزّع — على الجهاز ده، واختياري في الشيت كمان
   regDistType:'موزع',
   forgotUsername:'',
   forgotNewPassword:'',
@@ -3309,6 +3309,7 @@ function showToast(msg, duration=2600){
   clearTimeout(toastTimer);
   let t = $('#toast');
   if(!t){ t = document.createElement('div'); t.id='toast'; t.className='toast'; document.body.appendChild(t); }
+  t.style.zIndex = '1000000';   // v347: التنبيه يبان فوق أي نافذة مفتوحة
   t.textContent = msg;
   t.style.display='block';
   toastTimer = setTimeout(()=>{ t.style.display='none'; }, duration);
@@ -5087,6 +5088,34 @@ async function actuallySubmit(){
   // دلوقتي شاشة النجاح بتظهر فورًا، والملفات بتتولّد بضغطة زرار وقت ما تحتاجها.
 }
 
+// ✏️ v347: حفظ الرقم — على الجهاز ده على طول، وفي الشيت كمان لو الأدمن اختار
+async function waFixSave_(){
+  const f = state.phoneFix;
+  if(!f || f.busy) return;
+  const n = egMobileNorm_(f.val);
+  if(!n){ f.err = 'الرقم ده مش موبايل مصري صالح'; render(); return; }
+  const m = waPhoneFixes_(); m[String(f.id)] = n;
+  try{ localStorage.setItem(LS_WA_PHONEFIX, JSON.stringify(m)); }catch(e){}
+  const o = (state.orders || []).find(function(x){ return String(x.id) === String(f.id); });
+  if(o) o.distPhone = n;
+  const wantSheet = !!f.saveSheet && !!getAdminToken();
+  if(!wantSheet){
+    state.phoneFix = null; render();
+    showToast(f.saveSheet ? 'اتحفظ الرقم على الجهاز ده — زرار واتساب جاهز' : 'اتحفظ على الجهاز ده بس — زرار واتساب جاهز');
+    return;
+  }
+  f.busy = true; f.err = ''; render();
+  let d = null;
+  try{ d = await apiPost({ action:'adminSetOrderPhone', token:getAdminToken(), id:f.id, phone:n, alsoUser:true }); }catch(e){ d = null; }
+  state.phoneFix = null;
+  if(handleAdminUnauthorized_(d)){ render(); return; }
+  if(d && d.ok === true){
+    showToast(d.userUpdated ? 'اتحفظ في الشيت وفي بيانات الموزّع ✅' : 'اتحفظ في الشيت ✅');
+  }else{
+    showToast('اتحفظ على الجهاز ده بس — السيرفر لسه مش متحدّث' + (d && d.error ? ' (' + d.error + ')' : ''), 9000);
+  }
+  render();
+}
 // ✏️ v346: تعديل رقم الموزّع على الطلب (محلي على الجهاز ده — الشيت مالوش علاقة)
 function renderPhoneFixModal(){
   const f = state.phoneFix; if(!f) return '';
@@ -5099,8 +5128,9 @@ function renderPhoneFixModal(){
       <div style="font-size:13px;opacity:.75;margin-bottom:12px;">${esc(nm)} — الطلب #${esc(orderNoDisplay_(o))}</div>
       <input type="tel" inputmode="numeric" autocomplete="tel" placeholder="01xxxxxxxxx" value="${esc(f.val)}" data-act="wa-fix-val" style="width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1.5px solid rgba(0,0,0,.15);font-family:'Cairo',sans-serif;font-weight:800;font-size:17px;text-align:center;letter-spacing:1px;color:#111;background:#fff;direction:ltr;">
       <div style="font-size:12px;opacity:.7;margin-top:8px;">١١ رقم يبدأ بـ 010 أو 011 أو 012 أو 015</div>
+      <button data-act="wa-fix-sheet" style="width:100%;margin-top:10px;padding:10px;border-radius:12px;border:1.5px solid ${f.saveSheet?'#16A34A':'rgba(128,128,128,.5)'};background:${f.saveSheet?'rgba(22,163,74,.12)':'transparent'};font-family:'Cairo',sans-serif;font-weight:800;font-size:13px;color:inherit;">${f.saveSheet?'☑':'☐'} صلّحه في الشيت كمان (لكل الأجهزة)</button>
       ${f.err ? `<div style="color:#DC2626;font-weight:800;font-size:13px;margin-top:8px;">${esc(f.err)}</div>` : ''}
-      <button class="btn" data-act="wa-fix-save" style="width:100%;margin-top:12px;padding:12px;font-size:16px;font-weight:900;">حفظ الرقم</button>
+      <button class="btn" data-act="wa-fix-save" ${f.busy?'disabled':''} style="width:100%;margin-top:12px;padding:12px;font-size:16px;font-weight:900;">${f.busy?'جاري الحفظ…':'حفظ الرقم'}</button>
       <button data-act="wa-fix-cancel" style="margin-top:8px;background:none;border:0;color:inherit;opacity:.7;font-size:13px;">إلغاء</button>
     </div></div>`;
 }
@@ -10405,20 +10435,12 @@ async function onActionInner(act, el){
       const id = el.getAttribute('data-id');
       const o = (state.orders || []).find(function(x){ return String(x.id) === String(id); });
       if(!o) break;
-      state.phoneFix = { id: String(id), val: egMobileNorm_(waOrderPhoneRaw_(o)) || '', err: '' };
+      state.phoneFix = { id: String(id), val: egMobileNorm_(waOrderPhoneRaw_(o)) || '', err: '', busy: false, saveSheet: true };
       render();
       break;
     }
-    case 'wa-fix-save':{
-      if(!state.phoneFix) break;
-      const n = egMobileNorm_(state.phoneFix.val);
-      if(!n){ state.phoneFix.err = 'الرقم ده مش موبايل مصري صالح'; render(); break; }
-      const m = waPhoneFixes_(); m[String(state.phoneFix.id)] = n;
-      try{ localStorage.setItem(LS_WA_PHONEFIX, JSON.stringify(m)); }catch(e){}
-      state.phoneFix = null; render();
-      showToast('اتحفظ الرقم على الجهاز ده — زرار واتساب جاهز دلوقتي');
-      break;
-    }
+    case 'wa-fix-save': await waFixSave_(); break;
+    case 'wa-fix-sheet': if(state.phoneFix){ state.phoneFix.saveSheet = !state.phoneFix.saveSheet; render(); } break;
     case 'wa-fix-cancel': state.phoneFix = null; render(); break;
     case 'wa-confirm-share':{
       const id = el.getAttribute('data-id');
