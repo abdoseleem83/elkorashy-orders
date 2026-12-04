@@ -112,7 +112,7 @@ const adminOk = await page.evaluate(()=>{
   return { priceTxt: /ج\.م|عرض سعر|تصدير PDF/.test(t), groupBtn: h.includes('share-shortage-group'), pdfBtn: h.includes('download-order-pdf') };
 });
 ok('الإدارة: من غير أسعار/تصدير PDF', !adminOk.priceTxt && !adminOk.pdfBtn);
-ok('الإدارة: زرار نواقص المجموعة موجود', adminOk.groupBtn);
+ok('الإدارة: مفيش زرار نواقص للمجموعة (اتشال في v341)', !adminOk.groupBtn);
 
 // ٦) إدارة الأصناف: من غير أسعار
 const manage = await page.evaluate(()=>{
