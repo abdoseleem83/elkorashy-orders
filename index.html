@@ -2401,7 +2401,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v342';
+const APP_BUILD = 'v343';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v320';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -8412,7 +8412,9 @@ function orderPhones_(order){
     if(intl.charAt(0) === '0') intl = '20' + intl.slice(1);
     else if(intl.length === 10 && intl.charAt(0) === '1') intl = '20' + intl;
   }
-  return { intl: intl, tel: '+' + intl };
+  // الشكل المعروض: موبايل مصري 01xxxxxxxxx من غير + ومن غير 20، وغير كده الأرقام زي ما هي (لاتيني)
+  const local = (intl.indexOf('20') === 0 && intl.length === 12) ? '0' + intl.slice(2) : raw;
+  return { intl: intl, tel: '+' + intl, local: local };
 }
 function adminOrderCall_(id){
   const ord = state.orders.find(o=>o.id===id);
@@ -8587,7 +8589,7 @@ function orderSheetHTMLRaw_(order, opts){
   const groupLabel = opts.groupLabel || '';
   const d = new Date(order.ts);
   const dateStr = isFinite(d.getTime())
-    ? d.toLocaleDateString('ar-EG',{day:'2-digit',month:'2-digit',year:'numeric'}) + ' - ' + d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})
+    ? d.toLocaleDateString('ar-EG-u-nu-latn',{day:'2-digit',month:'2-digit',year:'numeric'}) + ' - ' + d.toLocaleTimeString('ar-EG-u-nu-latn',{hour:'2-digit',minute:'2-digit'})
     : '';
   const si = statusInfo_(order.status);
   const ph = orderPhones_(order);
@@ -8667,7 +8669,7 @@ function orderSheetHTMLRaw_(order, opts){
     + '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">'
     +   infoBox('الموزع', esc(order.distName || '—'))
     +   infoBox('المنطقة', esc(order.distRegion || '—'))
-    +   infoBox('الهاتف', esc(ph ? ph.tel : '—'))
+    +   infoBox('الهاتف', ph ? '<span dir="ltr" style="unicode-bidi:isolate;">' + esc(ph.local) + '</span>' : '—')
     + '</div>'
     + '<table style="width:100%;border-collapse:collapse;">'
     +   '<thead><tr><th style="' + th + 'width:34px;">م</th><th style="' + th + '">الصنف</th><th style="' + th + 'width:86px;">اللون</th><th style="' + th + 'width:64px;">الكمية</th><th style="' + th + 'width:74px;">الوحدة</th></tr></thead>'
