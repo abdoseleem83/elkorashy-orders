@@ -354,6 +354,21 @@ textarea{resize:vertical;min-height:60px;}
   background:var(--navy);color:#fff;border:none;border-radius:7px;
   padding:5px 12px;font-family:'Cairo',sans-serif;font-weight:800;font-size:11px;cursor:pointer;
 }
+/* 📨 تأكيد واتساب للموزّع (v344) */
+.waconf{background:var(--card);border:1.5px solid var(--success);border-radius:12px;padding:8px 10px;margin-bottom:10px;}
+.waconf-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800;font-size:13px;color:var(--ink);margin-bottom:6px;}
+.waconf-head b{background:var(--success);color:#fff;border-radius:999px;min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;padding:0 6px;}
+.waconf-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line);}
+.waconf-row .wc-info{display:flex;flex-direction:column;min-width:0;font-size:13px;color:var(--ink);}
+.waconf-row .wc-info b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.waconf-row .wc-info span{font-size:11.5px;color:var(--muted);font-weight:700;}
+.waconf-row .wc-btns{display:flex;gap:6px;flex-shrink:0;}
+.waconf button{font-family:'Cairo',sans-serif;font-weight:800;font-size:12px;border:none;border-radius:8px;padding:7px 12px;cursor:pointer;}
+.waconf .wc-send{background:#25D366;color:#fff;}
+.waconf .wc-skip{background:var(--surface3);color:var(--muted);}
+.waconf .wc-bad{font-size:11.5px;color:var(--danger);font-weight:700;align-self:center;}
+.waconf .wc-all{background:transparent;color:var(--muted);padding:2px 6px;font-size:11.5px;}
+.modalcard .waconf{border:none;padding:0;margin:8px 0 0;text-align:right;}
 .navbadge{
   display:inline-flex;align-items:center;justify-content:center;
   background:var(--danger);color:#fff;border-radius:999px;
@@ -2401,7 +2416,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v343';
+const APP_BUILD = 'v344';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v320';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -3392,6 +3407,156 @@ function playNotifyBeep_(){
   }catch(e){}
 }
 
+// ═══════════════════════════════════════════════
+//  📨 تأكيد استلام الطلب للموزّع على واتساب (v344)
+//  أول ما يوصل طلب جديد والتطبيق مفتوح: صوت + إشعار + زرار «واتساب» بيفتح
+//  محادثة الموزّع والرسالة مكتوبة — الأدمن يضغط «إرسال» بس. مفيش إرسال تلقائي
+//  ومفيش أي تغيير في السيرفر. اللي اتبعت/اتخطّى بيتحفظ على الجهاز ده.
+//  أول مرة بس: كل الطلبات الموجودة وقتها بتتعتبر اتعاملت معاها (من غير زحمة).
+// ═══════════════════════════════════════════════
+const LS_WA_DONE = 'elkWaConfirmDone';
+const LS_WA_BASE = 'elkWaConfirmBase';
+function waDoneSet_(){
+  try{ return new Set(JSON.parse(localStorage.getItem(LS_WA_DONE) || '[]').map(String)); }catch(e){ return new Set(); }
+}
+function waSaveDone_(set){
+  try{ localStorage.setItem(LS_WA_DONE, JSON.stringify(Array.from(set).slice(-800))); }catch(e){}
+}
+function waMarkDone_(ids){
+  const set = waDoneSet_();
+  (Array.isArray(ids) ? ids : [ids]).forEach(function(i){ set.add(String(i)); });
+  waSaveDone_(set);
+}
+// رقم موبايل مصري محلي (01xxxxxxxxx) → صيغة wa.me. غير صالح → ''
+function waConfirmPhone_(p){
+  let d = String(p == null ? '' : p).replace(/\D/g, '');
+  if(d.indexOf('0020') === 0) d = d.slice(2);
+  if(/^01[0-9]{9}$/.test(d)) return '2' + d;
+  if(/^201[0-9]{9}$/.test(d)) return d;
+  return '';
+}
+// الرسالة بالظبط زي ما بتتفتح في واتساب. «فرع …» من غير «أستاذ».
+function waConfirmText_(o){
+  const nm = asText(o && o.distName).replace(/\s+/g, ' ').trim();
+  const who = nm ? (nm.indexOf('فرع') === 0 ? nm : 'أستاذ ' + nm) : 'حضرتك';
+  return [
+    '✨ *شركة القرشي* ✨',
+    '━━━━━━━━━━━━━━',
+    'السلام عليكم ' + who + ' 🌹',
+    'معاك إدارة القرشي بخصوص طلب حضرتك رقم ' + orderNoDisplay_(o),
+    '',
+    '✅ تم استلام طلبك',
+    '🔄 جاري مراجعته على المتوفر اللحظي',
+    '📞 وهنبلغك بالرد في أقرب وقت',
+    '',
+    'ولو محتاج أي تعديل إحنا تحت أمرك 🌸',
+    'أسرة شركة القرشي تتمنى لك يوماً سعيداً 🌞',
+    '━━━━━━━━━━━━━━'
+  ].join('\n');
+}
+function waConfirmLink_(o){
+  const ph = waConfirmPhone_(o && o.distPhone);
+  return ph ? ('https://wa.me/' + ph + '?text=' + encodeURIComponent(waConfirmText_(o))) : '';
+}
+// الطلبات الجديدة اللي لسه ماتأكّدتش: «تم استلام الطلب»، مش تعديل، آخر ٣ أيام
+function waPendingConfirms_(){
+  if(!state.adminUnlocked || !state.waOrdersLoaded || !Array.isArray(state.orders)) return [];
+  let base = null;
+  try{ base = localStorage.getItem(LS_WA_BASE); }catch(e){}
+  if(!base){
+    const all = state.orders.map(function(o){ return o && o.id; }).filter(function(x){ return x != null; });
+    waMarkDone_(all);
+    try{ localStorage.setItem(LS_WA_BASE, String(Date.now())); }catch(e){}
+    return [];
+  }
+  const done = waDoneSet_();
+  const lim = Date.now() - 3 * 86400000;
+  return state.orders.filter(function(o){
+    return o && o.id != null && o.status === STATUS_RECEIVED && !o.editedFrom &&
+      !done.has(String(o.id)) && (!o.ts || Number(o.ts) > lim);
+  });
+}
+function waRowsHtml_(list, max){
+  return list.slice(0, max).map(function(o){
+    const ok = !!waConfirmLink_(o);
+    return `<div class="waconf-row">
+      <div class="wc-info"><b>${esc(asText(o.distName) || 'موزّع')}</b><span>#${esc(orderNoDisplay_(o))}</span></div>
+      <div class="wc-btns">
+        ${ok ? `<button class="wc-send" data-act="wa-confirm-send" data-id="${esc(String(o.id))}">📨 واتساب</button>`
+             : `<span class="wc-bad">رقم غير صالح</span>`}
+        <button class="wc-skip" data-act="wa-confirm-skip" data-id="${esc(String(o.id))}">تخطي</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function renderWaConfirmTray_(){
+  const list = waPendingConfirms_();
+  if(!list.length) return '';
+  return `<div class="waconf">
+    <div class="waconf-head"><span>📨 تأكيد واتساب للموزّعين</span><b>${list.length}</b></div>
+    ${waRowsHtml_(list, 6)}
+    ${list.length > 6 ? `<div style="font-size:11.5px;color:var(--muted);padding-top:4px;">+ ${list.length - 6} تانيين بعد ما تخلّص دول</div>` : ''}
+    <div style="text-align:left;"><button class="wc-all" data-act="wa-confirm-skip-all">تخطي الكل</button></div>
+  </div>`;
+}
+// إشعار نظام: على الأندرويد لازم من خلال الـ Service Worker، وعلى الكمبيوتر الطريقة العادية
+async function showSysNotif_(title, body){
+  try{
+    if(!('Notification' in window) || Notification.permission !== 'granted') return;
+    const opt = { body: body, tag: 'elk-admin-new', renotify: true, icon: 'icon-192.png' };
+    if(navigator.serviceWorker && navigator.serviceWorker.getRegistration){
+      const reg = await navigator.serviceWorker.getRegistration();
+      if(reg && reg.showNotification){ await reg.showNotification(title, opt); return; }
+    }
+    new Notification(title, opt);
+  }catch(e){
+    try{ new Notification(title, { body: body }); }catch(e2){}
+  }
+}
+// جلب القايمة بهدوء (من غير شاشة «جارٍ التحميل») — بنفس معالجة loadOrders
+async function refreshOrdersSilent_(){
+  const data = await apiGet('', {token: getAdminToken()});
+  if(!Array.isArray(data)) return false;
+  data.forEach(function(o){ o.status = normStatus_(o.status); });
+  const seenIds = {};
+  state.orders = data.filter(function(o){
+    if(!o || o.id == null) return true;
+    if(seenIds[o.id]) return false;
+    seenIds[o.id] = true; return true;
+  });
+  state.adminMetaCount = state.orders.length;
+  state.waOrdersLoaded = true;
+  return true;
+}
+// بعد كل فحص خفيف: لو فيه تغيير (طلب جديد/أول فحص) نجيب القايمة ونعلن عن الجديد
+let waAnnounced_ = new Set();
+let waBusy_ = false;
+async function waCheckAfterMeta_(d){
+  if(waBusy_) return;
+  const lastId = d && d.last && d.last.id ? String(d.last.id) : '';
+  const changed = state.waLastId === undefined || lastId !== state.waLastId || d.count !== state.waLastCount;
+  state.waLastId = lastId; state.waLastCount = d.count;
+  if(!changed) return;
+  waBusy_ = true;
+  try{
+    if(!(await refreshOrdersSilent_())) return;
+    const pend = waPendingConfirms_().filter(function(o){ return !waAnnounced_.has(String(o.id)); });
+    if(!pend.length){ render(); return; }
+    pend.forEach(function(o){ waAnnounced_.add(String(o.id)); });
+    const last = pend[pend.length - 1];
+    const fresh = !last.ts || (Date.now() - Number(last.ts)) < 15 * 60000;
+    const txt = pend.length === 1
+      ? (fresh ? '📨 طلب جديد من ' : '📨 طلب لسه محتاج تأكيد: ') + (asText(last.distName) || 'موزّع') + ' #' + orderNoDisplay_(last) + (fresh ? ' — ابعتله التأكيد' : '')
+      : ('📨 ' + pend.length + ' طلبات محتاجة تأكيد واتساب');
+    playNotifyBeep_();
+    showSysNotif_('🔔 القرشي — طلب جديد', txt);
+    if(state.view === 'admin'){ showToast(txt, 5000); }
+    else { state.newOrdersPopup = { count: pend.length, lastOrder: last, text: txt, wa: true }; }
+    render();
+  }catch(e){ /* الفحص الخفيف مايفشّلش حاجة */ }
+  finally{ waBusy_ = false; }
+}
+
 // بيتنادى لما نكتشف طلب/طلبات جديدة
 function onNewOrders_(newCount, lastOrder){
   playNotifyBeep_();
@@ -3406,11 +3571,7 @@ function onNewOrders_(newCount, lastOrder){
     : ('📦 ' + total + ' طلبات جديدة' + who);
   state.newOrdersPopup = { count: total, lastOrder: lastOrder, text: txt };
   // إشعار نظام لو المستخدم مسموح (بيبان حتى لو التطبيق في الخلفية القريبة)
-  try{
-    if('Notification' in window && Notification.permission === 'granted'){
-      new Notification('🔔 القرشي — متابعة المخزن', { body: txt, tag: 'elk-admin-new', renotify: true });
-    }
-  }catch(e){}
+  showSysNotif_('🔔 القرشي — متابعة المخزن', txt);
 }
 
 // نداء خفيف كل فترة يجيب العدد بس (مش كل الطلبات)
@@ -3433,6 +3594,7 @@ async function adminPollNewOrders_(){
       state.pollDiag = '⚠️ رد غير متوقع من السيرفر';
     }
     if(!d || typeof d.count !== 'number'){ render(); return; }
+    waCheckAfterMeta_(d);   // 📨 تأكيد واتساب للطلبات الجديدة (شوف فوق)
     const seen = adminSeenCount_();
     // أول مرة بعد الدخول: نثبّت العدد الحالي كخط أساس، من غير إشعار
     if(seen === null){ setAdminSeenCount_(d.count); state.adminMetaCount = d.count; render(); return; }
@@ -3783,6 +3945,7 @@ async function loadOrders(){
         seenIds[o.id] = true; return true;
       });
       state.adminMetaCount = state.orders.length;
+      state.waOrdersLoaded = true;
       // لو الأدمن شايف القايمة دلوقتي، اعتبر كل ده "متشاف" وصفّر العداد
       if(state.view === 'admin'){ setAdminSeenCount_(state.orders.length); state.adminNewCount = 0; }
     } else if(data && data.error === 'unauthorized'){
@@ -5043,6 +5206,7 @@ function renderNewOrdersPopup(){
       <div class="modalic">🔔</div>
       <h3>${esc(p.text)}</h3>
       <p>وصل دلوقتي عند المخزن — عايز تراجعه؟</p>
+      ${(function(){ const pl = waPendingConfirms_(); return pl.length ? `<div class="waconf">${waRowsHtml_(pl, 3)}</div>` : ''; })()}
       <div class="modalbtns">
         <button class="modalbtn primary" data-act="goto-new-orders">📦 روح للطلبات</button>
         <button class="modalbtn" data-act="dismiss-new-orders">تجاهل دلوقتي</button>
@@ -8298,6 +8462,7 @@ function renderAdminView(){
       <span>${state.pollDiag ? esc(state.pollDiag) : 'الإشعار شغّال — بيفحص كل 45 ثانية'}</span>
       <button data-act="test-notify">${ico_('bellIcon',13)} اختبار</button>
     </div>
+    ${renderWaConfirmTray_()}
     <div class="statuschips">
       <button class="chip ${state.adminStatusFilter==='all'?'active':''}" data-act="admin-status" data-val="all">الكل (${state.orders.length})</button>
       <button class="chip ${state.adminStatusFilter===STATUS_RECEIVED?'active':''}" data-act="admin-status" data-val="${esc(STATUS_RECEIVED)}">${ico_('boxIcon',14)} ${STATUS_RECEIVED}</button>
@@ -10164,6 +10329,25 @@ async function onActionInner(act, el){
       adminPollNewOrders_();
       break;
     }
+    // 📨 تأكيد واتساب للموزّع (شوف renderWaConfirmTray_)
+    case 'wa-confirm-send':{
+      const id = el.getAttribute('data-id');
+      const o = (state.orders || []).find(function(x){ return String(x.id) === String(id); });
+      const link = o ? waConfirmLink_(o) : '';
+      if(!link){ showToast('رقم الموزّع مش صالح لواتساب'); break; }
+      waMarkDone_(id);
+      window.open(link, '_blank');
+      render();
+      break;
+    }
+    case 'wa-confirm-skip':
+      waMarkDone_(el.getAttribute('data-id'));
+      render();
+      break;
+    case 'wa-confirm-skip-all':
+      waMarkDone_(waPendingConfirms_().map(function(o){ return o.id; }));
+      render();
+      break;
     case 'admin-status': state.adminStatusFilter = el.getAttribute('data-val'); render(); break;
     case 'export-excel-preparing': exportExcel(STATUS_PREPARING); break;
     case 'refresh-orders': loadOrders(); showToast('جارٍ التحديث...'); break;
