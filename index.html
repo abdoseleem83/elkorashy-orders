@@ -2396,7 +2396,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v339';
+const APP_BUILD = 'v340';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v320';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -6523,6 +6523,7 @@ function groupShape_(g){
 }
 // 🖼️ v327: رسمة صغيرة جنب الصنف في السلة وتفاصيل الطلبات والإدارة وصور/PDF الطلب
 const SHAPE_DATA_ = {};
+const LOGO_DATA_ = {};  // لوجو القطاع كـ data URI (بديل للصنف اللي ملوش رسمة)
 function shapeIdOfItem_(it){
   if(!it) return '';
   let m = it.main, p = it.product;
@@ -6546,7 +6547,21 @@ async function preloadShapeData_(items){
 }
 function rowShapePdf_(it){
   const id = shapeIdOfItem_(it), d = id && SHAPE_DATA_[id];
-  return d ? `<img src="${d}" style="width:52px;height:36px;object-fit:contain;background:#fff;border:1px solid #DCE4EC;border-radius:4px;flex:none;margin-left:6px;vertical-align:middle;">` : '';
+  // الصنف اللي ملوش رسمة (زي الاكسسوارات) بياخد لوجو القطاع — عشان مكان الصورة مايفضلش فاضي
+  const lg = sectorLogo_(groupOfMain_((it && it.main) || '')), d2 = lg && LOGO_DATA_[lg];
+  const src = d || d2;
+  return src ? `<img src="${src}" style="width:52px;height:36px;object-fit:contain;background:#fff;border:1px solid #DCE4EC;border-radius:4px;flex:none;margin-left:6px;vertical-align:middle;">` : '';
+}
+async function preloadSectorLogos_(items){
+  const urls = [...new Set((items||[]).map(it=>sectorLogo_(groupOfMain_((it && it.main) || ''))).filter(Boolean))].filter(u=>!LOGO_DATA_[u]);
+  await Promise.all(urls.map(async u=>{
+    try{
+      const r = await fetch(u, {cache:'force-cache'});
+      if(!r.ok) return;
+      const b = await r.blob();
+      LOGO_DATA_[u] = await new Promise((res,rej)=>{ const f=new FileReader(); f.onload=()=>res(f.result); f.onerror=rej; f.readAsDataURL(b); });
+    }catch(e){}
+  }));
 }
 function sectorMarkHtml_(g, size, cls){
   const lg = sectorLogo_(g);
@@ -8385,39 +8400,173 @@ function adminOrderWhatsApp_(id){
   window.open(href, '_blank');
 }
 
-// ورقة الطلب: نفس شكل باقي مستندات التطبيق (لوجو + بيانات الطلب + جدول
-// الأصناف)، من غير أي أسعار. كل البيانات من الطلب نفسه فبتشتغل أوفلاين.
-function orderSheetHTML_(order){
+// ═══════════════════════════════════════════════════════════════════
+//  ورقة الطلب (صورة / PDF)
+//  بطلب صريح: الأصناف متجمّعة قطاع قطاع (كرافت لوحده، نيو لوحده، كومبن لوحده…)،
+//  وجوه كل قطاع كل لون مع بعضه (البيج مع بعضه والأبيض مع بعضه)، وصورة/رسمة
+//  الصنف جنب الاسم. وزرار «صورة» بيبعت المجموعات زي النواقص بالظبط:
+//  كرافت ونيو في صورة، وكومبن واكسسوارات في صورة تانية. من غير أي أسعار.
+// ═══════════════════════════════════════════════════════════════════
+const SHEET_SECTOR_ORDER_ = ['قطاعات كرافت لاين','نيو لاين','قطاعات PVC كومبن','اكسسوارات pvc اكسا'];
+// ترتيب ظهور القطاعات في الورقة: الترتيب المعروف الأول، وبعده أي قطاع تاني
+// (شاتر/أبواب WPC بيمشوا مع الإكسسوارات) عشان مفيش صنف يطلع من غير قطاعه.
+function sheetSectorRank_(main){
+  const m = normColorKey_(asText(main).trim());
+  for(let i=0;i<SHEET_SECTOR_ORDER_.length;i++){
+    if(normColorKey_(SHEET_SECTOR_ORDER_[i]) === m) return i;
+  }
+  if(isAccMain_(asText(main))) return SHEET_SECTOR_ORDER_.length;
+  return SHEET_SECTOR_ORDER_.length + 1;
+}
+// تجميع أصناف الطلب للورقة: قطاع ← لون. جوه القطاع، كل لون بيتلم مع بعضه
+// بترتيب أول ظهور للون في الطلب.
+function sheetSections_(items){
+  const byMain = new Map();
+  (items||[]).forEach(function(it){
+    const key = asText(it.main).trim() || OTHER_SECTOR;
+    if(!byMain.has(key)) byMain.set(key, []);
+    byMain.get(key).push(it);
+  });
+  const mains = Array.from(byMain.keys()).sort(function(a,b){
+    const d = sheetSectorRank_(a) - sheetSectorRank_(b);
+    return d !== 0 ? d : String(a).localeCompare(String(b), 'ar');
+  });
+  return mains.map(function(main){
+    const rows = byMain.get(main);
+    const colorKeys = [];
+    rows.forEach(function(it){
+      const c = normColorKey_(asText(it.color).trim());
+      if(colorKeys.indexOf(c) < 0) colorKeys.push(c);
+    });
+    const sorted = [];
+    colorKeys.forEach(function(ck){
+      rows.forEach(function(it){
+        if(normColorKey_(asText(it.color).trim()) === ck) sorted.push(it);
+      });
+    });
+    // تجميع جوه القطاع: كل لون في مجموعة لوحده عشان يبان فين بيخلص لون ويبدأ التاني
+    const groups = [];
+    colorKeys.forEach(function(ck){
+      const grows = sorted.filter(function(it){ return normColorKey_(asText(it.color).trim()) === ck; });
+      if(!grows.length) return;
+      groups.push({ color: asText(grows[0].color).trim(), rows: grows });
+    });
+    return { main: main, rows: sorted, groups: groups };
+  });
+}
+// نقطة لون صغيرة جنب عنوان اللون + اسم القطاع المختصر للعناوين الفرعية
+function sheetColorChip_(color){
+  const c = asText(color).trim();
+  let bg = '#FFFFFF';
+  if(/بيج|beige/i.test(c)) bg = '#E4D5B7';
+  else if(/اسود|أسود|black/i.test(c)) bg = '#3A3A3A';
+  else if(/بني|brown/i.test(c)) bg = '#8B5A2B';
+  else if(/رمادي|رصاصي|grey|gray/i.test(c)) bg = '#B9C6D4';
+  return '<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+bg+';border:1px solid #9FB2C6;margin-left:6px;vertical-align:middle;"></span>';
+}
+function sheetSectorShort_(main){
+  const m = String(main||'');
+  if(isAccMain_(m) || /اكسسوار/.test(m)) return 'اكسسوارات';
+  if(/كومبن/.test(m)) return 'كومبن';
+  if(/كرافت/.test(m)) return 'كرافت';
+  if(/نيو/.test(m)) return 'نيو';
+  return m;
+}
+// مجموعات الإرسال للصور — نفس تقسيم النواقص (كرافت+نيو / كومبن+إكسسوارات).
+// أي قطاع تاني بياخد صورة لوحده بدل ما يضيع من غير ما يتبعت.
+function sheetSendGroups_(order){
+  const groups = [
+    { key:'kraft_new', label:'كرافت ونيو', items:[] },
+    { key:'combin_acc', label:'كومبن واكسسوارات', items:[] },
+    { key:'other', label:'أصناف أخرى', items:[] }
+  ];
+  const kraftMains = (SHORTAGE_IMG_GROUPS_ && SHORTAGE_IMG_GROUPS_.kraft_new) ? SHORTAGE_IMG_GROUPS_.kraft_new.mains : [];
+  const accMains = (SHORTAGE_IMG_GROUPS_ && SHORTAGE_IMG_GROUPS_.combin_acc) ? SHORTAGE_IMG_GROUPS_.combin_acc.mains : [];
+  ((order && order.items) || []).forEach(function(it){
+    const m = asText(it.main).trim();
+    const nm = normColorKey_(m);
+    let g;
+    if(kraftMains.some(function(x){ return normColorKey_(x) === nm; })) g = groups[0];
+    else if(accMains.some(function(x){ return normColorKey_(x) === nm; }) || isAccMain_(m)) g = groups[1];
+    else g = groups[2];
+    g.items.push(it);
+  });
+  return groups.filter(function(g){ return g.items.length > 0; });
+}
+
+// ورقة الطلب نفسها: لوجو + بيانات الطلب + الأصناف مجمّعة (قطاع ← لون) + الملاحظة.
+// opts.items = أصناف جزء معيّن بس (مجموعة الإرسال)، و opts.groupLabel = اسم المجموعة.
+function orderSheetHTML_(order, opts){
+  opts = opts || {};
+  const items = opts.items || order.items || [];
+  const groupLabel = opts.groupLabel || '';
   const d = new Date(order.ts);
   const dateStr = isFinite(d.getTime())
     ? d.toLocaleDateString('ar-EG',{day:'2-digit',month:'2-digit',year:'numeric'}) + ' - ' + d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})
     : '';
   const si = statusInfo_(order.status);
   const ph = orderPhones_(order);
-  const items = order.items || [];
+  const sections = sheetSections_(items);
   const th = 'border:1px solid #DCE4EC;background:#EAF3FB;padding:8px;text-align:center;font-size:12.6px;color:#002050;font-weight:800;';
-  const td = 'border:1px solid #DCE4EC;padding:7px 8px;text-align:center;font-size:13px;color:#0F1F38;';
-  const rows = items.map(function(it, i){
-    const sub = it.main ? '<div style="font-size:11.2px;color:#6B7A8C;margin-top:1px;">' + esc(it.main) + '</div>' : '';
-    return '<tr>'
-      + '<td style="' + td + '">' + (i+1) + '</td>'
-      + '<td style="' + td + ';text-align:right;font-weight:700;">' + esc(it.product) + sub + '</td>'
-      + '<td style="' + td + '">' + esc(it.color || '—') + '</td>'
-      + '<td style="' + td + ';font-weight:800;">' + esc(it.qty) + '</td>'
-      + '<td style="' + td + '">' + esc(it.unitType || '') + '</td>'
-      + '</tr>';
-  }).join('');
+  const td = 'border:1px solid #DCE4EC;padding:6px 8px;text-align:center;font-size:13px;color:#0F1F38;';
+  let rowNo = 0;
+  const rows = [];
+  sections.forEach(function(sec){
+    const units = sec.rows.reduce(function(t,it){ return t + (Number(it.qty)||0); }, 0);
+    // لو القطاع كله لون واحد، اللون بيتكتب في عنوان القطاع نفسه (من غير صف فرعي مكرر)
+    const secGs = sec.groups || [];
+    const onlyCol = secGs.length === 1 ? asText(secGs[0].color).trim() : '';
+    const onlyColTxt = (onlyCol && onlyCol !== '—') ? ' · ' + onlyCol : '';
+    rows.push('<tr><td colspan="5" style="border:1px solid #DCE4EC;background:#F2F7FC;padding:7px 10px;text-align:right;font-size:13.2px;font-weight:800;color:#002050;">'
+      + esc(sec.main + onlyColTxt)
+      + ' <span style="color:#6B7A8C;font-weight:700;font-size:11.8px;">· ' + sec.rows.length + ' صنف · ' + units + ' وحدة</span>'
+      + '</td></tr>');
+    const secGroups = sec.groups || [{ color: '', rows: sec.rows }];
+    const multiColor = secGroups.length > 1;
+    secGroups.forEach(function(grp){
+      const gUnits = grp.rows.reduce(function(t,it){ return t + (Number(it.qty)||0); }, 0);
+      const colLabel = asText(grp.color).trim();
+      const hasColor = colLabel && colLabel !== '—';
+      if(multiColor){
+        const head = sheetSectorShort_(sec.main) + (hasColor ? ' ' + colLabel : '');
+        rows.push('<tr><td colspan="5" style="border:1px solid #DCE4EC;border-top:2px solid #A9C6DF;background:#EAF3FB;padding:6px 10px;text-align:right;font-size:12.9px;font-weight:800;color:#002050;">'
+          + sheetColorChip_(hasColor ? colLabel : '')
+          + esc(head)
+          + ' <span style="color:#6B7A8C;font-weight:700;font-size:11.4px;">· ' + grp.rows.length + ' صنف · ' + gUnits + ' وحدة</span>'
+          + '</td></tr>');
+      }
+      grp.rows.forEach(function(it){
+      rowNo++;
+      const shape = rowShapePdf_(it);
+      rows.push('<tr>'
+        + '<td style="' + td + '">' + rowNo + '</td>'
+        + '<td style="' + td + ';text-align:right;">'
+        +   '<div style="display:flex;align-items:center;gap:8px;justify-content:flex-start;">'
+        +     (shape || '')
+        +     '<span style="font-weight:700;">' + esc(it.product) + '</span>'
+        +   '</div>'
+        + '</td>'
+        + '<td style="' + td + '">' + esc(it.color || '—') + '</td>'
+        + '<td style="' + td + ';font-weight:800;">' + esc(it.qty) + '</td>'
+        + '<td style="' + td + '">' + esc(it.unitType || '') + '</td>'
+        + '</tr>');
+      });
+    });
+  });
   const infoBox = function(label, val){
     return '<div style="flex:1;min-width:170px;border:1px solid #DCE4EC;border-radius:10px;padding:9px 12px;">'
       + '<div style="font-size:11.2px;color:#6B7A8C;">' + label + '</div>'
       + '<div style="font-size:14.6px;font-weight:800;color:#002050;margin-top:2px;">' + val + '</div></div>';
   };
+  const totalUnits = items.reduce(function(t,it){ return t + (Number(it.qty)||0); }, 0);
   return ''
     + '<div style="padding:26px 30px;">'
     + '<div style="display:flex;align-items:center;gap:14px;border-bottom:3px solid #1080C0;padding-bottom:14px;margin-bottom:14px;">'
     +   '<img src="' + logoSrc_() + '" style="width:54px;height:54px;border-radius:10px;object-fit:contain;background:#fff;border:1px solid #DCE4EC;padding:4px;">'
     +   '<div style="flex:1;">'
-    +     '<div style="font-size:21px;font-weight:800;color:#002050;">طلب #' + esc(orderNoDisplay_(order)) + '</div>'
+    +     '<div style="font-size:21px;font-weight:800;color:#002050;">طلب #' + esc(orderNoDisplay_(order))
+    +       (groupLabel ? ' <span style="font-size:14.6px;color:#1080C0;">· ' + esc(groupLabel) + '</span>' : '')
+    +     '</div>'
     +     '<div style="font-size:12.6px;color:#6B7A8C;margin-top:2px;">' + esc(order.warehouse ? 'مخزن ' + asText(order.warehouse) : '') + '</div>'
     +   '</div>'
     +   '<div style="text-align:left;">'
@@ -8431,10 +8580,10 @@ function orderSheetHTML_(order){
     +   infoBox('الهاتف', esc(ph ? ph.tel : '—'))
     + '</div>'
     + '<table style="width:100%;border-collapse:collapse;">'
-    +   '<thead><tr><th style="' + th + 'width:34px;">م</th><th style="' + th + '">الصنف</th><th style="' + th + 'width:96px;">اللون</th><th style="' + th + 'width:70px;">الكمية</th><th style="' + th + 'width:78px;">الوحدة</th></tr></thead>'
-    +   '<tbody>' + rows + '</tbody>'
+    +   '<thead><tr><th style="' + th + 'width:34px;">م</th><th style="' + th + '">الصنف</th><th style="' + th + 'width:86px;">اللون</th><th style="' + th + 'width:64px;">الكمية</th><th style="' + th + 'width:74px;">الوحدة</th></tr></thead>'
+    +   '<tbody>' + rows.join('') + '</tbody>'
     + '</table>'
-    + '<div style="margin-top:10px;font-size:12.6px;color:#6B7A8C;">عدد الأصناف: <b style="color:#002050;">' + items.length + '</b> · إجمالي الوحدات: <b style="color:#002050;">' + esc(orderUnits_(order)) + '</b></div>'
+    + '<div style="margin-top:10px;font-size:12.6px;color:#6B7A8C;">عدد الأصناف: <b style="color:#002050;">' + items.length + '</b> · إجمالي الوحدات: <b style="color:#002050;">' + totalUnits + '</b></div>'
     + (order.note ? '<div style="margin-top:12px;padding:10px 12px;background:#FFF9E8;border:1px solid #F2E2B4;border-radius:8px;font-size:13px;color:#5A4A16;"><b>ملاحظة: </b>' + esc(order.note) + '</div>' : '')
     + (PREPARED_BY_LINE ? '<div style="margin-top:12px;text-align:center;color:#A8A498;font-size:9.6px;">' + esc(PREPARED_BY_LINE) + '</div>' : '')
     + (CREDIT_LINE ? '<div style="margin-top:4px;text-align:center;color:#A8A498;font-size:10.1px;">' + esc(CREDIT_LINE) + '</div>' : '')
@@ -8442,9 +8591,15 @@ function orderSheetHTML_(order){
 }
 
 // بترسم الورقة بره الشاشة وبترجّع الـ canvas (أو null لو المكتبة مش جاهزة).
-async function buildOrderSheetCanvas_(order){
+async function buildOrderSheetCanvas_(order, opts){
+  opts = opts || {};
+  const items = opts.items || order.items || [];
   if(!(await ensureLibs_('html2canvas'))){ showToast('مكتبة الصورة مش جاهزة، جرّب تاني'); return null; }
   await preloadLogos_([logoSrc_()]);
+  // رسمة الصنف بتيجي من SHAPE_DATA_ (data URI) — لازم تتحمّل قبل التصوير
+  // وإلا html2canvas بيصوّر مكانها فاضي.
+  try{ await preloadShapeData_(items); }catch(e){}
+  try{ await preloadSectorLogos_(items); }catch(e){}
   const wrap = document.createElement('div');
   wrap.style.position='fixed'; wrap.style.top='-9999px'; wrap.style.left='-9999px';
   wrap.style.width='760px';
@@ -8454,12 +8609,12 @@ async function buildOrderSheetCanvas_(order){
   // نفس سبب باقي المستندات: الورقة بيضاء دايمًا، فلازم لون كتابة غامق صريح
   // عشان الوضع الداكن مايورّثش كتابة فاتحة على ورق أبيض.
   wrap.style.color='#0F1F38';
-  wrap.innerHTML = orderSheetHTML_(order);
+  wrap.innerHTML = orderSheetHTML_(order, opts);
   document.body.appendChild(wrap);
   try{
     return await withTimeout(
-      html2canvas(wrap, {scale: pdfScale_((order.items||[]).length), backgroundColor:'#ffffff', useCORS:true, allowTaint:true}),
-      20000, 'order-sheet'
+      html2canvas(wrap, {scale: pdfScale_(items.length), backgroundColor:'#ffffff', useCORS:true, allowTaint:true}),
+      25000, 'order-sheet'
     );
   }catch(e){
     console.error('buildOrderSheetCanvas_ failed:', e);
@@ -8470,9 +8625,9 @@ async function buildOrderSheetCanvas_(order){
   }
 }
 
-// صورة أو PDF لطلب واحد: بنجهّز الملف وبعدين نفتح شاشة المشاركة بتاعة
-// الموبايل (زي باقي مستندات التطبيق). لو المتصفح مش بيدعم مشاركة الملفات
-// (سطح المكتب غالبًا) بنفتح المعاينة اللي فيها تنزيل + مشاركة.
+// صورة: صورة لكل مجموعة إرسال (كرافت+نيو / كومبن+إكسسوارات) وبيتبعتوا مع بعض
+// في شاشة مشاركة واحدة — زي النواقص بالظبط.
+// PDF: مستند واحد فيه كل الأصناف متجمّعة.
 async function adminOrderSheet_(id, kind){
   const ord = state.orders.find(o=>o.id===id);
   if(!ord){ showToast('الطلب مش موجود'); return; }
@@ -8483,40 +8638,65 @@ async function adminOrderSheet_(id, kind){
   render();
   try{
     if(kind === 'pdf' && !(await ensureLibs_('jspdf'))){ showToast('مكتبة الـ PDF مش جاهزة، جرّب تاني'); return; }
-    const canvas = await buildOrderSheetCanvas_(ord);
-    if(!canvas) return;
     const orderNo = orderNoDisplay_(ord);
     const namePart = asText(ord.distName).trim().replace(/\s+/g,'_');
     const base = 'طلب_' + orderNo + (namePart ? '_' + namePart : '');
-    const imgData = canvas.toDataURL('image/png');
-    const imgBlob = await canvasToPngBlob_(canvas);
+
     if(kind === 'image'){
-      const file = new File([imgBlob], base + '.png', {type:'image/png'});
-      if(canNativeShareFiles_([file])){
-        try{ await navigator.share({ files:[file], title:'طلب #' + orderNo }); return; }
+      const groups = sheetSendGroups_(ord);
+      const files = [];
+      for(const g of groups){
+        const canvas = await buildOrderSheetCanvas_(ord, { items: g.items, groupLabel: g.label });
+        if(!canvas) continue;
+        const blob = await canvasToPngBlob_(canvas);
+        if(!blob) continue;
+        const fname = base + '_' + g.label.replace(/\s+/g,'_') + '.png';
+        files.push(new File([blob], fname, {type:'image/png'}));
+      }
+      if(!files.length){ showToast('مفيش صور اتجهزت، جرّب تاني'); return; }
+      if(canNativeShareFiles_(files)){
+        try{ await navigator.share({ files: files, title:'طلب #' + orderNo }); return; }
         catch(e){ if(e && e.name === 'AbortError') return; }
       }
-      state.previewModal = { imgUrl: imgData, blob: imgBlob, filename: base + '.png', kind:'image', stockGeneration:null };
-      render();
+      if(files.length === 1){
+        const c = await buildOrderSheetCanvas_(ord, { items: groups[0].items, groupLabel: groups[0].label });
+        state.previewModal = { imgUrl: c ? c.toDataURL('image/png') : null, blob: files[0], filename: files[0].name, kind:'image', stockGeneration:null };
+        render();
+        return;
+      }
+      downloadFilesStaggered_(files);
+      showToast('اتحمّلت ' + files.length + ' صور — ابعتها من المعرض');
       return;
     }
+
+    // ===== PDF: مستند واحد بكل الأصناف =====
+    const canvas = await buildOrderSheetCanvas_(ord, {});
+    if(!canvas) return;
+    const imgData = canvas.toDataURL('image/png');
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF('p','mm','a4');
-    const imgWidth = 210, pageHeight = 297;
-    const imgHeight = canvas.height * imgWidth / canvas.width;
+    const pageHeight = 297;
+    let imgWidth = 210;
+    let imgHeight = canvas.height * imgWidth / canvas.width;
+    // لو الورقة زايدة سطر أو اتنين عن صفحة، نصغّرها شوية بدل صفحة تانية شبه فاضية
+    if(imgHeight > pageHeight - 6 && imgHeight <= (pageHeight - 6) * 1.12){
+      const k = (pageHeight - 6) / imgHeight;
+      imgWidth = 210 * k; imgHeight = imgHeight * k;
+    }
+    const imgX = (210 - imgWidth) / 2;
     const totalPages = pdfPageCount_(imgHeight, pageHeight);
     // JPEG بجودة عالية جوه الـ PDF: jsPDF بيخزّن الـ PNG خام (RGBA) فملف
     // الطلب الواحد كان بيطلع ٦-٧ ميجا — صعب يتبعت على واتساب.
     const pdfImgData = canvas.toDataURL('image/jpeg', 0.95);
     let heightLeft = imgHeight, position = 0, pageNum = 1;
-    doc.addImage(pdfImgData, 'JPEG', 0, position, imgWidth, imgHeight);
+    doc.addImage(pdfImgData, 'JPEG', imgX, position, imgWidth, imgHeight);
     stampPdfFooter_(doc, pageNum, totalPages);
     heightLeft -= pageHeight;
     while(heightLeft > 0){
       position = heightLeft - imgHeight;
       doc.addPage();
       pageNum++;
-      doc.addImage(pdfImgData, 'JPEG', 0, position, imgWidth, imgHeight);
+      doc.addImage(pdfImgData, 'JPEG', imgX, position, imgWidth, imgHeight);
       stampPdfFooter_(doc, pageNum, totalPages);
       heightLeft -= pageHeight;
     }
