@@ -1184,6 +1184,17 @@ button.mini2027{cursor:pointer;}
 .adminbtnrow-compact .delbtn{flex:1 1 auto;min-width:0;padding:6px 8px;font-size:11.6px;border-radius:8px;}
 .adminbtnrow-compact .delbtn .ic{font-size:13px;}
 .adminbtnrow-compact .delbtn svg{width:13px;height:13px;}
+/* أزرار الطلب الأربعة (اتصال · واتساب · صورة · PDF) — تحت كل طلب في متابعة
+   الطلبات، زي تطبيق جيفيس. كلها بنفس الشكل الأزرق الهادي، ومش حمراء عشان
+   مايبانوش كأنهم حذف. */
+.ordactrow{margin-top:8px;}
+.adminbtnrow.ordactrow .delbtn{
+  width:auto;flex:1 1 auto;min-width:0;padding:7px 6px;font-size:12px;
+  border-color:#1080C0;color:#0B5F8F;font-weight:800;
+}
+.adminbtnrow.ordactrow .delbtn svg{width:13px;height:13px;vertical-align:-2px;}
+.adminbtnrow.ordactrow .delbtn[disabled]{opacity:.42;}
+html[data-theme="dark"] .adminbtnrow.ordactrow .delbtn{border-color:rgba(41,182,246,.55);color:#4FD3FF;background:rgba(41,182,246,.08);}
 
 .delbtn.pdf{border-color:var(--gold);color:#8A6D0B;}
 
@@ -2385,7 +2396,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v337';
+const APP_BUILD = 'v339';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v320';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -2719,6 +2730,8 @@ const ICONS_ = {
   moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.9 4.9 1.4 1.4"/><path d="m17.7 17.7 1.4 1.4"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m4.9 19.1 1.4-1.4"/><path d="m17.7 6.3 1.4-1.4"/>',
   imageIcon: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
+  phoneIcon: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/>',
+  waIcon: '<path fill="currentColor" stroke="none" d="M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.2-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6.1-.1.3-.3.4-.5.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5-.1-.1-.7-1.6-.9-2.2-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.3m-5.4 7.4a9.9 9.9 0 0 1-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4a9.9 9.9 0 0 1-1.5-5.3c0-5.4 4.4-9.9 9.9-9.9 2.6 0 5.1 1 7 2.9a9.8 9.8 0 0 1 2.9 7c0 5.4-4.4 9.9-9.9 9.9m8.4-18.3A11.8 11.8 0 0 0 12.1 0C5.5 0 .2 5.3.2 11.9c0 2.1.5 4.1 1.6 5.9L0 24l6.3-1.7c1.7.9 3.7 1.4 5.7 1.4h.1c6.6 0 11.9-5.3 11.9-11.9 0-3.2-1.2-6.2-3.5-8.4Z"/>',
 };
 const COLOR_STYLES_MAP = {
   'أبيض': 'background:#FFF;color:#333;border-color:#D0D0D0;',
@@ -8313,6 +8326,217 @@ function actingForHtml_(){
   </div>`;
 }
 
+// ═══════════════════════════════════════════════════════════════════
+//  أزرار الطلب الأربعة في متابعة الطلبات (اتصال · واتساب · صورة · PDF)
+//  بطلب صريح من العميل: نفس اللي في تطبيق جيفيس — تحت كل طلب.
+//  الاتصال والواتساب بيستخدموا رقم الموزع المخزّن في الطلب نفسه، والصورة
+//  والـ PDF بيتبنوا من بيانات الطلب اللي على الشاشة (من غير أي أسعار)،
+//  فبيشتغلوا أوفلاين زي باقي مستندات التطبيق (المكتبات محلية ومتخزنة في الكاش).
+// ═══════════════════════════════════════════════════════════════════
+
+// الرقم بيتخزّن زي ما الموزع كتبه: ممكن يبقى فيه مسافات أو شرطات أو أرقام
+// عربية (٠١٢٣). بنطلّع منه الصيغة الدولية للواتساب والمحلية للاتصال.
+function digitsOnly_(v){
+  return asText(v)
+    .replace(/[٠-٩]/g, d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[۰-۹]/g, d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/[^0-9]/g, '');
+}
+// مصر: 01xxxxxxxxx → 201xxxxxxxxx · 0020... → 20... · 1012345678 (١٠ أرقام) → 20...
+// رقم أقصر من ٧ أرقام بنعتبره ناقص ومش بنحاول نتصل بيه.
+function orderPhones_(order){
+  const raw = digitsOnly_(order && order.distPhone);
+  if(raw.length < 7) return null;
+  let intl = raw;
+  if(intl.indexOf('00') === 0) intl = intl.slice(2);
+  if(intl.indexOf('20') !== 0){
+    if(intl.charAt(0) === '0') intl = '20' + intl.slice(1);
+    else if(intl.length === 10 && intl.charAt(0) === '1') intl = '20' + intl;
+  }
+  return { intl: intl, tel: '+' + intl };
+}
+function adminOrderCall_(id){
+  const ord = state.orders.find(o=>o.id===id);
+  const ph = orderPhones_(ord);
+  if(!ph){ showToast('الطلب ده مفيهوش رقم تليفون'); return; }
+  window.location.href = 'tel:' + ph.tel;
+}
+// واتساب بيفتح شات فاضي على رقم الموزع نفسه (من غير رسالة جاهزة) — الأدمن
+// هو اللي يكتب. الرقم لازم بصيغة دولية من غير + ومن غير صفر في الأول.
+// نص رسالة واتساب الجاهزة — بطلب صريح من العميل: رقم الطلب بس، من غير أي أسعار.
+function orderWaText_(order){
+  // بطلب صريح: اسم الموزع الأول بعد "أستاذ" — ولو الطلب مفيهوش اسم بنرجع للنص من غير اسم.
+  const name = asText(order && order.distName).trim();
+  const first = name ? name.split(/\s+/)[0] : '';
+  const who = first ? ' أستاذ ' + first : '';
+  return 'السلام عليكم' + who + '، معاك إدارة القرشي بخصوص طلب حضرتك رقم ' + orderNoDisplay_(order) + '. حابين نتطمن إن كل حاجة تمام، ولو محتاج أي تعديل إحنا تحت أمرك.';
+}
+// لينك واتساب كامل للطلب: رقم الموزع بالصيغة الدولية + الرسالة الجاهزة.
+// encodeURIComponent بتحوّل العربي لـ %D8%... وده اللي بيتبعت صح على أندرويد وآيفون.
+function orderWaHref_(order){
+  const ph = orderPhones_(order);
+  if(!ph) return '';
+  return 'https://wa.me/' + ph.intl + '?text=' + encodeURIComponent(orderWaText_(order));
+}
+function adminOrderWhatsApp_(id){
+  const ord = state.orders.find(o=>o.id===id);
+  const href = orderWaHref_(ord);
+  if(!href){ showToast('الطلب ده مفيهوش رقم تليفون'); return; }
+  window.open(href, '_blank');
+}
+
+// ورقة الطلب: نفس شكل باقي مستندات التطبيق (لوجو + بيانات الطلب + جدول
+// الأصناف)، من غير أي أسعار. كل البيانات من الطلب نفسه فبتشتغل أوفلاين.
+function orderSheetHTML_(order){
+  const d = new Date(order.ts);
+  const dateStr = isFinite(d.getTime())
+    ? d.toLocaleDateString('ar-EG',{day:'2-digit',month:'2-digit',year:'numeric'}) + ' - ' + d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})
+    : '';
+  const si = statusInfo_(order.status);
+  const ph = orderPhones_(order);
+  const items = order.items || [];
+  const th = 'border:1px solid #DCE4EC;background:#EAF3FB;padding:8px;text-align:center;font-size:12.6px;color:#002050;font-weight:800;';
+  const td = 'border:1px solid #DCE4EC;padding:7px 8px;text-align:center;font-size:13px;color:#0F1F38;';
+  const rows = items.map(function(it, i){
+    const sub = it.main ? '<div style="font-size:11.2px;color:#6B7A8C;margin-top:1px;">' + esc(it.main) + '</div>' : '';
+    return '<tr>'
+      + '<td style="' + td + '">' + (i+1) + '</td>'
+      + '<td style="' + td + ';text-align:right;font-weight:700;">' + esc(it.product) + sub + '</td>'
+      + '<td style="' + td + '">' + esc(it.color || '—') + '</td>'
+      + '<td style="' + td + ';font-weight:800;">' + esc(it.qty) + '</td>'
+      + '<td style="' + td + '">' + esc(it.unitType || '') + '</td>'
+      + '</tr>';
+  }).join('');
+  const infoBox = function(label, val){
+    return '<div style="flex:1;min-width:170px;border:1px solid #DCE4EC;border-radius:10px;padding:9px 12px;">'
+      + '<div style="font-size:11.2px;color:#6B7A8C;">' + label + '</div>'
+      + '<div style="font-size:14.6px;font-weight:800;color:#002050;margin-top:2px;">' + val + '</div></div>';
+  };
+  return ''
+    + '<div style="padding:26px 30px;">'
+    + '<div style="display:flex;align-items:center;gap:14px;border-bottom:3px solid #1080C0;padding-bottom:14px;margin-bottom:14px;">'
+    +   '<img src="' + logoSrc_() + '" style="width:54px;height:54px;border-radius:10px;object-fit:contain;background:#fff;border:1px solid #DCE4EC;padding:4px;">'
+    +   '<div style="flex:1;">'
+    +     '<div style="font-size:21px;font-weight:800;color:#002050;">طلب #' + esc(orderNoDisplay_(order)) + '</div>'
+    +     '<div style="font-size:12.6px;color:#6B7A8C;margin-top:2px;">' + esc(order.warehouse ? 'مخزن ' + asText(order.warehouse) : '') + '</div>'
+    +   '</div>'
+    +   '<div style="text-align:left;">'
+    +     '<div style="font-size:12.2px;color:#6B7A8C;">' + esc(dateStr) + '</div>'
+    +     '<div style="font-size:12.6px;color:#1080C0;font-weight:800;margin-top:3px;">' + esc(si.label) + '</div>'
+    +   '</div>'
+    + '</div>'
+    + '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">'
+    +   infoBox('الموزع', esc(order.distName || '—'))
+    +   infoBox('المنطقة', esc(order.distRegion || '—'))
+    +   infoBox('الهاتف', esc(ph ? ph.tel : '—'))
+    + '</div>'
+    + '<table style="width:100%;border-collapse:collapse;">'
+    +   '<thead><tr><th style="' + th + 'width:34px;">م</th><th style="' + th + '">الصنف</th><th style="' + th + 'width:96px;">اللون</th><th style="' + th + 'width:70px;">الكمية</th><th style="' + th + 'width:78px;">الوحدة</th></tr></thead>'
+    +   '<tbody>' + rows + '</tbody>'
+    + '</table>'
+    + '<div style="margin-top:10px;font-size:12.6px;color:#6B7A8C;">عدد الأصناف: <b style="color:#002050;">' + items.length + '</b> · إجمالي الوحدات: <b style="color:#002050;">' + esc(orderUnits_(order)) + '</b></div>'
+    + (order.note ? '<div style="margin-top:12px;padding:10px 12px;background:#FFF9E8;border:1px solid #F2E2B4;border-radius:8px;font-size:13px;color:#5A4A16;"><b>ملاحظة: </b>' + esc(order.note) + '</div>' : '')
+    + (PREPARED_BY_LINE ? '<div style="margin-top:12px;text-align:center;color:#A8A498;font-size:9.6px;">' + esc(PREPARED_BY_LINE) + '</div>' : '')
+    + (CREDIT_LINE ? '<div style="margin-top:4px;text-align:center;color:#A8A498;font-size:10.1px;">' + esc(CREDIT_LINE) + '</div>' : '')
+    + '</div>';
+}
+
+// بترسم الورقة بره الشاشة وبترجّع الـ canvas (أو null لو المكتبة مش جاهزة).
+async function buildOrderSheetCanvas_(order){
+  if(!(await ensureLibs_('html2canvas'))){ showToast('مكتبة الصورة مش جاهزة، جرّب تاني'); return null; }
+  await preloadLogos_([logoSrc_()]);
+  const wrap = document.createElement('div');
+  wrap.style.position='fixed'; wrap.style.top='-9999px'; wrap.style.left='-9999px';
+  wrap.style.width='760px';
+  wrap.style.fontFamily = "'Cairo', sans-serif";
+  wrap.style.direction='rtl';
+  wrap.style.background='#FFFFFF';
+  // نفس سبب باقي المستندات: الورقة بيضاء دايمًا، فلازم لون كتابة غامق صريح
+  // عشان الوضع الداكن مايورّثش كتابة فاتحة على ورق أبيض.
+  wrap.style.color='#0F1F38';
+  wrap.innerHTML = orderSheetHTML_(order);
+  document.body.appendChild(wrap);
+  try{
+    return await withTimeout(
+      html2canvas(wrap, {scale: pdfScale_((order.items||[]).length), backgroundColor:'#ffffff', useCORS:true, allowTaint:true}),
+      20000, 'order-sheet'
+    );
+  }catch(e){
+    console.error('buildOrderSheetCanvas_ failed:', e);
+    showToast('تعذّر تجهيز الورقة: ' + (e && e.message ? e.message : e));
+    return null;
+  }finally{
+    try{ document.body.removeChild(wrap); }catch(e){}
+  }
+}
+
+// صورة أو PDF لطلب واحد: بنجهّز الملف وبعدين نفتح شاشة المشاركة بتاعة
+// الموبايل (زي باقي مستندات التطبيق). لو المتصفح مش بيدعم مشاركة الملفات
+// (سطح المكتب غالبًا) بنفتح المعاينة اللي فيها تنزيل + مشاركة.
+async function adminOrderSheet_(id, kind){
+  const ord = state.orders.find(o=>o.id===id);
+  if(!ord){ showToast('الطلب مش موجود'); return; }
+  if(!ord.items || !ord.items.length){ showToast('الطلب ده مفيهوش أصناف'); return; }
+  if(!state.orderSheetBusy) state.orderSheetBusy = {};
+  if(state.orderSheetBusy[id]) return;          // ضغطة تانية وهو لسه بيجهّز
+  state.orderSheetBusy[id] = kind;
+  render();
+  try{
+    if(kind === 'pdf' && !(await ensureLibs_('jspdf'))){ showToast('مكتبة الـ PDF مش جاهزة، جرّب تاني'); return; }
+    const canvas = await buildOrderSheetCanvas_(ord);
+    if(!canvas) return;
+    const orderNo = orderNoDisplay_(ord);
+    const namePart = asText(ord.distName).trim().replace(/\s+/g,'_');
+    const base = 'طلب_' + orderNo + (namePart ? '_' + namePart : '');
+    const imgData = canvas.toDataURL('image/png');
+    const imgBlob = await canvasToPngBlob_(canvas);
+    if(kind === 'image'){
+      const file = new File([imgBlob], base + '.png', {type:'image/png'});
+      if(canNativeShareFiles_([file])){
+        try{ await navigator.share({ files:[file], title:'طلب #' + orderNo }); return; }
+        catch(e){ if(e && e.name === 'AbortError') return; }
+      }
+      state.previewModal = { imgUrl: imgData, blob: imgBlob, filename: base + '.png', kind:'image', stockGeneration:null };
+      render();
+      return;
+    }
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF('p','mm','a4');
+    const imgWidth = 210, pageHeight = 297;
+    const imgHeight = canvas.height * imgWidth / canvas.width;
+    const totalPages = pdfPageCount_(imgHeight, pageHeight);
+    // JPEG بجودة عالية جوه الـ PDF: jsPDF بيخزّن الـ PNG خام (RGBA) فملف
+    // الطلب الواحد كان بيطلع ٦-٧ ميجا — صعب يتبعت على واتساب.
+    const pdfImgData = canvas.toDataURL('image/jpeg', 0.95);
+    let heightLeft = imgHeight, position = 0, pageNum = 1;
+    doc.addImage(pdfImgData, 'JPEG', 0, position, imgWidth, imgHeight);
+    stampPdfFooter_(doc, pageNum, totalPages);
+    heightLeft -= pageHeight;
+    while(heightLeft > 0){
+      position = heightLeft - imgHeight;
+      doc.addPage();
+      pageNum++;
+      doc.addImage(pdfImgData, 'JPEG', 0, position, imgWidth, imgHeight);
+      stampPdfFooter_(doc, pageNum, totalPages);
+      heightLeft -= pageHeight;
+    }
+    const pdfBlob = doc.output('blob');
+    const pdfFile = new File([pdfBlob], base + '.pdf', {type:'application/pdf'});
+    if(canNativeShareFiles_([pdfFile])){
+      try{ await navigator.share({ files:[pdfFile], title:'طلب #' + orderNo }); return; }
+      catch(e){ if(e && e.name === 'AbortError') return; }
+    }
+    state.previewModal = { imgUrl: imgData, blob: pdfBlob, filename: base + '.pdf', kind:'pdf', stockGeneration:null };
+    render();
+  }catch(e){
+    console.error('adminOrderSheet_ failed:', e);
+    showToast('حصل خطأ في تجهيز الملف: ' + (e && e.message ? e.message : e));
+  }finally{
+    if(state.orderSheetBusy) delete state.orderSheetBusy[id];
+    render();
+  }
+}
+
 function renderAdminOrdersColumn_(title, orders){
   const cards = orders.length===0 ? `
     <div class="emptystate"><div class="ic">${ico_('inbox',44)}</div><div>مفيش طلبات مطابقة حاليًا</div></div>` : orders.map(o=>{
@@ -8340,6 +8564,18 @@ function renderAdminOrdersColumn_(title, orders){
             ${normStatus_(o.status)===STATUS_PREPARING ? `<button class="delquick" data-act="delete-order" data-id="${esc(o.id)}" title="حذف الطلب وهو قيد التجهيز">${ico_('trashIcon',12)} حذف</button>` : ''}
           </div>
         </div>
+        ${(function(){
+          const ph = orderPhones_(o);
+          const busyKind = state.orderSheetBusy && state.orderSheetBusy[o.id];
+          const noPhone = ph ? '' : ' disabled title="مفيش رقم تليفون مسجّل في الطلب ده"';
+          return `
+        <div class="adminbtnrow adminbtnrow-compact ordactrow">
+          <button class="delbtn" data-act="ord-call" data-id="${esc(o.id)}" data-href="${ph ? 'tel:' + ph.tel : ''}"${noPhone}>${ico_('phoneIcon',12)} اتصال</button>
+          <button class="delbtn" data-act="ord-wa" data-id="${esc(o.id)}" data-href="${orderWaHref_(o)}"${noPhone}>${ico_('waIcon',12)} واتساب</button>
+          <button class="delbtn" data-act="ord-image" data-id="${esc(o.id)}"${busyKind ? ' disabled' : ''}>${busyKind==='image' ? '⏳' : ico_('imageIcon',12)} صورة</button>
+          <button class="delbtn" data-act="ord-pdf" data-id="${esc(o.id)}"${busyKind ? ' disabled' : ''}>${busyKind==='pdf' ? '⏳' : ico_('fileIcon',12)} PDF</button>
+        </div>`;
+        })()}
         ${!isOpen ? '' : `
         <div class="dmeta" style="margin:2px 0 6px;">${esc(o.distRegion||'')} · ${esc(o.distPhone||'بدون رقم')}</div>
         ${state.adminEdits[o.id] ? adminEditItemsHtml_(o) : `
@@ -9562,6 +9798,11 @@ async function onActionInner(act, el){
     case 'share-preview': sharePreviewModal(); break;
     case 'clear-save-error': state.saveError=''; render(); break;
     case 'notify-dist': notifyDistributorManually(el.getAttribute('data-id')); break;
+    // أزرار الطلب الأربعة في متابعة الطلبات (اتصال · واتساب · صورة · PDF)
+    case 'ord-call': adminOrderCall_(el.getAttribute('data-id')); break;
+    case 'ord-wa': adminOrderWhatsApp_(el.getAttribute('data-id')); break;
+    case 'ord-image': await adminOrderSheet_(el.getAttribute('data-id'), 'image'); break;
+    case 'ord-pdf': await adminOrderSheet_(el.getAttribute('data-id'), 'pdf'); break;
     case 'force-update': await forceUpdate(); break;
     case 'retry-catalog': await loadCatalog(); break;
     case 'copy-app-link': copyAppLink(); break;
