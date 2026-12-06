@@ -2419,7 +2419,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v348';
+const APP_BUILD = 'v349';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v320';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -2685,6 +2685,53 @@ function mergeDuplicateProducts_(arr){
     best.forEach(r=>{ if(r.product !== canon) r.product = canon; out.push(r); });
   });
   return out;
+}
+/* ═════════ دمج الأكواد المكررة (GEVIS PME 90.05 → 90.08) ═════════
+   المفصلة 10 سم البلاستيك كانت مكتوبة مرتين في الكتالوج بنفس الاسم والكود
+   مختلف في آخره: 90.05 و90.08. المطلوب إن 05 يتشال و08 يبقى الصنف الوحيد.
+   اللي بيحصل هنا (كله جوه التطبيق، من غير أي تعديل في الشيت):
+     • صف 08 بيفضل زي ما هو، وبيضم من 05 أي حاجة ناقصة عنده (السعر لو فاضي…).
+     • صف 05 بيتشال من الكتالوج، فمش بيظهر في أي شاشة ولا في البحث.
+     • أي سطر قديم (سلة/طلب معلّق/طلب محفوظ) لسه على 05 بيتعرض باسم 08،
+       والكمية والسعر والبيانات التانية زي ما هي بالحرف.
+   لدمج تاني بعدين: زوّد سطر في ITEM_MERGES_ بنفس الشكل. */
+const ITEM_MERGES_ = [
+  { from: 'مفصله 10 سم بلاستيك بيج GEVIS  PME 90.05',
+    to:   'مفصله 10 سم بلاستيك بيج GEVIS  PME 90.08' }
+];
+function mergeNameKey_(s){ return String(s==null?'':s).replace(/\s+/g,' ').trim().toLowerCase(); }
+function mergedProductName_(name){
+  const k = mergeNameKey_(name);
+  if(!k) return name;
+  for(let i=0;i<ITEM_MERGES_.length;i++){ if(mergeNameKey_(ITEM_MERGES_[i].from) === k) return ITEM_MERGES_[i].to; }
+  return name;
+}
+function applyItemMerges_(arr){
+  ITEM_MERGES_.forEach(m=>{
+    const toK = mergeNameKey_(m.to), fromK = mergeNameKey_(m.from);
+    const target = arr.find(d=>mergeNameKey_(d.product)===toK);
+    if(!target) return;                       // مفيش صف هدف — منلمسش حاجة خالص
+    arr.forEach(src=>{
+      if(mergeNameKey_(src.product)!==fromK) return;
+      if(target.price==null && src.price!=null) target.price = src.price;
+      if(target.stock==null && src.stock!=null) target.stock = src.stock;
+      if(!target.reserved_qty && src.reserved_qty) target.reserved_qty = src.reserved_qty;
+      if(!target.color && src.color) target.color = src.color;
+      if(!target.unit && src.unit) target.unit = src.unit;
+    });
+    for(let i=arr.length-1;i>=0;i--){ if(mergeNameKey_(arr[i].product)===fromK) arr.splice(i,1); }
+  });
+  return arr;
+}
+// اسم العرض لسطر قديم اتكتب على كود مدموج — من غير ما نغيّر أي بيانات محفوظة
+function normalizeMergedItems_(items){
+  if(!Array.isArray(items)) return items;
+  return items.map(it=>{
+    if(!it || typeof it!=='object') return it;
+    const p = mergedProductName_(it.product), n = mergedProductName_(it.name);
+    if(p===it.product && n===it.name) return it;
+    return Object.assign({}, it, { product:p, name:n });
+  });
 }
 function rebuildCatalogIndex_(){
   CATALOG_INDEX = new Map();
@@ -3221,6 +3268,7 @@ async function loadCatalog(){
     }
   }
   CATALOG = mergeDuplicateProducts_(CATALOG);
+  applyItemMerges_(CATALOG);   // 🔗 دمج الأكواد المكررة (05 → 08)
   rebuildCatalogIndex_();   // ⚡ لازم بعد أي تعيين لـ CATALOG
   MAIN_GROUPS = [...new Set(CATALOG.map(d=>d.main))];
   SECTOR_CHIPS = [...MAIN_GROUPS, OTHER_SECTOR];
@@ -3248,6 +3296,7 @@ function normalizeProductName(s){
   return String(s||'').trim().replace(/\s+/g,' ');
 }
 function findCatalogItem(main, product, color){
+  product = mergedProductName_(product);   // 🔗 كود قديم مدموج → الكود الرسمي
   // ⚡ بحث O(1) عن طريق الفهرس بدل المسح الخطي على 1000+ صنف في كل استدعاء
   const np = normalizeProductName(product), nc = normalizeProductName(color);
   let item = CATALOG_INDEX.get(main + '|' + np + '|' + nc);
@@ -3261,6 +3310,7 @@ function findCatalogItem(main, product, color){
   return item;
 }
 function findCatalogItemAnyMain(product, color){
+  product = mergedProductName_(product);   // 🔗 كود قديم مدموج → الكود الرسمي
   // ⚡ بحث O(1) عن طريق الفهرس
   const np = normalizeProductName(product), nc = normalizeProductName(color);
   const byProduct = CATALOG_BY_PRODUCT.get(np);
@@ -3287,7 +3337,7 @@ function renderCartItemsHtml(cart){
         ${cartGroups.get(main).map(it=>`
           <div class="cartrow">
             ${rowShape_(it)}<div class="info">
-              <div class="pname">${esc(it.product)}</div>
+              <div class="pname">${esc(mergedProductName_(it.product))}</div>
               <div class="pmeta">${it.color ? esc(it.color) : ''}${it.note ? (it.color?' · ':'') + esc(it.note) : ''}${it.autoBundled ? ' <span class="autotag">🔗 مضاف تلقائيًا مع الباب</span>' : ''}</div>
             </div>
             <div class="qty">×${esc(it.qty)} ${esc(it.unitType||'')}</div>
@@ -3542,6 +3592,7 @@ async function refreshOrdersSilent_(){
   const data = await apiGet('', {token: getAdminToken()});
   if(!Array.isArray(data)) return false;
   data.forEach(function(o){ o.status = normStatus_(o.status); });
+      data.forEach(function(o){ if(Array.isArray(o.items)) o.items = normalizeMergedItems_(o.items); });
   const seenIds = {};
   state.orders = data.filter(function(o){
     if(!o || o.id == null) return true;
@@ -3960,6 +4011,7 @@ async function loadOrders(){
     if(Array.isArray(data)){
       // توحيد الحالات القديمة ('تحت التنفيذ') على النظام الجديد قبل أي فلترة
       data.forEach(function(o){ o.status = normStatus_(o.status); });
+      data.forEach(function(o){ if(Array.isArray(o.items)) o.items = normalizeMergedItems_(o.items); });
       // 🛡️ شبكة أمان: لو الشيت فيه صفوف مكررة بنفس الـ id (من قبل إصلاح
       // السيرفر)، مانعرضهاش مرتين. بنسيب أول ظهور لكل id.
       const seenIds = {};
@@ -4659,7 +4711,7 @@ function resumeDraft(){
     state.distPhone = asText(draft.distPhone);
     state.note = asText(draft.note);
     state.warehouse = validWarehouse_(draft.warehouse);
-    state.cart = cartMerge_(draft.cart || []);
+    state.cart = cartMerge_(normalizeMergedItems_(draft.cart || []));
   }
   state.pendingDraft = null;
   state.showResumeModal = false;
@@ -8090,7 +8142,7 @@ function renderMyOrdersView(){
         ${steps}
         <details class="odet"><summary>تفاصيل الأصناف</summary>
           <div class="items">
-            ${(o.items||[]).map(it=>`<div class="item-row"><span>${rowShape_(it)}${esc(it.product)}${it.color?' — '+esc(it.color):''}</span><b>×${esc(it.qty)} ${esc(it.unitType||'')}</b></div>`).join('')}
+            ${(o.items||[]).map(it=>`<div class="item-row"><span>${rowShape_(it)}${esc(mergedProductName_(it.product))}${it.color?' — '+esc(it.color):''}</span><b>×${esc(it.qty)} ${esc(it.unitType||'')}</b></div>`).join('')}
           </div>
         </details>
         <div class="adminbtnrow adminbtnrow-compact">
@@ -8574,7 +8626,7 @@ function adminEditItemsHtml_(o){
   return `
   <div class="items">
     ${ed.map((it,i)=>`
-      <div class="item-row"><span>${rowShape_(it)}${esc(it.product)}${it.color?' — '+esc(it.color):''}</span>
+      <div class="item-row"><span>${rowShape_(it)}${esc(mergedProductName_(it.product))}${it.color?' — '+esc(it.color):''}</span>
         <span class="qtyedit">
           <button type="button" data-act="adm-qty-minus" data-id="${esc(o.id)}" data-idx="${i}" aria-label="نقص">−</button>
           <input type="text" inputmode="numeric" value="${esc(it.qty)}" data-act="adm-qty-input" data-id="${esc(o.id)}" data-idx="${i}">
@@ -8896,7 +8948,7 @@ function orderSheetHTMLRaw_(order, opts){
         + '<td style="' + tdr + ';text-align:right;">'
         +   '<div style="display:flex;align-items:center;gap:8px;justify-content:flex-start;">'
         +     (shape || '')
-        +     '<span style="font-weight:700;">' + esc(it.product) + '</span>'
+        +     '<span style="font-weight:700;">' + esc(mergedProductName_(it.product)) + '</span>'
         +   '</div>'
         + '</td>'
         + '<td style="' + tdr + '">' + esc(it.color || '—') + '</td>'
