@@ -2419,7 +2419,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v347';
+const APP_BUILD = 'v348';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v320';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -8647,6 +8647,14 @@ function digitsOnly_(v){
     .replace(/[۰-۹]/g, d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
     .replace(/[^0-9]/g, '');
 }
+// v348: تحويل الأرقام العربية/الفارسية لأرقام إنجليزية **من غير** ما نشيل النقطة
+// العشرية ولا أي حاجة تانية. مستخدم في خانات الكميات والـPIN: قبل كده
+// «٥» كانت بتتشال خالص فالتخزين يبقى 0 أو فاضي.
+function latinDigits_(v){
+  return String(v == null ? '' : v)
+    .replace(/[٠-٩]/g, d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[۰-۹]/g, d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+}
 // مصر: 01xxxxxxxxx → 201xxxxxxxxx · 0020... → 20... · 1012345678 (١٠ أرقام) → 20...
 // رقم أقصر من ٧ أرقام بنعتبره ناقص ومش بنحاول نتصل بيه.
 function orderPhones_(order){
@@ -9871,17 +9879,18 @@ function onInputChange(act, el, val){
     case 'staged-qty-input': {
       const s = state.staged.find(x=>x.key===activeKey);
       if(s){
-        const digitsOnly = val.replace(/[^0-9]/g,'');
-        const n = parseInt(digitsOnly);
-        s.qtys[activeVal] = digitsOnly==='' ? 0 : (isFinite(n) ? Math.max(0, n) : 0);
+        // v348: الأرقام العربية (٠١٢٣) بتتحوّل الأول — كانت بتتشال فيبقى التخزين 0
+        const onlyDigits = latinDigits_(val).replace(/[^0-9]/g,'');
+        const n = parseInt(onlyDigits);
+        s.qtys[activeVal] = onlyDigits==='' ? 0 : (isFinite(n) ? Math.max(0, n) : 0);
       }
       break;
     }
-    case 'pin-input': state.pinInput = val.replace(/[^0-9]/g,''); state.pinError=''; break;
+    case 'pin-input': state.pinInput = digitsOnly_(val); state.pinError=''; break;   // v348: أرقام عربية مقبولة
     case 'admin-search': state.adminFilter = val; break;
     case 'adm-qty-input': {
       const ed = state.adminEdits[el.getAttribute('data-id')], it = ed && ed[Number(el.getAttribute('data-idx'))];
-      if(it){ const n = parseFloat(String(val).replace(/[^0-9.]/g,'')); it.qty = isFinite(n) ? n : 0; }
+      if(it){ const n = parseFloat(latinDigits_(val).replace(/[^0-9.]/g,'')); it.qty = isFinite(n) ? n : 0; }   // v348: أرقام عربية
       break;
     }
     case 'myorders-phone': state.myOrdersPhone = val; break;
