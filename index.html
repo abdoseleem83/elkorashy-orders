@@ -2419,7 +2419,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v349';
+const APP_BUILD = 'v350';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v320';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -2594,6 +2594,7 @@ const state = {
   showDiag:false,
   diagText:'',
   saveError:'',
+  errorDetail:'',   // v350: نص الخطأ التقني — يظهر للإدارة بس
 
   showWarehouseModal:false,
   showResumeModal:false,
@@ -3662,7 +3663,7 @@ async function adminPollNewOrders_(){
     if(Array.isArray(d)){
       state.pollDiag = '⚠️ نسخة السيرفر قديمة — اعمل New version للـ Apps Script';
     }else if(d && typeof d.count === 'number'){
-      state.pollDiag = 'آخر فحص: ' + d.count + ' طلب · ' + new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+      state.pollDiag = 'آخر فحص: ' + d.count + ' طلب · ' + new Date().toLocaleTimeString('ar-EG-u-nu-latn',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
     }else if(d && d.error){
       state.pollDiag = '⚠️ ' + (d.error==='unauthorized' ? 'الجلسة انتهت — ادخل الرقم تاني' : d.error);
     }else{
@@ -5121,8 +5122,9 @@ async function actuallySubmit(){
       if(pendingActor_()===String(order.username)) leaveFormForPending_();
       state.submitting=false; render(); return;
     }
-    // صندوق خطأ ثابت (مش toast بيختفي) فيه السبب الخام — عشان نعرف السبب الحقيقي
-    state.saveError = 'نوع العملية: ' + (isUpdate ? 'تعديل' : 'جديد')
+    // v350: رسالة قصيرة مفهومة للموزّع، والسبب الخام في «تفاصيل» للإدارة بس
+    state.saveError = 'ماحصلش تأكيد إن الطلب اتحفظ. الطلب لسه في السلة — جرّب تاني، ولو تكرر بلّغ الإدارة.';
+    state.errorDetail = 'نوع العملية: ' + (isUpdate ? 'تعديل' : 'جديد')
       + '\nرقم الطلب: ' + id
       + '\nعدد الأصناف: ' + (order.items ? order.items.length : 0)
       + '\nالخطأ: ' + (e && e.message ? e.message : String(e));
@@ -5666,7 +5668,7 @@ async function exportStockPDF(){
   // بدل لون الثيم.
   wrap.style.color='#0F1F38';
 
-  const dateStr = new Date().toLocaleDateString('ar-EG',{day:'2-digit',month:'2-digit',year:'numeric'});
+  const dateStr = new Date().toLocaleDateString('ar-EG-u-nu-latn',{day:'2-digit',month:'2-digit',year:'numeric'});
   wrap.innerHTML = `
     <div style="padding:28px 34px;">
       <div style="display:flex;align-items:center;gap:14px;border-bottom:3px solid #1080C0;padding-bottom:14px;margin-bottom:16px;">
@@ -5719,11 +5721,13 @@ async function exportStockPDF(){
 
 function renderGlobalError(){
   if(!state.saveError) return '';
+  // v350: مفيش Stack Trace إنجليزي على الشاشة. رسالة قصيرة بالعربي للكل،
+  // والتفاصيل التقنية جوّا «تفاصيل» وللإدارة بس (توكن أدمن/إدارة).
   return `
-  <div style="position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:#fff;border:2px solid var(--danger);border-radius:12px;padding:10px;box-shadow:0 8px 30px rgba(0,0,0,.3);">
-    <div style="color:var(--danger);font-weight:800;font-size:14.6px;margin-bottom:6px;">⚠️ خطأ — ابعت النص ده</div>
-    <textarea readonly style="width:100%;min-height:110px;font-family:monospace;font-size:11.2px;direction:ltr;text-align:left;padding:6px;border:1px solid #ddd;border-radius:6px;">${esc(state.saveError)}</textarea>
-    <button class="savebtn" data-act="clear-save-error" style="width:100%;margin-top:6px;">إخفاء</button>
+  <div style="position:fixed;left:8px;right:8px;bottom:74px;z-index:9999;background:#fff;border:2px solid var(--danger);border-radius:12px;padding:10px 12px;box-shadow:0 8px 30px rgba(0,0,0,.3);">
+    <div style="color:var(--danger);font-weight:800;font-size:14.4px;line-height:1.65;">⚠️ ${esc(state.saveError)}</div>
+    ${(state.errorDetail && canSeeStockNums_()) ? `<details class="errdet" style="margin-top:6px;"><summary style="cursor:pointer;font-size:12.6px;color:var(--danger);">تفاصيل (للإدارة)</summary><pre dir="ltr" style="white-space:pre-wrap;font-size:11.4px;max-height:180px;overflow:auto;margin:6px 0 0;color:#2b0b0b;">${esc(state.errorDetail)}</pre></details>` : ''}
+    <button class="savebtn" data-act="clear-save-error" style="width:100%;margin-top:8px;">إخفاء</button>
   </div>`;
 }
 
@@ -6056,7 +6060,7 @@ async function buildShortageImageGroup(order, groupKey){
   await preloadShapeData_(relevant);
 
   const date = new Date(order.ts);
-  const dateStr = date.toLocaleDateString('ar-EG',{day:'2-digit',month:'2-digit',year:'numeric'});
+  const dateStr = date.toLocaleDateString('ar-EG-u-nu-latn',{day:'2-digit',month:'2-digit',year:'numeric'});
 
   // الأصناف باللفة لمجموعات اللفة (أو بالعود لو الكمية أقل من لفة كاملة)،
   // وبباقي وحداتها الصغيرة لغير كده
@@ -6303,7 +6307,7 @@ async function buildWarehouseImage(order, mainGroup, rows, pageNo, pageCount){
   wrap.style.color='#0F1F38';
 
   const date = new Date(order.ts);
-  const dateStr = date.toLocaleDateString('ar-EG',{day:'2-digit',month:'2-digit',year:'numeric'});
+  const dateStr = date.toLocaleDateString('ar-EG-u-nu-latn',{day:'2-digit',month:'2-digit',year:'numeric'});
 
   wrap.innerHTML = `
     <div style="padding:28px 34px;">
@@ -6608,7 +6612,7 @@ async function exportExcel(statusFilter){
   groups.forEach((g)=>{
     const dist = g.dist;
     const startRow = rowIdx;
-    const dateStr = new Date(g.ts).toLocaleDateString('ar-EG',{day:'2-digit',month:'2-digit',year:'numeric'});
+    const dateStr = new Date(g.ts).toLocaleDateString('ar-EG-u-nu-latn',{day:'2-digit',month:'2-digit',year:'numeric'});
     const fillColor = toggle ? LIGHT : WHITE;
     g.items.forEach((it, idx)=>{
       serial++;
@@ -7799,12 +7803,8 @@ function renderOrderView(){
       <button class="chip" data-act="retry-catalog" style="margin-top:8px;">🔄 حدّث دلوقتي</button>
     </div>`;
   }
-  const saveErrorBanner = state.saveError ? `
-    <div class="card" style="border:2px solid var(--danger);">
-      <h2 style="color:var(--danger);">⚠️ الحفظ فشل — السبب:</h2>
-      <textarea readonly style="width:100%;min-height:120px;font-family:monospace;font-size:12.3px;direction:ltr;text-align:left;padding:8px;">${esc(state.saveError)}</textarea>
-      <button class="savebtn" data-act="clear-save-error" style="margin-top:8px;">إخفاء</button>
-    </div>` : '';
+  // v350: صندوق الخطأ بقى واحد لكل الشاشات (renderGlobalError) — مفيش نسخة تانية هنا
+  const saveErrorBanner = '';
   if(state.successOrderId){
     return `
     <main>
@@ -9151,7 +9151,8 @@ function renderAdminOrdersColumn_(title, orders){
   const cards = orders.length===0 ? `
     <div class="emptystate"><div class="ic">${ico_('inbox',44)}</div><div>مفيش طلبات مطابقة حاليًا</div></div>` : orders.map(o=>{
       const date = new Date(o.ts);
-      const dateStr = date.toLocaleDateString('ar-EG',{day:'2-digit',month:'2-digit',year:'numeric'}) + ' - ' + date.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+      // v350: أرقام إنجليزية في التاريخ زي ورقة الطلب بالظبط (طلب صريح: الأرقام إنجليزي)
+      const dateStr = date.toLocaleDateString('ar-EG-u-nu-latn',{day:'2-digit',month:'2-digit',year:'numeric'}) + ' - ' + date.toLocaleTimeString('ar-EG-u-nu-latn',{hour:'2-digit',minute:'2-digit'});
       const isDone = o.status===STATUS_DONE;
       const si = statusInfo_(o.status);
       const isOpen = !!state.adminOpenIds[o.id];
@@ -9980,7 +9981,10 @@ async function onAction(act, el){
 }
 
 function showFatalError(msg){
-  state.saveError = String(msg).slice(0, 900);
+  // v350: مفيش Stack Trace إنجليزي على شاشة الموزّع. رسالة قصيرة بالعربي،
+  // والتفاصيل التقنية تتخزن وتظهر للإدارة بس من زرار «تفاصيل».
+  state.errorDetail = String(msg).slice(0, 1500);
+  state.saveError = 'حصل خطأ غير متوقع. جرّب تحديث الصفحة، ولو حصل تاني بلّغ الإدارة.';
   try{ render(); }catch(e){
     // لو حتى render مكسور، نعرض الخطأ مباشرة في الصفحة
     const d = document.createElement('div');
@@ -10390,7 +10394,7 @@ async function onActionInner(act, el){
     case 'close-sheetpicker': state.sheetPicker = null; render(); break;
     case 'sheetpick-share': sheetPickerShare_(Number(el.getAttribute('data-val'))); break;
     case 'sheetpick-dl': sheetPickerDownload_(Number(el.getAttribute('data-val'))); break;
-    case 'clear-save-error': state.saveError=''; render(); break;
+    case 'clear-save-error': state.saveError=''; state.errorDetail=''; render(); break;
     case 'notify-dist': notifyDistributorManually(el.getAttribute('data-id')); break;
     // أزرار الطلب الأربعة في متابعة الطلبات (اتصال · واتساب · صورة · PDF)
     case 'ord-call': adminOrderCall_(el.getAttribute('data-id')); break;
@@ -10450,7 +10454,11 @@ async function onActionInner(act, el){
       state.distRegion = asText(order.distRegion);
       state.distPhone = asText(order.distPhone);
       state.note = asText(order.note);
-      state.warehouse = validWarehouse_(order.warehouse) || (WAREHOUSES && WAREHOUSES[0]) || '';
+      // v350: مخزن الطلب القديم ممكن يكون اتشال من القايمة (الاسكندرية/المنصورة اكسا…).
+      // قبل كده كان بيرجع لمخزن طنطا بصمت، والتعديل يتحفظ على مخزن غلط.
+      // دلوقتي بنسيبه فاضي، وشاشة الطلب بتسأله يختار المخزن قبل الإرسال.
+      state.warehouse = validWarehouse_(order.warehouse);
+      if(!state.warehouse) showToast('مخزن الطلب الأصلي مش من المخازن الحالية — اختار المخزن قبل ما تبعت التعديل', 6000);
       state.cart = cartMerge_(order.items.map(it=>Object.assign({}, it)));
       state.staged = [];
       state.mainGroup = null;
