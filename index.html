@@ -2419,9 +2419,9 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v350';
+const APP_BUILD = 'v351';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
-const MIN_SERVER_BUILD = 'v320';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
+const MIN_SERVER_BUILD = 'v348';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
 const APP_URL = 'https://abdoseleem83.github.io/elkorashy-orders/';
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwRMd_ZIrXC_UQL1zc_YM8gV3zCfB9nWx8kehDN6QzYBW1OnrhDLdoWx42WWiNWVnEX/exec';
@@ -3234,7 +3234,7 @@ async function loadCatalog(){
     // التطبيق "واقف مش راضي يفتح". بنحط حد أقصى ١٥ ثانية.
     const controller = new AbortController();
     const timeoutId = setTimeout(()=>controller.abort(), 15000);
-    const data = await apiGet('catalog', {}, {signal: controller.signal});
+    const data = await apiGet('catalog', {token: (getAdminToken() || getManageToken() || '')}, {signal: controller.signal});
     if(data&&data.code==='AVAILABILITY_UNCERTAIN'){startStockReview_();try{localStorage.setItem('qurashi_availability_review_v1','true');}catch(e){}throw new Error('AVAILABILITY_UNCERTAIN');}
     clearTimeout(timeoutId);
     if(data && Array.isArray(data.items) && data.items.length){
