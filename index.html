@@ -2419,9 +2419,9 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v352';
+const APP_BUILD = 'v353';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
-const MIN_SERVER_BUILD = 'v348';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
+const MIN_SERVER_BUILD = 'v353';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
 const APP_URL = 'https://abdoseleem83.github.io/elkorashy-orders/';
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwRMd_ZIrXC_UQL1zc_YM8gV3zCfB9nWx8kehDN6QzYBW1OnrhDLdoWx42WWiNWVnEX/exec';
@@ -2503,7 +2503,9 @@ const REMEMBER_MS = 180 * 24 * 60 * 60 * 1000;
 function rememberLogin_(on){ try{ if(on) localStorage.setItem(LS_REMEMBER_KEY, String(Date.now() + REMEMBER_MS)); else localStorage.removeItem(LS_REMEMBER_KEY); }catch(e){} }
 function rememberValid_(){ try{ return Number(localStorage.getItem(LS_REMEMBER_KEY) || 0) > Date.now(); }catch(e){ return false; } }
 const LS_CATALOG_CACHE_KEY = 'qurashi_catalog_cache';
-const ADMIN_WHATSAPP = '201067765483';
+// الرقم مش مكتوب في الكود العام. بيتسحب من السيرفر وقت الفحص (checkServerVersion_).
+// لو فاضي، زر واتساب بيفتح من غير رقم محدد (اختيار الشات).
+let ADMIN_WHATSAPP = '';
 
 // ===== state =====
 const state = {
@@ -3379,6 +3381,14 @@ function renderCartItemsHtml(cart){
 }
 
 let toastTimer=null;
+// v353: رسالة مفهومة للموزّع بدل النص الخام للخطأ. التفاصيل الفنية بتتطبع في الكونسول بس.
+function friendlyErr_(e, fallback){
+  try{ console.error(e); }catch(_){}
+  const m = e && e.message ? String(e.message) : '';
+  // رسائل التطبيق نفسه بتكون عربي واضح؛ أي نص إنجليزي أو فيه كود HTTP أو سطور بتتخفي
+  if(m && /[\u0600-\u06FF]/.test(m) && !/[A-Za-z]{3,}|HTTP|[0-9]{3}|\n/.test(m)) return m;
+  return fallback;
+}
 function showToast(msg, duration=2600){
   clearTimeout(toastTimer);
   let t = $('#toast');
@@ -3937,7 +3947,7 @@ async function checkPendingOrder_(id){
       }else fresh.lastCheck='الطلب مش ظاهر في الفحص ده. ده مش دليل إنه ما اتسجلش، ومش إذن لإعادة إرساله. راجع الإدارة بالمعرّف.';
       pendingPut_(fresh);
     });
-  }catch(e){if(pendingActor_()===actor)showToast(e.message || 'تعذّر التحقق. مفيش إعادة إرسال.',5000);}
+  }catch(e){if(pendingActor_()===actor)showToast(friendlyErr_(e,'تعذّر التحقق. مفيش إعادة إرسال.'),5000);}
   finally{state.pendingBusy=null;render();}
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'){state.pendingReviewId=null;state.pendingReview=null;}});
@@ -3969,7 +3979,7 @@ async function beginPendingReview_(id){
     if(pendingActor_()!==actor || !pendingOwned_(record))throw Error('الحساب اتغيّر. المراجعة اتوقفت.');
     state.pendingReview={id,actor,reviewedAt:Date.now(),payload:JSON.stringify(record.order),stock:captureStockGeneration_(),catalog:JSON.stringify(CATALOG)};
     state.pendingReviewId=id;
-  }catch(e){showToast(e.message || 'المراجعة ما اكتملتش، ولم يبدأ الإرسال.',5500);}
+  }catch(e){showToast(friendlyErr_(e,'المراجعة ما اكتملتش، ولم يبدأ الإرسال.'),5500);}
   finally{state.pendingBusy=null;render();}
 }
 function pendingReviewCurrent_(r){
@@ -3993,7 +4003,7 @@ async function sendReviewedPending_(id){
       }
       return transmitPendingLocked_(r);
     });showToast('السيرفر أكد حفظ الطلب. راجعه في طلباتي.',5000);
-  }catch(e){showToast(e.message==='unauthorized'?'الجلسة مرفوضة. الطلب محفوظ للمراجعة، ومش هيتبعت تلقائي.':e.message,5000);}
+  }catch(e){showToast(e.message==='unauthorized'?'الجلسة مرفوضة. الطلب محفوظ للمراجعة، ومش هيتبعت تلقائي.':friendlyErr_(e,'تعذّر الإرسال دلوقتي. الطلب لسه محفوظ، جرّب تاني.'),5000);}
   finally{state.pendingBusy=null;render();}
 }
 function pendingStockNote_(record,item){
@@ -4178,7 +4188,7 @@ async function deleteMyOrder(id){
     }
     showToast('تم حذف الطلب');
   }catch(e){
-    showToast(e && e.message === 'unauthorized' ? 'الطلب ده مش بتاعك أو جلستك انتهت' : ('حصل خطأ في الحذف: ' + (e && e.message ? e.message : e)));
+    showToast(e && e.message === 'unauthorized' ? 'الطلب ده مش بتاعك أو جلستك انتهت' : friendlyErr_(e,'حصل خطأ في الحذف. جرّب تاني.'));
   }
   render();
 }
@@ -5149,8 +5159,7 @@ async function actuallySubmit(){
     state.saveError = 'ماحصلش تأكيد إن الطلب اتحفظ. الطلب لسه في السلة — جرّب تاني، ولو تكرر بلّغ الإدارة.';
     state.errorDetail = 'نوع العملية: ' + (isUpdate ? 'تعديل' : 'جديد')
       + '\nرقم الطلب: ' + id
-      + '\nعدد الأصناف: ' + (order.items ? order.items.length : 0)
-      + '\nالخطأ: ' + (e && e.message ? e.message : String(e));
+      + '\nعدد الأصناف: ' + (order.items ? order.items.length : 0);
     console.error('actuallySubmit failed:', e);
   }
   state.submitting = false;
@@ -5735,7 +5744,7 @@ async function exportStockPDF(){
     if(!stockGenerationCurrent_(outputGeneration))throw new Error('STALE_STOCK_GENERATION');
     previewPdfBlob({ blob, previewUrl: imgData, imgBlob,stockGeneration:outputGeneration }, 'الأرصدة_' + dateStr + '.pdf');
   }catch(e){
-    showToast('تعذّر التصدير: ' + (e && e.message ? e.message : e));
+    showToast(friendlyErr_(e,'تعذّر التصدير. جرّب تاني.'));
   }
   try{ document.body.removeChild(wrap); }catch(e){}
   state.stockPdfBusy = false;
@@ -5943,7 +5952,7 @@ async function shareShortage_(order, busyStateKey, prepareOnly){
     await trySendReadyFiles_();
   }catch(e){
     console.error('shareShortage_ failed:', e);
-    showToast('حصل خطأ في تجهيز الملفات: ' + (e && e.message ? e.message : e));
+    showToast(friendlyErr_(e,'حصل خطأ في تجهيز الملفات. جرّب تاني.'));
     releaseWaWindow();
   }finally{
     state[busyStateKey] = false; render();
@@ -6043,7 +6052,7 @@ async function shareShortageGroupOnly_(order, groupKey){
     }
   }catch(e){
     console.error('shareShortageGroupOnly_ failed:', e);
-    showToast('حصل خطأ في تجهيز الصور: ' + (e && e.message ? e.message : e));
+    showToast(friendlyErr_(e,'حصل خطأ في تجهيز الصور. جرّب تاني.'));
     releaseWaWindow();
   }finally{
     state.shareShortageGroupBusy[busyKey] = false; render();
@@ -6462,7 +6471,7 @@ async function handleCatalogFileSelected(act, file){
     if(!rows.length) throw new Error('مفيش صفوف فيها اسم صنف في الملف');
     state.catalogUploadRows = rows;
   }catch(e){
-    state.catalogUploadResult = { error: 'تعذّر قراءة الملف: ' + (e && e.message ? e.message : 'خطأ غير معروف') };
+    state.catalogUploadResult = { error: friendlyErr_(e,'تعذّر قراءة الملف. تأكد إن الملف صح وجرّب تاني.') };
     state.catalogUploadRows = null;
   }
   render();
@@ -9047,7 +9056,7 @@ async function buildOrderSheetCanvas_(order, opts){
     );
   }catch(e){
     console.error('buildOrderSheetCanvas_ failed:', e);
-    showToast('تعذّر تجهيز الورقة: ' + (e && e.message ? e.message : e));
+    showToast(friendlyErr_(e,'تعذّر تجهيز الورقة. جرّب تاني.'));
     return null;
   }finally{
     try{ document.body.removeChild(wrap); }catch(e){}
@@ -9163,7 +9172,7 @@ async function adminOrderSheet_(id, kind){
     render();
   }catch(e){
     console.error('adminOrderSheet_ failed:', e);
-    showToast('حصل خطأ في تجهيز الملف: ' + (e && e.message ? e.message : e));
+    showToast(friendlyErr_(e,'حصل خطأ في تجهيز الملف. جرّب تاني.'));
   }finally{
     if(state.orderSheetBusy) delete state.orderSheetBusy[id];
     render();
@@ -9608,7 +9617,7 @@ function render(){
     // واضحة بدل ما تفضل واقفة من غير أي تفسير.
     console.error('render() failed:', err);
     unlock();
-    try{ showToast('⚠️ حصل خطأ في عرض الشاشة: ' + (err && err.message ? err.message : err)); }catch(e){}
+    try{ showToast('⚠️ حصل خطأ في عرض الشاشة. حدّث الصفحة.'); }catch(e){}
   }
 }
 
@@ -10006,13 +10015,15 @@ async function onAction(act, el){
 function showFatalError(msg){
   // v350: مفيش Stack Trace إنجليزي على شاشة الموزّع. رسالة قصيرة بالعربي،
   // والتفاصيل التقنية تتخزن وتظهر للإدارة بس من زرار «تفاصيل».
-  state.errorDetail = String(msg).slice(0, 1500);
+  // التفاصيل الفنية في الكونسول بس (مش على شاشة الموزّع ولا الإدارة)
+  try{ console.error(msg); }catch(e){}
+  state.errorDetail = '';
   state.saveError = 'حصل خطأ غير متوقع. جرّب تحديث الصفحة، ولو حصل تاني بلّغ الإدارة.';
   try{ render(); }catch(e){
     // لو حتى render مكسور، نعرض الخطأ مباشرة في الصفحة
     const d = document.createElement('div');
     d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fff;color:#900;padding:16px;font:12px monospace;direction:ltr;text-align:left;overflow:auto;white-space:pre-wrap;';
-    d.textContent = msg;
+    d.textContent = 'حصل خطأ غير متوقع. حدّث الصفحة.';
     document.body.appendChild(d);
   }
 }
@@ -10657,6 +10668,7 @@ if('serviceWorker' in navigator){
 async function checkServerVersion_(){
   try{
     const d = await apiGet('version', {}, { cache:'no-store' });
+    if(d && typeof d.adminWhatsapp === 'string') ADMIN_WHATSAPP = d.adminWhatsapp.replace(/\D/g,'');
     const sv = d && d.version ? String(d.version) : '';
     // بطلب صريح: بقت toast بتظهر مرة واحدة بس وتختفي، بدل شريط ثابت كان
     // فاضل ظاهر طول الوقت. مدة أطول من المعتاد (الرسالة مهمة ومحتاجة وقت

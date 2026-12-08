@@ -11,7 +11,7 @@
 //
 // أول مرة بس: شغّل setupWizard() ثم installTriggers() من محرر Apps Script.
 
-const APP_VERSION = 'v325b-sector-delete';
+const APP_VERSION = 'v353';
 
 const SHEET_NAME = 'Orders';
 const CATALOG_SHEET_NAME = 'الأصناف';
@@ -92,7 +92,8 @@ function secret_(key) {
 function setupWizard() {
   const values = {
     ADMIN_PIN:        '',   // رقم فتح "متابعة المخزن"
-    MANAGE_PIN:       ''    // رقم فتح تبويب "الإدارة"
+    MANAGE_PIN:       '',   // رقم فتح تبويب "الإدارة"
+    ADMIN_WHATSAPP:   ''    // رقم واتساب الأدمن (بالكود الدولي، مثال 2010xxxxxxxx) - اختياري
   };
 
   const p = props_();
@@ -278,6 +279,12 @@ function redactBody_(raw) {
     return JSON.stringify(o);
   } catch (e) { return '(جسم غير قابل للقراءة)'; }
 }
+// v353: نسخة من بارامترات الرابط بدون التوكن/الباسورد، عشان تتسجّل في الـ log من غير سر
+function redactParams_(p) {
+  const o = Object.assign({}, p || {});
+  ['password', 'newPassword', 'token', 'pin'].forEach(function (k) { if (k in o) o[k] = '***'; });
+  return o;
+}
 function denyAdmin_()  { return json_({ ok: false, error: 'unauthorized' }); }
 function denyManage_() { return json_({ ok: false, error: 'unauthorized' }); }
 function denyAuth_()   { return json_({ ok: false, error: 'unauthorized' }); }
@@ -330,6 +337,24 @@ function hashAllPasswords() {
   }
   if (done) range.setValues(vals);
   return 'اتشفّر ' + done + ' باسورد.';
+}
+
+/**
+ * 👀 معاينة بس: بتعد الباسوردات النص الصريح اللي hashAllPasswords هتحوّلها، من غير ما تكتب في الشيت.
+ * مابتعرضش ولا بتسجّل أي باسورد. شغّلها الأول وراجع الرقم قبل hashAllPasswords.
+ */
+function previewPasswordConversion() {
+  const sheet = getUsersSheet_();
+  const n = sheet.getLastRow() - 1;
+  if (n < 1) return 'مفيش مستخدمين.';
+  const vals = sheet.getRange(2, 2, n, 1).getValues();
+  let plain = 0, hashed = 0;
+  vals.forEach(function (r) {
+    const cur = String(r[0] || '');
+    if (!cur) return;
+    if (isHashedPw_(cur)) hashed++; else plain++;
+  });
+  return 'هيتشفّر ' + plain + ' باسورد، و' + hashed + ' متشفّر بالفعل. (معاينة بس، ماتغيّرش حاجة)';
 }
 
 // ===== حد محاولات الدخول =====
@@ -1748,7 +1773,7 @@ function doGet(e) {
   try {
     return doGetInner_(e);
   } catch (err) {
-    logError_('doGet', err, e && e.parameter ? JSON.stringify(e.parameter) : '');
+    logError_('doGet', err, e && e.parameter ? JSON.stringify(redactParams_(e.parameter)) : '');
     return json_({ ok: false, error: String(err) });
   }
 }
@@ -1762,6 +1787,8 @@ function doGetInner_(e) {
     return json_({
       version: APP_VERSION,
       configured: !!(secret_('ADMIN_PIN') && secret_('MANAGE_PIN')),
+      // رقم الأدمن للواتساب بيتخزن في Script Properties مش في الكود العام
+      adminWhatsapp: secret_('ADMIN_WHATSAPP').replace(/\D/g, ''),
       time: new Date()
     });
   }
