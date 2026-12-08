@@ -2419,7 +2419,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v351';
+const APP_BUILD = 'v352';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v348';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -3141,10 +3141,33 @@ function lowStockLimitFor(item){
   return LOW_STOCK_ROLLS * content;
 }
 
-function unitOptionsForGroup(main){
+// وحدة الإكسسوارات: «عدد» للصنف اللي بيتعد بالقطعة (محتوى اللفة = 1 أو فاضي)،
+// و«كرتونة» للأصناف اللي بتتباع بالكرتونة فعلًا (محتوى اللفة أكبر من 1).
+function accessoryUnitOptions_(main, product){
+  const cols = product ? colorsForProduct(main, product).map(c=>c.color) : [];
+  const byCarton = cols.length > 0 && cols.every(c=>{
+    const it = findCatalogItem(main, product, c);
+    const n = Number(it && it.unit);
+    return isFinite(n) && n > 1;
+  });
+  return byCarton ? ['كرتونة','عدد'] : ['عدد','كرتونة'];
+}
+// وحدة العرض في الطلبات: الصنف اللي محتوى اللفة بتاعه 1 بيتعرض «عدد» حتى لو
+// الطلب القديم متسجل بـ«كرتونة» — الكرتونة والقطعة رقم واحد للصنف ده.
+function orderUnitLabel_(it){
+  const u = String((it && it.unitType) || '');
+  const main = it && it.main;
+  if(main && String(main).includes('اكسسوارات') && (u==='كرتونة' || u==='قطعة')){
+    const c = findCatalogItem(main, it.product, it.color);
+    const n = Number(c && c.unit);
+    if(!(isFinite(n) && n > 1)) return 'عدد';
+  }
+  return u;
+}
+function unitOptionsForGroup(main, product){
   if(main==='ابواب WPC') return ['بدون إكسسوارات','بإكسسوارات'];
   if(['قطاعات PVC كومبن','قطاعات كرافت لاين','نيو لاين','شاتر'].includes(main)) return ['لفة','عود'];
-  if(main.includes('اكسسوارات')) return ['كرتونة','قطعة'];
+  if(main.includes('اكسسوارات')) return accessoryUnitOptions_(main, product);
   if(main===OTHER_SECTOR) return ['قطعة','كرتونة','لفة','عود'];
   return ['قطعة'];
 }
@@ -3341,7 +3364,7 @@ function renderCartItemsHtml(cart){
               <div class="pname">${esc(mergedProductName_(it.product))}</div>
               <div class="pmeta">${it.color ? esc(it.color) : ''}${it.note ? (it.color?' · ':'') + esc(it.note) : ''}${it.autoBundled ? ' <span class="autotag">🔗 مضاف تلقائيًا مع الباب</span>' : ''}</div>
             </div>
-            <div class="qty">×${esc(it.qty)} ${esc(it.unitType||'')}</div>
+            <div class="qty">×${esc(it.qty)} ${esc(orderUnitLabel_(it))}</div>
             ${it.autoBundled ? '' : `<button class="del edit" data-act="edit-cart-item" data-main="${esc(it.main)}" data-product="${esc(it.product)}">${ico_('editIcon',16)}</button>`}
             <button class="del" data-act="del-cart" data-idx="${it._idx}">✕</button>
           </div>
@@ -4000,7 +4023,7 @@ function renderPendingView_(){
     ${r.lastCheck?`<p>${esc(r.lastCheck)}</p>`:''}
     <button class="btn ghost" data-act="pending-check" data-id="${esc(r.order.id)}" ${state.pendingBusy?'disabled':''}>${state.pendingBusy===r.order.id?'جارٍ التحقق…':'تحقق من السيرفر فقط'}</button>
     ${ready&&!review?`<br><button class="btn" data-act="pending-review" data-id="${esc(r.order.id)}">راجع قبل أول إرسال</button>`:''}
-    ${ready&&review?`<div class="pending-note">الرصيد اتحدّث للمراجعة دي، مش حجز للكمية. راجع خلال دقيقتين؛ الرجوع من الخلفية يحتاج مراجعة جديدة. راجع الطلب قبل أول إرسال. دي محاولة واحدة فقط.</div><p>${esc(r.order.distName)} · ${esc(r.order.distRegion)} · ${esc(r.order.distPhone)}</p><ul class="pending-lines">${(r.order.items||[]).map(i=>`<li>${esc(i.product || i.name || '')} ${esc(i.color || '')} · ${esc(i.qty)} ${esc(i.unitType || '')}${i.note?' · '+esc(i.note):''}<br><b>${esc(pendingStockNote_(r,i))}</b></li>`).join('')}</ul><p>${esc(r.order.note || '')}</p><button class="btn" data-act="pending-first-send" data-id="${esc(r.order.id)}" ${state.pendingBusy?'disabled':''}>راجعت الطلب، إرسال مرة واحدة</button><br><button class="btn ghost" data-act="pending-review-cancel">رجوع بدون إرسال</button>`:''}
+    ${ready&&review?`<div class="pending-note">الرصيد اتحدّث للمراجعة دي، مش حجز للكمية. راجع خلال دقيقتين؛ الرجوع من الخلفية يحتاج مراجعة جديدة. راجع الطلب قبل أول إرسال. دي محاولة واحدة فقط.</div><p>${esc(r.order.distName)} · ${esc(r.order.distRegion)} · ${esc(r.order.distPhone)}</p><ul class="pending-lines">${(r.order.items||[]).map(i=>`<li>${esc(i.product || i.name || '')} ${esc(i.color || '')} · ${esc(i.qty)} ${esc(orderUnitLabel_(i))}${i.note?' · '+esc(i.note):''}<br><b>${esc(pendingStockNote_(r,i))}</b></li>`).join('')}</ul><p>${esc(r.order.note || '')}</p><button class="btn" data-act="pending-first-send" data-id="${esc(r.order.id)}" ${state.pendingBusy?'disabled':''}>راجعت الطلب، إرسال مرة واحدة</button><br><button class="btn ghost" data-act="pending-review-cancel">رجوع بدون إرسال</button>`:''}
     </article>`;
   }).join('')}</main>`;
 }
@@ -4744,7 +4767,7 @@ function toggleStagedProduct(main, product){
     state.staged.splice(idx,1);
   }else{
     const colorRequired = hasRealColors(main, product);
-    const units = unitOptionsForGroup(main);
+    const units = unitOptionsForGroup(main, product);
     const defaultUnit = units[0];
 
     // لو الصنف ده موجود بالفعل في السلة، نسحبه للتعديل بدل ما نضيف نسخة جديدة
@@ -8142,7 +8165,7 @@ function renderMyOrdersView(){
         ${steps}
         <details class="odet"><summary>تفاصيل الأصناف</summary>
           <div class="items">
-            ${(o.items||[]).map(it=>`<div class="item-row"><span>${rowShape_(it)}${esc(mergedProductName_(it.product))}${it.color?' — '+esc(it.color):''}</span><b>×${esc(it.qty)} ${esc(it.unitType||'')}</b></div>`).join('')}
+            ${(o.items||[]).map(it=>`<div class="item-row"><span>${rowShape_(it)}${esc(mergedProductName_(it.product))}${it.color?' — '+esc(it.color):''}</span><b>×${esc(it.qty)} ${esc(orderUnitLabel_(it))}</b></div>`).join('')}
           </div>
         </details>
         <div class="adminbtnrow adminbtnrow-compact">
@@ -8632,7 +8655,7 @@ function adminEditItemsHtml_(o){
           <input type="text" inputmode="numeric" value="${esc(it.qty)}" data-act="adm-qty-input" data-id="${esc(o.id)}" data-idx="${i}">
           <button type="button" data-act="adm-qty-plus" data-id="${esc(o.id)}" data-idx="${i}" aria-label="زود">+</button>
           <button type="button" class="qrm" data-act="adm-qty-rm" data-id="${esc(o.id)}" data-idx="${i}" aria-label="شيل الصنف">✕</button>
-          ${(()=>{ const opts = unitOptionsForGroup(it.main||''); const cur = it.unitType||''; const all = (cur && !opts.includes(cur)) ? [cur].concat(opts) : opts;
+          ${(()=>{ const opts = unitOptionsForGroup(it.main||'', it.product||''); const cur = it.unitType||''; const all = (cur && !opts.includes(cur)) ? [cur].concat(opts) : opts;
             return all.length>1 || cur ? `<select class="unitsel" data-act="adm-unit" data-id="${esc(o.id)}" data-idx="${i}" aria-label="الوحدة">${all.map(u=>`<option value="${esc(u)}" ${u===cur?'selected':''}>${esc(u)}</option>`).join('')}</select>` : ''; })()}
         </span>
       </div>`).join('')}
@@ -8953,7 +8976,7 @@ function orderSheetHTMLRaw_(order, opts){
         + '</td>'
         + '<td style="' + tdr + '">' + esc(it.color || '—') + '</td>'
         + '<td style="' + tdr + ';font-weight:800;">' + esc(it.qty) + '</td>'
-        + '<td style="' + tdr + '">' + esc(it.unitType || '') + '</td>'
+        + '<td style="' + tdr + '">' + esc(orderUnitLabel_(it)) + '</td>'
         + '</tr>');
       });
     });
