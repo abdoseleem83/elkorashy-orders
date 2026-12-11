@@ -7,7 +7,11 @@ const src = fs.readFileSync(new URL('../apps_script.gs', import.meta.url), 'utf8
 const H = 13;                                    // عدد أعمدة شيت الطلبات (آخرها «وقت التنفيذ»)
 const mkRow = (id, status, doneAt) => { const r = Array(H).fill(''); r[0]=id; r[7]=status; r[12]=doneAt||''; return r; };
 const sheetData = [ Array(H).fill('h') ];
+const arcRows = [];
+const arc = { getLastRow: () => arcRows.length + 1, getMaxRows: () => 1000, insertRowsAfter: () => {},
+  getRange: () => ({ setNumberFormat: () => {}, setValues: v => arcRows.push(...v) }) };
 const sheet = {
+  getLastColumn: () => H,
   getLastRow: () => sheetData.length,
   getRange: (r, c, nr=1, nc=1) => ({
     getValues: () => sheetData.slice(r-1, r-1+nr).map(row => row.slice(c-1, c-1+nc)),
@@ -20,7 +24,7 @@ const sheet = {
 };
 let dirty = 0;
 const ctx = { console, Date, Math, JSON, String, Number, Array, Object, Map, Set, isFinite, parseFloat, parseInt,
-  SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: () => sheet }) },
+  SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: n => n === 'أرشيف الطلبات' ? arc : sheet }), flush: () => {} },
   LockService: { getScriptLock: () => ({ tryLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
   CacheService: { getScriptCache: () => ({ get: () => null, put: () => {} }) },
   PropertiesService: { getScriptProperties: () => ({ getProperty: () => null, setProperty: () => {} }) },
@@ -41,6 +45,7 @@ sheetData.push(
 const res = vm.runInContext('purgeDoneOrders_()', ctx);
 const ids = () => sheetData.slice(1).map(r => r[0]);
 ok('اتمسح الطلبين المنفَّذين من أكتر من ٥ دقايق', res.deleted === 2 && !ids().includes('old-done') && !ids().includes('old-done-2'), JSON.stringify(res));
+ok('الممسوحين اتنسخوا في الأرشيف', arcRows.length === 2 && arcRows.map(r => r[2]).sort().join() === 'old-done,old-done-2');
 ok('المنفَّذ من أقل من ٥ دقايق فضل', ids().includes('fresh-done'));
 ok('الطلب اللي مش منفَّذ ما اتلمسش', ids().includes('pending'));
 const legacy = sheetData.find(r => r[0] === 'legacy-done');
