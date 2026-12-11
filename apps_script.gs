@@ -11,7 +11,7 @@
 //
 // أول مرة بس: شغّل setupWizard() ثم installTriggers() من محرر Apps Script.
 
-const APP_VERSION = 'v353';
+const APP_VERSION = 'v354';
 
 const SHEET_NAME = 'Orders';
 const CATALOG_SHEET_NAME = 'الأصناف';
@@ -497,12 +497,57 @@ function logError_(where, err, extra) {
 // ?action=delete مجرد رابط — أي حد يفتحه (أو أي أداة بتعمل prefetch للروابط)
 // كان بيمسح طلب. GET المفروض يقرا بس.
 
+// قفل واحد لكل العمليات اللي بتكتب أو بتمسح في شيت الطلبات (نفس قفل الحذف التلقائي)
+var ORDERS_LOCKED_ = false;
+const ORDER_ACTIONS_ = ['create', 'update', 'adminCreate', 'adminUpdateItems', 'updateStatus',
+                        'delete', 'deleteMyOrder', 'deleteDelivered'];
+const ARCHIVE_SHEET_ = 'أرشيف الطلبات';
+
+// بينسخ الصفوف للأرشيف قبل المسح. لو النسخ فشل بيرمي خطأ ومفيش حاجة بتتمسح.
+function archiveRows_(sheet, rowNums, reason) {
+  if (!rowNums.length) return;
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const width = sheet.getLastColumn();
+  let arc = ss.getSheetByName(ARCHIVE_SHEET_);
+  if (!arc) {
+    arc = ss.insertSheet(ARCHIVE_SHEET_);
+    arc.appendRow(['وقت الأرشفة', 'السبب'].concat(sheet.getRange(1, 1, 1, width).getValues()[0]));
+    arc.setFrozenRows(1);
+  }
+  const now = new Date();
+  const out = rowNums.map(function (row) {
+    const vals = sheet.getRange(row, 1, 1, width).getValues()[0].map(function (v, i) {
+      return (typeof v === 'string' && i !== COL_PHONE - 1) ? cellSafe_(v) : v;
+    });
+    return [now, reason].concat(vals);
+  });
+  const start = arc.getLastRow() + 1;
+  if (start + out.length - 1 > arc.getMaxRows()) arc.insertRowsAfter(arc.getMaxRows(), out.length);
+  arc.getRange(start, COL_PHONE + 2, out.length, 1).setNumberFormat('@');
+  arc.getRange(start, 1, out.length, width + 2).setValues(out);
+  SpreadsheetApp.flush();
+}
+
 function doPost(e) {
+  let lock = null;
   try {
+    let action = '';
+    try { action = String(JSON.parse(e.postData.contents).action || ''); } catch (x) {}
+    if (ORDER_ACTIONS_.indexOf(action) !== -1) {
+      const l = LockService.getScriptLock();
+      if (!l.tryLock(20000)) return json_({ ok: false, error: 'السيرفر مشغول، جرّب تاني بعد لحظات' });
+      lock = l;
+      ORDERS_LOCKED_ = true;
+    }
     return doPostInner_(e);
   } catch (err) {
     logError_('doPost', err, e && e.postData ? redactBody_(e.postData.contents) : '');
     return json_({ ok: false, error: String(err) });
+  }
+  finally {
+    if (lock) {
+      try { SpreadsheetApp.flush(); } finally { ORDERS_LOCKED_ = false; lock.releaseLock(); }
+    }
   }
 }
 
@@ -685,6 +730,7 @@ function saveOrder_(data, asUser) {
   // بدأ يجهّزه بالفعل. الواجهة بتخفي زرار التعديل في الحالتين دول، وهنا
   // بنمنعها فعليًا حتى لو حد بعت الطلب مباشرة للسيرفر متخطّيًا الواجهة.
   let editedFromOrderNo = '';
+  let oldRowToDelete = 0;
   if (isUpdate && data.oldId != null && String(data.oldId)) {
     const oldId = String(data.oldId);
     const myPhone = normalizePhone((userInfo_(username) || {}).phone || '');
@@ -701,7 +747,7 @@ function saveOrder_(data, asUser) {
           return json_({ ok: false, error: 'الطلب ده بقى قيد التجهيز أو اتنفّذ — متقدرش تعدّله دلوقتي' });
         }
         editedFromOrderNo = String(sheet.getRange(i + 2, COL_ORDERNO).getValue() || '');
-        sheet.deleteRow(i + 2);   // الصف القديم بيتمسح تمامًا — الجديد بس اللي فاضل
+        oldRowToDelete = i + 2;   // بيتمسح بعد ما الجديد يتحفظ
       }
       break;
     }
@@ -719,6 +765,10 @@ function saveOrder_(data, asUser) {
     STATUS_PENDING,   // 🔒 الحالة دايمًا «تم استلام الطلب» — الأدمن بس هو اللي بيغيّرها (updateStatus)
     JSON.stringify(items), cellSafe_(data.warehouse), orderNo, username
   ]);
+  if (oldRowToDelete) {
+    SpreadsheetApp.flush();
+    sheet.deleteRow(oldRowToDelete);   // الإضافة في الآخر، فرقم الصف القديم ما اتغيرش
+  }
 
   markReservedDirty_();   // بيتزامن في الخلفية خلال دقيقة
   return json_({ ok: true, orderNo: orderNo });
@@ -769,8 +819,9 @@ function listDistributors_() {
 // Lock عشان لو طلبين اتبعتوا في نفس اللحظة من نفس المخزن مايخدوش نفس الرقم.
 function getNextOrderNumber_(warehouse) {
   const wh = String(warehouse || 'عام').trim() || 'عام';
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  // لو الطلب ماسك القفل أصلاً، مانفتحوش ولا نسيبه من هنا
+  const lock = ORDERS_LOCKED_ ? null : LockService.getScriptLock();
+  if (lock) lock.waitLock(10000);
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     let sheet = ss.getSheetByName(ORDER_COUNTER_SHEET_NAME);
@@ -790,7 +841,7 @@ function getNextOrderNumber_(warehouse) {
     sheet.appendRow([wh, 1]);
     return 1;
   } finally {
-    lock.releaseLock();
+    if (lock) lock.releaseLock();
   }
 }
 
@@ -874,6 +925,7 @@ function deleteOrderById_(id) {
   const ids = sheet.getRange(2, COL_ID, n, 1).getValues();
   for (let i = 0; i < ids.length; i++) {
     if (String(ids[i][0]) === String(id)) {
+      archiveRows_(sheet, [i + 2], 'حذف الأدمن');
       deleteRowsBatch_(sheet, [i + 2]);
       markReservedDirty_();   // بيتزامن في الخلفية خلال دقيقة
       return { ok: true, deleted: 1 };
@@ -950,6 +1002,7 @@ function deleteDeliveredOrders_() {
   for (let i = 0; i < statuses.length; i++) {
     if (String(statuses[i][0]).trim() === STATUS_DONE) rows.push(i + 2);
   }
+  archiveRows_(sheet, rows, 'مسح المنفذ');
   if (rows.length) deleteRowsBatch_(sheet, rows);
   markReservedDirty_();   // بيتزامن في الخلفية خلال دقيقة
   return { ok: true, deleted: rows.length };
@@ -985,7 +1038,7 @@ function purgeDoneOrders_() {
       else if (now - ms >= DONE_TTL_MS_) toDelete.push(i + 2);
     }
     toStamp.forEach(function (row) { sheet.getRange(row, COL_DONE_AT).setValue(new Date(now)); });
-    if (toDelete.length) { deleteRowsBatch_(sheet, toDelete); markReservedDirty_(); }
+    if (toDelete.length) { archiveRows_(sheet, toDelete, 'حذف تلقائي'); deleteRowsBatch_(sheet, toDelete); markReservedDirty_(); }
     return { ok: true, deleted: toDelete.length, stamped: toStamp.length };
   } finally {
     lock.releaseLock();
