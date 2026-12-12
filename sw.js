@@ -1,7 +1,7 @@
 // ⚠️ مهم: غيّر رقم النسخة دي في كل مرة ترفع تحديث جديد.
 // ده اللي بيخلي المتصفح يرمي الكاش القديم ويجيب الملفات الجديدة.
 // 🔑 الرقم ده لازم يطابق APP_BUILD في index.html و APP_VERSION في apps_script.gs.
-const CACHE_VERSION = 'v355';
+const CACHE_VERSION = 'v356';
 const CACHE_NAME = 'elkorashy-' + CACHE_VERSION;
 
 // الملفات اللي بتتحمّل إجباري وقت تثبيت النسخة — خليها **أقل حاجة ممكنة**.
@@ -16,7 +16,7 @@ const CACHE_NAME = 'elkorashy-' + CACHE_VERSION;
 // بيخزّن المكتبة، وبعدها تشتغل أوفلاين عادي.
 const PRECACHE = [
   './',
-  './manifest.json',
+  './manifest.json?v=20261212',
   './logo.jpg',
   './img/kraft.png',
   './img/kompen.png',
