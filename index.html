@@ -2428,7 +2428,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v366';
+const APP_BUILD = 'v367';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v353';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -4821,6 +4821,8 @@ function showDraftBar363_(txt){
       el.style.cssText='position:fixed;left:10px;right:10px;top:8px;z-index:999998;display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:12px;background:var(--card,#0B1630);border:1px solid rgba(255,193,7,.45);color:var(--ink,#E8EEF6);font-size:12px;line-height:1.6;box-shadow:0 6px 24px rgba(0,0,0,.35)';
       el.innerHTML='<span style="flex:1;min-width:0">لقينا نسخة محفوظة من مسودتك على الجهاز. تحب نرجّعها؟</span><button type="button" id="draftBtn363" style="flex:0 0 auto;background:rgba(255,193,7,.2);border:1px solid rgba(255,193,7,.5);color:inherit;border-radius:9px;font:inherit;font-weight:700;padding:5px 10px;cursor:pointer">رجّعها</button><button type="button" id="draftClose363" aria-label="إغلاق" style="flex:0 0 auto;background:transparent;border:0;color:inherit;font-size:18px;line-height:1;padding:0 4px;cursor:pointer">×</button>';
       document.body.appendChild(el);
+    try{ applyFixedHeaderSpacing_(); }catch(e){}
+
       el.querySelector('#draftBtn363').onclick=function(){
         try{
           localStorage.setItem(LS_DRAFT_KEY,txt);
@@ -6892,7 +6894,7 @@ function renderHeader(){
   <div class="profile-bar"><span></span><span></span><span></span><span></span><span></span></div>
   ${stripHtml_}
   </div></div>
-  <div class="versionline" style="text-align:center;font-size:11.2px;color:var(--muted);padding:2px;">الإصدار ${APP_VER_AR}${CREDIT_LINE ? ` · ${esc(CREDIT_LINE)}` : ''}</div>
+  ${state.view==='home' ? `<div class="versionline" style="text-align:center;font-size:11.2px;color:var(--muted);padding:2px;">الإصدار ${APP_VER_AR}${CREDIT_LINE ? ` · ${esc(CREDIT_LINE)}` : ''}</div>` : ''}
   `;
 }
 
@@ -9656,8 +9658,18 @@ function applyFixedHeaderSpacing_(){
   const h = head ? head.offsetHeight : 0;
   const version = document.querySelector('#app > .versionline');
   if(version) version.style.marginTop = head ? h + 'px' : '';
-  const target = document.querySelector('#app > .installbanner') || document.querySelector('#app > main');
-  if(target) target.style.marginTop = '';
+  // v367: لو شريط التحديث ظاهر، بنحجز له مساحة في التخطيط بدل ما يغطّي أول عناصر الصفحة
+  const bar = document.getElementById('updBar360');
+  const appEl = document.getElementById('app');
+  if(bar && bar.style.display !== 'none' && appEl && !document.getElementById('updSpacer360')){
+    const sp0 = document.createElement('div'); sp0.id='updSpacer360'; appEl.insertBefore(sp0, appEl.firstChild);
+  }
+  const sp = document.getElementById('updSpacer360');
+  if(sp) sp.style.height = (bar ? bar.offsetHeight : 0) + 'px';
+  const target = sp || document.querySelector('#app > .installbanner') || document.querySelector('#app > main');
+  if(target) target.style.marginTop = head ? ((target===sp ? h + 6 : h) + 'px') : '';
+  const mainEl = document.querySelector('#app > main');
+  if(mainEl && target && target!==mainEl) mainEl.style.marginTop = '';
 }
 
 window.addEventListener('resize', function(){ try{ applyFixedFooterSpacing_(); }catch(e){} });
@@ -9695,7 +9707,10 @@ function render(){
     else if(state.view==='pending') view = renderPendingView_();
     else if(state.view==='manage') view = renderManageView();
     else view = renderAdminView();
-    const banner = state.showInstallBanner ? renderInstallBanner() : '';
+    let _instSeen=false; try{ _instSeen=!!sessionStorage.getItem('elk_inst_shown'); }catch(e){}
+    const _showInst = state.showInstallBanner && state.view==='home' && !_instSeen;
+    if(_showInst){ try{ sessionStorage.setItem('elk_inst_shown','1'); }catch(e){} }
+    const banner = _showInst ? renderInstallBanner() : '';
     document.documentElement.setAttribute('data-view', state.view);   // للـCSS: عرض الشاشة حسب نوعها
     app.innerHTML = renderHeader() + banner + view + renderBottomNav_() + renderDiagModal() + renderWarehouseModal() + renderStockModal() + renderPwRequestsModal() + renderCatalogUploadModal() + renderCartReviewModal() + renderMergeAskModal() + renderNewOrdersPopup() + renderPreviewModal() + renderSheetPicker_() + renderReauthModal() + renderPhoneFixModal() + renderGlobalError();
     bindEvents();
@@ -10793,14 +10808,30 @@ function updateBlocked360_(){
   }catch(e){}
   return '';
 }
+// v367: متابعة بسيطة عشان مساحة الشريط تتحجز صح بعد أي إعادة رسم أو إظهار/إخفاء
+try{
+  if(!window.__updWatch360){
+    window.__updWatch360=true;
+    setInterval(function(){
+      try{
+        const b=document.getElementById('updBar360'); if(!b) return;
+        const vis=b.style.display!=='none';
+        const need=vis && !document.getElementById('updSpacer360');
+        const sig=(b.style.display||'')+'|'+b.offsetHeight;
+        if(need || window.__updSig360!==sig){ window.__updSig360=sig; applyFixedHeaderSpacing_(); }
+      }catch(e){}
+    },600);
+  }
+}catch(e){}
 function showUpdateBar360_(){
   try{
     let el=document.getElementById('updBar360');
-    if(el){ el.style.display='flex'; return; }
+    if(el){ el.style.display='flex'; try{ applyFixedHeaderSpacing_(); }catch(e){} return; }
     el=document.createElement('div');
     el.id='updBar360';
     el.setAttribute('dir','rtl');
-    el.style.cssText='position:fixed;left:10px;right:10px;top:8px;z-index:999999;display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:12px;background:var(--card,#0B1630);border:1px solid rgba(41,182,246,.45);color:var(--ink,#E8EEF6);font-size:12px;line-height:1.6;box-shadow:0 6px 24px rgba(0,0,0,.35)';
+    const _hh360=(document.querySelector('.fixedhead-outer')||{}).offsetHeight||52;
+    el.style.cssText='position:fixed;left:10px;right:10px;top:'+(_hh360+6)+'px;z-index:999999;display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:12px;background:var(--card,#0B1630);border:1px solid rgba(41,182,246,.45);color:var(--ink,#E8EEF6);font-size:12px;line-height:1.6;box-shadow:0 6px 24px rgba(0,0,0,.35)';
     el.innerHTML='<span style="flex:1;min-width:0">فيه تحديث جديد للتطبيق جاهز</span><button type="button" id="updBtn360" style="flex:0 0 auto;background:rgba(41,182,246,.18);border:1px solid rgba(41,182,246,.5);color:inherit;border-radius:9px;font:inherit;font-weight:700;padding:5px 10px;cursor:pointer">حدّث دلوقتي</button><button type="button" id="updClose360" aria-label="إغلاق" style="flex:0 0 auto;background:transparent;border:0;color:inherit;font-size:18px;line-height:1;padding:0 4px;cursor:pointer">×</button>';
     document.body.appendChild(el);
     el.querySelector('#updBtn360').onclick=function(){
@@ -10810,7 +10841,7 @@ function showUpdateBar360_(){
       showToast('بيتحدث التطبيق…',2500);
       setTimeout(function(){ window.location.reload(); },350);
     };
-    el.querySelector('#updClose360').onclick=function(){ el.style.display='none'; };
+    el.querySelector('#updClose360').onclick=function(){ el.style.display='none'; try{ const sp=document.getElementById('updSpacer360'); if(sp) sp.style.height='0px'; }catch(e){} };
   }catch(e){}
 }
 async function checkServerVersion_(){
