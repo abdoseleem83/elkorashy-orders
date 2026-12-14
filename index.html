@@ -2412,7 +2412,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v357';
+const APP_BUILD = 'v358';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v353';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -9149,6 +9149,14 @@ function renderAdminOrdersColumn_(title, orders){
     </div>`;
 }
 
+// ===== v358: طلب حفظ دائم للبيانات على الجهاز (المتصفح مايمسحهاش لوحده) =====
+function requestPersist358_(){
+  try{
+    if(navigator.storage && navigator.storage.persist){
+      navigator.storage.persist().catch(function(){});
+    }
+  }catch(e){}
+}
 function isStandaloneMode(){
   return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 }
@@ -10603,6 +10611,7 @@ window.addEventListener('online', function(){ if(state.currentUser) flushOffline
 // اللوجو بقى ملف مستقل — بنحمّله في الخلفية ونحوّله data URI عشان يبقى جاهز
 // وقت توليد الـ PDF وصور الطلبات (html2canvas مابيستناش الصور اللي بتتحمّل).
 preloadLogo_().then(()=>{ if(LOGO_DATA_URI) render(); });
+requestPersist358_();
 checkServerVersion_();
 loadCatalog().then(()=>{ checkForResumableDraft(); render(); });
 render();
