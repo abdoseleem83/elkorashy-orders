@@ -2414,7 +2414,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v362';
+const APP_BUILD = 'v363';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v353';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -4709,9 +4709,10 @@ function autoSaveDraft(){
     distName: state.distName, distRegion: state.distRegion, distPhone: state.distPhone,
     note: state.note, cart: state.cart, savedAt: Date.now()
   };
-  let okDraft_ = false;
-  try{ const dtxt_ = JSON.stringify(draft); localStorage.setItem(LS_DRAFT_KEY, dtxt_); okDraft_ = localStorage.getItem(LS_DRAFT_KEY)===dtxt_; }catch(e){ okDraft_ = false; }
+  let okDraft_ = false, dtxt_ = '';
+  try{ dtxt_ = JSON.stringify(draft); localStorage.setItem(LS_DRAFT_KEY, dtxt_); okDraft_ = localStorage.getItem(LS_DRAFT_KEY)===dtxt_; }catch(e){ okDraft_ = false; }
   state.draftSaveFailed = !okDraft_;
+  if(okDraft_ && dtxt_) mirrorDraft363_(dtxt_);
   if(!okDraft_ && Date.now() - (state.draftFailNoticeAt||0) > 60000){
     state.draftFailNoticeAt = Date.now();
     showToast('⚠️ مساحة الجهاز ممتلئة، آخر تعديلاتك في السلة مش متحفظة وممكن تضيع لو قفلت التطبيق. المسودة اللي اتحفظت قبلها (لو فيه) أقدم', 7000);
@@ -4740,6 +4741,87 @@ document.addEventListener('click',scheduleDraftSave362_,true);
 window.addEventListener('pagehide',saveDraftNow362_);
 document.addEventListener('visibilitychange',function(){ if(document.visibilityState!=='visible') saveDraftNow362_(); });
 window.addEventListener('freeze',saveDraftNow362_);
+// ===== v363: نسخة من المسودة في IndexedDB =====
+// localStorage لوحده بيضيع لو المتصفح ضغط على المساحة أو الموزّع مسح بيانات الموقع.
+// بنكتب نفس المسودة في IndexedDB كمان (بحماية durability strict)، ولو localStorage فقدها بنعرض استرجاعها.
+const IDB_NAME363_='elkorashy-drafts', IDB_STORE363_='kv', IDB_DRAFT363_='qurashi_draft';
+function idbOpen363_(){
+  return new Promise(function(res,rej){
+    try{
+      const r=indexedDB.open(IDB_NAME363_,1);
+      r.onupgradeneeded=function(){ const db=r.result; if(!db.objectStoreNames.contains(IDB_STORE363_)) db.createObjectStore(IDB_STORE363_); };
+      r.onsuccess=function(){ res(r.result); };
+      r.onerror=function(){ rej(r.error); };
+    }catch(e){ rej(e); }
+  });
+}
+async function idbPut363_(k,v){
+  const db=await idbOpen363_();
+  return new Promise(function(res,rej){
+    try{
+      const tx=db.transaction(IDB_STORE363_,'readwrite',{durability:'strict'});
+      tx.objectStore(IDB_STORE363_).put(v,k);
+      tx.oncomplete=function(){ res(true); };
+      tx.onerror=function(){ rej(tx.error); };
+      tx.onabort=function(){ rej(tx.error); };
+    }catch(e){ rej(e); }
+  });
+}
+async function idbGet363_(k){
+  const db=await idbOpen363_();
+  return new Promise(function(res,rej){
+    try{
+      const rq=db.transaction(IDB_STORE363_,'readonly').objectStore(IDB_STORE363_).get(k);
+      rq.onsuccess=function(){ res(rq.result); };
+      rq.onerror=function(){ rej(rq.error); };
+    }catch(e){ rej(e); }
+  });
+}
+async function idbDel363_(k){
+  const db=await idbOpen363_();
+  return new Promise(function(res,rej){
+    try{
+      const tx=db.transaction(IDB_STORE363_,'readwrite',{durability:'strict'});
+      tx.objectStore(IDB_STORE363_).delete(k);
+      tx.oncomplete=function(){ res(true); };
+      tx.onerror=function(){ rej(tx.error); };
+    }catch(e){ rej(e); }
+  });
+}
+function mirrorDraft363_(txt){ try{ idbPut363_(IDB_DRAFT363_,txt).catch(function(){}); }catch(e){} }
+function showDraftBar363_(txt){
+  try{
+    let el=document.getElementById('draftBar363');
+    if(el){ el.style.display='flex'; }
+    else{
+      el=document.createElement('div');
+      el.id='draftBar363';
+      el.setAttribute('dir','rtl');
+      el.style.cssText='position:fixed;left:10px;right:10px;top:8px;z-index:999998;display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:12px;background:var(--card,#0B1630);border:1px solid rgba(255,193,7,.45);color:var(--ink,#E8EEF6);font-size:12px;line-height:1.6;box-shadow:0 6px 24px rgba(0,0,0,.35)';
+      el.innerHTML='<span style="flex:1;min-width:0">لقينا نسخة محفوظة من مسودتك على الجهاز. تحب نرجّعها؟</span><button type="button" id="draftBtn363" style="flex:0 0 auto;background:rgba(255,193,7,.2);border:1px solid rgba(255,193,7,.5);color:inherit;border-radius:9px;font:inherit;font-weight:700;padding:5px 10px;cursor:pointer">رجّعها</button><button type="button" id="draftClose363" aria-label="إغلاق" style="flex:0 0 auto;background:transparent;border:0;color:inherit;font-size:18px;line-height:1;padding:0 4px;cursor:pointer">×</button>';
+      document.body.appendChild(el);
+      el.querySelector('#draftBtn363').onclick=function(){
+        try{
+          localStorage.setItem(LS_DRAFT_KEY,txt);
+          if(localStorage.getItem(LS_DRAFT_KEY)!==txt){ showToast('تعذّر استرجاع المسودة؛ مساحة الجهاز مش كفاية',6000); return; }
+          showToast('رجّعنا المسودة. بنعيد تحميل التطبيق…',3000);
+          setTimeout(function(){ location.reload(); },800);
+        }catch(e){ showToast('تعذّر استرجاع المسودة',6000); }
+      };
+      el.querySelector('#draftClose363').onclick=function(){ el.style.display='none'; };
+    }
+  }catch(e){}
+}
+async function recoverDraftCheck363_(){
+  try{
+    const local=localStorage.getItem(LS_DRAFT_KEY);
+    if(local){ mirrorDraft363_(local); return; }   // المرحلة الأولى: ننقل الموجود لـ IndexedDB
+    const idb=await idbGet363_(IDB_DRAFT363_);
+    if(!idb || typeof idb!=='string') return;
+    JSON.parse(idb);   // مانعرضش نسخة مكسورة
+    showDraftBar363_(idb);
+  }catch(e){}
+}
 function getStoredDraft(){
   try{
     const raw = localStorage.getItem(LS_DRAFT_KEY);
@@ -4782,6 +4864,7 @@ function discardDraftAndStartFresh(){
 
 function clearDraft(){
   try{ localStorage.removeItem(LS_DRAFT_KEY); }catch(e){}
+  try{ idbDel363_(IDB_DRAFT363_).catch(function(){}); }catch(e){}
 }
 
 // ===== staging logic (multi product / multi color) =====
@@ -10733,6 +10816,7 @@ window.addEventListener('online', function(){ if(state.currentUser) flushOffline
 // وقت توليد الـ PDF وصور الطلبات (html2canvas مابيستناش الصور اللي بتتحمّل).
 preloadLogo_().then(()=>{ if(LOGO_DATA_URI) render(); });
 requestPersist358_();
+recoverDraftCheck363_();
 checkServerVersion_();
 loadCatalog().then(()=>{ checkForResumableDraft(); render(); });
 render();
