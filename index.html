@@ -2412,7 +2412,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v360';
+const APP_BUILD = 'v361';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v353';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -3883,7 +3883,12 @@ async function transmitPendingLocked_(record){
     ?{action:'adminCreate',token,forUsername:record.order.forUsername}
     :{action:record.isUpdate?'update':'create',token});
   try{
-    const res=await fetch(APPS_SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload),signal:controller.signal});
+    const body361=JSON.stringify(payload);
+    // v361: keepalive بيخلّي الطلب يكمّل لو الموزّع خرج من التطبيق أو الصفحة اتقفلت وهو بيبعت.
+    // الحد في المتصفح 64 كيلو، فبنفعّله بس للطلبات الصغيرة. مفيش أي إعادة إرسال تلقائية — زي ما هي.
+    const opts361={method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:body361,signal:controller.signal};
+    if(body361.length<60000)opts361.keepalive=true;
+    const res=await fetch(APPS_SCRIPT_URL,opts361);
     if(!res.ok)throw Error('HTTP '+res.status);
     const data=await res.json();
     if(!data || data.ok!==true){
