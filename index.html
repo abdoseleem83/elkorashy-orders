@@ -116,7 +116,7 @@ button:disabled{transform:none;}
    ده، مش بالشاشة اللي إنت شايفها فعليًا — فكان بيبان وكأنه لسه بيتحرك.
    بنكتب overflow-y:visible صراحةً عشان نفس الشاشة (viewport) تفضل هي
    صندوق التمرير الوحيد، وsticky يلتصق بيها هي بالظبط. */
-html,body{margin:0;padding:0;max-width:100%;overflow-x:hidden;overflow-y:visible;}
+html,body{margin:0;padding:0;max-width:100%;overflow-x:clip;}
 body{
   background:var(--bg);
   color:var(--ink);
@@ -125,7 +125,7 @@ body{
   min-height:100vh;
   font-size:12px;
 }
-#app{max-width:640px;width:100%;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);overflow-x:hidden;overflow-y:visible;}
+#app{max-width:640px;width:100%;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);overflow-x:clip;}
 
 /* v364: صفوف بدل كروت في شاشة الطلبات والسجل */
 .orderrow{padding:0!important;overflow:hidden}
@@ -2428,7 +2428,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v365';
+const APP_BUILD = 'v366';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v353';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
