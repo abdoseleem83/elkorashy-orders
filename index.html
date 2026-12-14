@@ -2412,7 +2412,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v359';
+const APP_BUILD = 'v360';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v353';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -10634,10 +10634,9 @@ if('serviceWorker' in navigator){
   navigator.serviceWorker.addEventListener('controllerchange', ()=>{
     let last = '';
     try{ last = sessionStorage.getItem('elk_sw_reloaded') || ''; }catch(e){}
-    if(last === APP_BUILD) return;   // اتعمل reload قبل كده لنفس النسخة → بلاش تكرار
-    try{ sessionStorage.setItem('elk_sw_reloaded', APP_BUILD); }catch(e){}
-    showToast('🔄 في تحديث جديد للتطبيق، جارٍ التحديث...');
-    setTimeout(()=>window.location.reload(), 700);
+    if(last === APP_BUILD) return;
+    // v360: مفيش تحديث لوحده خلاص — شريط بيظهر والموزّع هو اللي يضغط
+    showUpdateBar360_();
   });
 }
 
@@ -10646,6 +10645,36 @@ if('serviceWorker' in navigator){
 // الجديدة)، بس محرر Apps Script مااتعملوش Deploy — فالسيرفر يفضل على الكود
 // القديم. النتيجة أعطال غامضة (الدخول بيفشل، الأرشيف مايشتغلش) من غير أي
 // رسالة مفهومة. دلوقتي بنكشفها ونقولها صريحة.
+// ===== v360: شريط «فيه تحديث — اضغط» بدل التحديث اللوحداني =====
+function updateBlocked360_(){
+  try{
+    if(document.querySelector('.modalbg,.modalcard,.sheet,.toolpanel,.toolscrim')) return 'فيه نافذة مفتوحة. اقفلها وبعدين اضغط تحديث';
+    const ae=document.activeElement||{};
+    if(/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName||'')) return 'انت بتكتب دلوقتي. خلّص وبعدين اضغط تحديث';
+    if(state && state.offlineQueueCount>0) return 'فيه طلبات مستنية الإرسال. اطمن عليها الأول وبعدين حدّث';
+  }catch(e){}
+  return '';
+}
+function showUpdateBar360_(){
+  try{
+    let el=document.getElementById('updBar360');
+    if(el){ el.style.display='flex'; return; }
+    el=document.createElement('div');
+    el.id='updBar360';
+    el.setAttribute('dir','rtl');
+    el.style.cssText='position:fixed;left:10px;right:10px;top:8px;z-index:999999;display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:12px;background:var(--card,#0B1630);border:1px solid rgba(41,182,246,.45);color:var(--ink,#E8EEF6);font-size:12px;line-height:1.6;box-shadow:0 6px 24px rgba(0,0,0,.35)';
+    el.innerHTML='<span style="flex:1;min-width:0">فيه تحديث جديد للتطبيق جاهز</span><button type="button" id="updBtn360" style="flex:0 0 auto;background:rgba(41,182,246,.18);border:1px solid rgba(41,182,246,.5);color:inherit;border-radius:9px;font:inherit;font-weight:700;padding:5px 10px;cursor:pointer">حدّث دلوقتي</button><button type="button" id="updClose360" aria-label="إغلاق" style="flex:0 0 auto;background:transparent;border:0;color:inherit;font-size:18px;line-height:1;padding:0 4px;cursor:pointer">×</button>';
+    document.body.appendChild(el);
+    el.querySelector('#updBtn360').onclick=function(){
+      const why=updateBlocked360_();
+      if(why){ showToast(why,6000); return; }
+      try{ sessionStorage.setItem('elk_sw_reloaded', APP_BUILD); }catch(e){}
+      showToast('بيتحدث التطبيق…',2500);
+      setTimeout(function(){ window.location.reload(); },350);
+    };
+    el.querySelector('#updClose360').onclick=function(){ el.style.display='none'; };
+  }catch(e){}
+}
 async function checkServerVersion_(){
   try{
     const d = await apiGet('version', {}, { cache:'no-store' });
