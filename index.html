@@ -2412,7 +2412,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v358';
+const APP_BUILD = 'v359';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v353';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -6764,6 +6764,66 @@ function renderHeader(){
   `;
 }
 
+// ===== v359: نسخة احتياطية من بيانات الجهاز (تصدير JSON + استرجاع بتأكيد) =====
+// بيتصدر بيانات الشغل بس. مفاتيح الدخول والبصمة والإشعارات ماتتصدرش خالص.
+const BK_KEYS359_ = ['qurashi_my_orders','qurashi_last_order_date','qurashi_last_order_id','qurashi_draft','qurashi_profile','qurashi_last_username','qurashi_catalog_cache','qurashi_offline_queue','qurashi_theme','qurashi_availability_review_v1','elkWaConfirmDone','elkWaConfirmBase','elkWaPhoneFix','elkAdminSeenCount'];
+function backupData359_(){
+  const keys={};
+  for(const k of BK_KEYS359_){
+    try{ const v=localStorage.getItem(k); if(v!==null) keys[k]=v; }catch(e){}
+  }
+  return {app:'elkorashy-orders',build:APP_BUILD,exportedAt:new Date().toISOString(),keys};
+}
+function backupDownload359_(){
+  try{
+    const data=backupData359_();
+    const n=Object.keys(data.keys).length;
+    const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='elkorashy-orders-backup-'+new Date().toISOString().slice(0,10)+'.json';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ try{URL.revokeObjectURL(a.href);a.remove();}catch(e){} },2000);
+    showToast('نزّلنا نسخة فيها '+n+' بيانات',4000);
+  }catch(e){ showToast('تعذّر تجهيز النسخة',5000); }
+}
+function pickBackupFile359_(){
+  let f=document.getElementById('backupFile359');
+  if(!f){
+    f=document.createElement('input');
+    f.type='file'; f.id='backupFile359'; f.accept='application/json,.json'; f.style.display='none';
+    document.body.appendChild(f);
+    f.addEventListener('change',function(){
+      const file=f.files&&f.files[0]; f.value='';
+      if(file) restoreBackup359_(file);
+    });
+  }
+  f.click();
+}
+async function restoreBackup359_(file){
+  try{
+    const txt=await file.text();
+    const d=JSON.parse(txt);
+    if(!d || d.app!=='elkorashy-orders' || !d.keys || typeof d.keys!=='object') throw new Error('الملف ده مش نسخة من التطبيق ده');
+    const keys=Object.keys(d.keys).filter(function(k){ return BK_KEYS359_.indexOf(k)>=0; });
+    if(!keys.length) throw new Error('الملف مفيهوش بيانات');
+    const msg='هيتم استبدال بياناتك على الجهاز ببيانات النسخة ('+keys.length+' عنصر): الأوردرات المحفوظة، الطلبات المستنية الإرسال، والمسودة.\n\nمهم: الحساب والبصمة والإشعارات مش جوه الملف، فلو رجّعت النسخة على جهاز تاني هتدخل بحسابك تاني.\n\nمتأكد؟';
+    if(!confirm(msg)) return;
+    const before={};
+    for(const k of BK_KEYS359_){ try{ const v=localStorage.getItem(k); if(v!==null) before[k]=v; }catch(e){} }
+    try{
+      for(const k of keys) localStorage.setItem(k,String(d.keys[k]));
+    }catch(e){
+      try{ for(const k of BK_KEYS359_){ if(before[k]===undefined) localStorage.removeItem(k); else localStorage.setItem(k,before[k]); } }catch(_){}
+      throw new Error('مساحة الجهاز مش كفاية؛ رجّعنا البيانات القديمة');
+    }
+    let ok=true;
+    for(const k of keys){ if(localStorage.getItem(k)!==String(d.keys[k])){ ok=false; break; } }
+    if(!ok) throw new Error('الاسترجاع ما اكتملش؛ راجع البيانات');
+    showToast('رجّعنا النسخة. بنعيد تحميل التطبيق…',3000);
+    setTimeout(function(){ location.reload(); },900);
+  }catch(e){ showToast(e.message||'تعذّر استرجاع النسخة',6000); }
+}
 function renderToolsPanel_(){
   if(!state.toolsOpen) return '';
   const bioOn = isBiometricEnabledForCurrentUser();
@@ -6783,6 +6843,8 @@ function renderToolsPanel_(){
         <button class="tooltile" data-act="open-manage-approvals" title="محمي بالرقم السري">${ico_('checkSquare',20)}<span>طلبات الموافقة${((state.manageRegRequests||[]).length + (state.managePwRequests||[]).length) ? ` <b class="tilecount">${((state.manageRegRequests||[]).length + (state.managePwRequests||[]).length)}</b>` : ''}</span></button>
         <button class="tooltile" data-act="check-send-compatibility">${ico_('checkSquare',20)}<span>فحص توافق الإرسال</span></button>
         <button class="tooltile" data-act="force-update" title="تحديث إجباري">${ico_('cloudRefresh',20)}<span>تحديث التطبيق</span></button>
+        <button class="tooltile" data-act="backup-download359" title="نزّل ملف فيه بياناتك">${ico_('boxesIcon',20)}<span>نزّل نسخة من بياناتك</span></button>
+        <button class="tooltile" data-act="backup-restore359" title="استرجاع من ملف نسخة">${ico_('checkSquare',20)}<span>استرجاع نسخة</span></button>
         <button class="tooltile logoutbtn" data-act="logout" title="تسجيل خروج">${ico_('door',20)}<span>تسجيل خروج</span></button>
       </div>
     </div>`;
@@ -10354,6 +10416,8 @@ async function onActionInner(act, el){
     case 'ord-image': await adminOrderSheet_(el.getAttribute('data-id'), 'image'); break;
     case 'ord-pdf': await adminOrderSheet_(el.getAttribute('data-id'), 'pdf'); break;
     case 'force-update': await forceUpdate(); break;
+    case 'backup-download359': backupDownload359_(); break;
+    case 'backup-restore359': pickBackupFile359_(); break;
     case 'retry-catalog': await loadCatalog(); break;
     case 'copy-app-link': copyAppLink(); break;
     case 'check-send-compatibility': await checkSendCompatibility_(); break;
