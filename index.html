@@ -127,6 +127,20 @@ body{
 }
 #app{max-width:640px;width:100%;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);overflow-x:hidden;overflow-y:visible;}
 
+/* v364: صفوف بدل كروت في شاشة الطلبات والسجل */
+.orderrow{padding:0!important;overflow:hidden}
+.orderrow .orow{display:flex;align-items:center;gap:10px;padding:11px 12px;cursor:pointer}
+.orderrow .oavatar{flex:0 0 auto;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;background:rgba(41,182,246,.16);color:#1d6fdc;border:1px solid rgba(41,182,246,.35)}
+.orderrow .omain{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.orderrow .oname{font-weight:800;font-size:14.5px;color:var(--navy,#0B1630);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.orderrow .osub{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.orderrow .ometa{font-size:11.5px;color:var(--muted)}
+.orderrow .oend{flex:0 0 auto;display:flex;align-items:center;gap:6px}
+.orderrow .oarrow{font-size:18px;color:var(--muted);transition:transform .15s}
+.orderrow.open .oarrow{transform:rotate(90deg)}
+.orderrow .orowacts{padding:0 10px 10px}
+.orderrow .dmeta.oline{margin:0 12px 8px;font-size:11.5px;color:var(--muted)}
+html[data-theme="light"] .orderrow .oname{color:#0B1630}
 /* v362: منع السحب للتحديث بالخطأ والموزّع بيملا طلب */
 html,body{overscroll-behavior-y:none}
 /* ---------- profile motif ---------- */
@@ -2414,7 +2428,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v363';
+const APP_BUILD = 'v365';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v353';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -3810,7 +3824,14 @@ function pendingOwned_(r){
 }
 function pendingRecords_(){return getOfflineQueue_().filter(pendingOwned_);}
 function pendingCount_(){return pendingRecords_().filter(r=>!['confirmed','auth-rejected'].includes(r.kind)).length;}
-function offlineQueueCount(){return getOfflineQueue_().length;}
+/* v365: العدد ده كان بيحسب كل السجلات اللي عدّت على الطابور — حتى اللي اتأكدت وخلصت —
+   فالعداد كان بيفضل أكبر من صفر للأبد، والتطبيق يفتكر إن فيه طلبات مستنية. دلوقتي بيحسب
+   اللي فعلًا لسه مستني (مش مؤكد ومش مرفوض). مفيش أي سجل بيتمسح. */
+function offlineQueueCount(){
+  try{
+    return getOfflineQueue_().filter(function(r){ return r && !['confirmed','auth-rejected'].includes(r.kind); }).length;
+  }catch(e){ return 0; }
+}
 async function flushOfflineQueue_(){state.offlineQueueCount=offlineQueueCount();}
 function pendingFingerprint_(r){
   const o=r.order;return JSON.stringify([String(r.actor||o.username||''),!!r.isUpdate,o.oldId||'',o.forUsername||'',o.distName||'',o.distRegion||'',o.distPhone||'',o.warehouse||'',o.note||'',o.items]);
@@ -3840,7 +3861,7 @@ function pendingPut_(record){
   if(state.pendingStorageError) throw Error('تعذّر قراءة الطلبات المحلية. لم يبدأ الإرسال، ما تمسحش بيانات التطبيق.');
   const i=q.findIndex(x=>x.schema===2 && x.order && x.order.id===record.order.id);
   if(i<0)q.push(record);else q[i]=record;
-  saveOfflineQueue_(q);state.offlineQueueCount=q.length;
+  saveOfflineQueue_(q);state.offlineQueueCount=offlineQueueCount();
 }
 async function saveOrderRemote(order,isUpdate){
   const actor=pendingActor_();
@@ -3857,7 +3878,7 @@ async function saveOrderRemote(order,isUpdate){
     {
       const fpNew=pendingFingerprint_({actor,order,isUpdate:!!isUpdate});
       const keep=q.filter(r=>!(pendingOwned_(r) && r.kind==='ready' && !r.attemptedAt && pendingFingerprint_(r)===fpNew));
-      if(keep.length!==q.length){ saveOfflineQueue_(keep); state.offlineQueueCount=keep.length; q=getOfflineQueue_(); }
+      if(keep.length!==q.length){ saveOfflineQueue_(keep); state.offlineQueueCount=offlineQueueCount(); q=getOfflineQueue_(); }
     }
     const old=q.find(r=>r.order && String(r.order.id)===String(order.id));
     if(old) throw pendingError_('المحاولة محفوظة بالفعل. راجع المعلّق من غير إعادة إرسال.');
@@ -9278,21 +9299,22 @@ function renderAdminOrdersColumn_(title, orders){
       const isOpen = !!state.adminOpenIds[o.id];
       const nItems = (o.items && o.items.length) || 0;
       return `
-      <div class="card ordercard">
-        <div class="ohead">
-          <div class="oheadmain">
-            <div class="dname">${esc(o.distName)}</div>
-            ${orderSectorsHtml_(o)}
-            <div class="dmeta">${ico_('store',13)} ${esc(o.warehouse||'—')}</div>
-            <div class="dmeta">${ico_('clockIcon',12)} ${dateStr}</div>
-            <div class="oid">#${esc(orderNoDisplay_(o))} · ${nItems} صنف${o.editedFrom ? ` · <span class="statusbadge edited" style="padding:1px 6px;font-size:10.5px;" title="اتعدّل من طلب #${esc(o.editedFrom)}">${ico_('editIcon',11)} معدّل</span>` : ''}</div>
-          </div>
-          <div class="oheadside">
+      <div class="card orderrow${isOpen?' open':''}">
+        <div class="orow" data-act="ord-row-toggle" data-id="${esc(o.id)}">
+          <span class="oavatar">${esc((asText(o.distName)||'؟').trim().charAt(0))}</span>
+          <span class="omain">
+            <span class="oname">${esc(o.distName)}</span>
+            <span class="osub">${esc(o.distRegion||'بدون منطقة')}</span>
+            <span class="ometa">#${esc(orderNoDisplay_(o))} · ${nItems} صنف${o.editedFrom ? ' · معدّل' : ''}</span>
+          </span>
+          <span class="oend">
             <button class="statusbadge ${si.cls}" data-act="toggle-status" data-id="${esc(o.id)}" title="دوس عشان تتقدّم للمرحلة الجاية">
               ${si.icon} ${esc(si.label)}
             </button>
-          </div>
+            <span class="oarrow">›</span>
+          </span>
         </div>
+        ${isOpen ? `<div class="orowacts">` : `<div class="orowacts" style="display:none">`}
         ${(function(){
           const ph = orderPhones_(o);
           const busyKind = state.orderSheetBusy && state.orderSheetBusy[o.id];
@@ -9308,10 +9330,10 @@ function renderAdminOrdersColumn_(title, orders){
           <button class="delbtn" aria-label="حذف" title="حذف الطلب" data-act="delete-order" data-id="${esc(o.id)}">${ico_('trashIcon',17)}</button>
         </div>`;
         })()}
-        <div class="dmeta" style="margin:2px 0 6px;">${esc(o.distRegion||'')} · ${esc(o.distPhone||'بدون رقم')}</div>
+        </div>
+        ${isOpen ? `<div class="dmeta oline">${ico_('store',13)} ${esc(o.warehouse||'—')} · ${ico_('clockIcon',12)} ${dateStr} · ${esc(o.distPhone||'بدون رقم')}</div>
         ${state.adminEdits[o.id] ? adminEditItemsHtml_(o) : ''}
-        ${o.note ? `<div class="note">${esc(o.note)}</div>` : ''}
-
+        ${o.note ? `<div class="note" style="margin:0 12px 10px;">${esc(o.note)}</div>` : ''}` : ''}
       </div>`;
     }).join('');
 
@@ -10521,6 +10543,12 @@ async function onActionInner(act, el){
     case 'clear-save-error': state.saveError=''; state.errorDetail=''; render(); break;
     case 'notify-dist': notifyDistributorManually(el.getAttribute('data-id')); break;
     // أزرار الطلب الأربعة في متابعة الطلبات (اتصال · واتساب · صورة · PDF)
+    case 'ord-row-toggle':{
+      const id = el.getAttribute('data-id');
+      if(state.adminOpenIds[id]) delete state.adminOpenIds[id]; else state.adminOpenIds[id] = true;
+      render();
+      break;
+    }
     case 'ord-call': adminOrderCall_(el.getAttribute('data-id')); break;
     case 'ord-wa-share': adminOrderWaShare_(el.getAttribute('data-id')); break;
     case 'ord-wa': adminOrderWhatsApp_(el.getAttribute('data-id')); break;
@@ -10762,7 +10790,6 @@ function updateBlocked360_(){
     if(document.querySelector('.modalbg,.modalcard,.sheet,.toolpanel,.toolscrim')) return 'فيه نافذة مفتوحة. اقفلها وبعدين اضغط تحديث';
     const ae=document.activeElement||{};
     if(/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName||'')) return 'انت بتكتب دلوقتي. خلّص وبعدين اضغط تحديث';
-    if(state && state.offlineQueueCount>0) return 'فيه طلبات مستنية الإرسال. اطمن عليها الأول وبعدين حدّث';
   }catch(e){}
   return '';
 }
