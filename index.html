@@ -127,6 +127,8 @@ body{
 }
 #app{max-width:640px;width:100%;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);overflow-x:hidden;overflow-y:visible;}
 
+/* v362: منع السحب للتحديث بالخطأ والموزّع بيملا طلب */
+html,body{overscroll-behavior-y:none}
 /* ---------- profile motif ---------- */
 /* شريط تعريفي رفيع بتدرج واحد متصل (بدل 5 قطع منفصلة) — نفس تدرج اللمعة
    في لوجو الشركة، من السماوي الفاتح لحد الكحلي الغامق */
@@ -2412,7 +2414,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v361';
+const APP_BUILD = 'v362';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v353';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -4717,6 +4719,27 @@ function autoSaveDraft(){
   return okDraft_;
 }
 
+// ===== v362: حفظ تلقائي للمسودة + حفظ مضمون لما التطبيق يروح للخلفية أو يتقفل =====
+let _draftTimer362=null;
+function draftHasWork362_(){
+  try{
+    if(state.editingOrderId) return false;
+    if(state.cart && state.cart.length) return true;
+    return !!(asText(state.distName).trim() || asText(state.distRegion).trim());
+  }catch(e){ return false; }
+}
+function saveDraftNow362_(){
+  try{ if(draftHasWork362_()) autoSaveDraft(); }catch(e){}
+}
+function scheduleDraftSave362_(){
+  try{ clearTimeout(_draftTimer362); }catch(e){}
+  _draftTimer362=setTimeout(saveDraftNow362_,1500);
+}
+document.addEventListener('input',scheduleDraftSave362_,true);
+document.addEventListener('click',scheduleDraftSave362_,true);
+window.addEventListener('pagehide',saveDraftNow362_);
+document.addEventListener('visibilitychange',function(){ if(document.visibilityState!=='visible') saveDraftNow362_(); });
+window.addEventListener('freeze',saveDraftNow362_);
 function getStoredDraft(){
   try{
     const raw = localStorage.getItem(LS_DRAFT_KEY);
