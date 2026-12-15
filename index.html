@@ -2416,23 +2416,56 @@ const PREPARED_BY_LINE = '';
 // "إعداد" + رقم الصفحة في هامش أسفل الصفحة الحالية بالظبط (مش آخر المستند
 // بس زي ما كان قبل كده). لازم تتنادى قبل ما ننتقل للصفحة الجاية (doc.addPage)
 // عشان الإحداثيات تتحط على الصفحة الصح.
+/* ⚠️ خطوط jsPDF المدمجة (Helvetica) مفيهاش حروف عربي خالص، فأي كلام عربي
+   بيتكتب بـdoc.text() بيطلع رموز لاتينية بايظة («صفحة ١ من ٢» كانت بتطلع
+   "Öí ä1í" ومقطوعة). عشان كده سطر الهامش بيترسم على canvas بخط التطبيق
+   ويتحط كصورة — نفس اللي اتعمل في تطبيق التقارير. */
+const PDF_FOOT_MM = { w: 210, h: 6, top: 288 };   // A4: 210×297 مم
+const pdfFooterCache_ = {};
+function pdfFooterImage_(pageNum, totalPages){
+  const key = pageNum + '/' + totalPages + '|' + PREPARED_BY_LINE;
+  if(pdfFooterCache_[key]) return pdfFooterCache_[key];
+  const W = 840, H = Math.round(PDF_FOOT_MM.h * 4);   // 4 بكسل لكل مم
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  x.clearRect(0, 0, W, H);              // خلفية شفافة: الهامش مايغطّيش صف من الجدول
+  x.fillStyle = '#969696';
+  x.font = '400 12px "Cairo", Tahoma, Arial, sans-serif';
+  x.textBaseline = 'middle';
+  x.direction = 'rtl';
+  /* مستطيل أبيض صغير ورا الكلام عشان يبان فوق أي لون في آخر الورقة */
+  const put=(txt,align,px)=>{
+    const tw = x.measureText(txt).width, pad = 6;
+    const bx = align === 'center' ? px - tw / 2 - pad : px - tw - pad;
+    x.fillStyle = 'rgba(255,255,255,0.92)';
+    x.fillRect(bx, H / 2 - 9, tw + pad * 2, 18);
+    x.fillStyle = '#8A8F98';
+    x.textAlign = align;
+    x.fillText(txt, px, H / 2);
+  };
+  if(PREPARED_BY_LINE) put(PREPARED_BY_LINE, 'center', W / 2);
+  if(totalPages > 1) put('صفحة ' + pageNum + ' من ' + totalPages, 'right', W - 12);
+  return (pdfFooterCache_[key] = c.toDataURL('image/png'));
+}
 function stampPdfFooter_(doc, pageNum, totalPages){
-  const pageWidth = 210, y = 291; // A4 عرضها 210مم، وقريب من أسفل الصفحة (297مم)
-  doc.setFontSize(8.2);
-  doc.setTextColor(150, 150, 150);
-  if(PREPARED_BY_LINE){
-    doc.text(PREPARED_BY_LINE, pageWidth/2, y, { align: 'center' });
-  }
-  if(totalPages > 1){
-    doc.text(`صفحة ${pageNum} من ${totalPages}`, pageWidth - 12, y, { align: 'right' });
-  }
+  if(!PREPARED_BY_LINE && !(totalPages > 1)) return;
+  doc.addImage(pdfFooterImage_(pageNum, totalPages), 'PNG', 0, PDF_FOOT_MM.top, PDF_FOOT_MM.w, PDF_FOOT_MM.h);
+}
+/* خط الـPDF لازم يكون متحمّل قبل التصوير: لو Cairo لسه بيحمّل، html2canvas
+   بيقيس الكلام بخط الجهاز وبيرسمه بخط تاني، فالمقاسات تختلف والعربي يتلخبط. */
+async function ensurePdfFonts_(){
+  try{
+    if(!document.fonts || !document.fonts.load) return;
+    await Promise.all(['400 16px Cairo','700 16px Cairo','800 16px Cairo','900 16px Cairo'].map(f=>document.fonts.load(f)));
+    await document.fonts.ready;
+  }catch(e){}
 }
 // بتحسب عدد الصفحات مقدمًا من ارتفاع الصورة، عشان نقدر نكتب "صفحة X من Y"
 // من غير ما نحتاج نلف على المستند مرتين.
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v372';
+const APP_BUILD = 'v373';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v353';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -5898,6 +5931,8 @@ async function exportStockPDF(){
   wrap.style.fontFamily = "'Cairo', sans-serif";
   wrap.style.direction='rtl';
   wrap.style.background='#FFFFFF';
+  wrap.style.letterSpacing='0';
+  wrap.style.wordSpacing='normal';
   // 🐞 بق حقيقي: أي خلية جوه الجدول من غير color صريح كانت بترث لون النص
   // الافتراضي بتاع الصفحة نفسها (var(--ink))، واللي بقى فاتح مع الوضع
   // الداكن الثابت — يعني كتابة فاتحة تقريبًا فوق ورقة العرض/الفاتورة
@@ -5924,6 +5959,7 @@ async function exportStockPDF(){
   document.body.appendChild(wrap);
 
   try{
+    await ensurePdfFonts_();
     const canvas = await withTimeout(
       html2canvas(wrap, {scale: 1.5, backgroundColor:'#ffffff', useCORS:true, allowTaint:true}),
       30000, 'stock-pdf'
@@ -9258,12 +9294,18 @@ async function buildOrderSheetCanvas_(order, opts){
   wrap.style.fontFamily = "'Cairo', sans-serif";
   wrap.style.direction='rtl';
   wrap.style.background='#FFFFFF';
+  // ⚠️ مسافات الحروف تفضل صفر جوه الورقة: html2canvas لما يلاقي letter-spacing
+  // مش صفر بيرسم الكلام حرف حرف بمواضع مش مطابقة للعربي المتصل، فالحروف تطلع
+  // راكبة على بعضها. أي ستايل عام في التطبيق مايجبش يوصّل هنا.
+  wrap.style.letterSpacing='0';
+  wrap.style.wordSpacing='normal';
   // نفس سبب باقي المستندات: الورقة بيضاء دايمًا، فلازم لون كتابة غامق صريح
   // عشان الوضع الداكن مايورّثش كتابة فاتحة على ورق أبيض.
   wrap.style.color='#0F1F38';
   wrap.innerHTML = orderSheetHTML_(order, opts);
   document.body.appendChild(wrap);
   try{
+    await ensurePdfFonts_();
     return await withTimeout(
       html2canvas(wrap, {scale: opts.scale || pdfScale_(items.length), backgroundColor:'#ffffff', useCORS:true, allowTaint:true}),
       25000, 'order-sheet'
