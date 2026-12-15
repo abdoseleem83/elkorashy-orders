@@ -2428,7 +2428,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v370';
+const APP_BUILD = 'v371';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v353';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -10846,17 +10846,9 @@ if('serviceWorker' in navigator){
     // لما نرفع تحديث فعلي، ويفضل ثابت طول ما النسخة هي هي.
     navigator.serviceWorker.register('sw.js?v=' + APP_BUILD, { updateViaCache: 'none' }).then(reg=>{
       swReg = reg;
-      activateWaiting(reg);
-      reg.addEventListener('updatefound', ()=>{
-        const nw = reg.installing;
-        if(!nw) return;
-        nw.addEventListener('statechange', ()=>{
-          // النسخة الجديدة اتثبتت وفيه نسخة قديمة شغالة → فعّلها فورًا
-          if(nw.state === 'installed' && navigator.serviceWorker.controller){
-            activateWaiting(reg);
-          }
-        });
-      });
+      // v371: مفيش تفعيل لوحده — النسخة الجديدة تستنى، والشريط الأزرق يظهر للموزّع
+      // وهو اللي يدوس «حدّث دلوقتي». كده مفيش تحديث بيحصل في نص شغل.
+      wireUpdateBar371_(reg);
       reg.update().catch(()=>{});
     }).catch(()=>{});
   });
@@ -10864,11 +10856,11 @@ if('serviceWorker' in navigator){
   // فحص وجود تحديث كل مرة التطبيق يرجع للواجهة (بعد ما كان في الخلفية) أو كل دقيقة
   document.addEventListener('visibilitychange', ()=>{
     if(document.visibilityState==='visible' && swReg){
-      swReg.update().then(()=>activateWaiting(swReg)).catch(()=>{});
+      swReg.update().then(()=>{ if(swReg.waiting) showUpdateBar360_(); }).catch(()=>{});
     }
   });
   setInterval(()=>{
-    if(swReg) swReg.update().then(()=>activateWaiting(swReg)).catch(()=>{});
+    if(swReg) swReg.update().then(()=>{ if(swReg.waiting) showUpdateBar360_(); }).catch(()=>{});
   }, 60000);
 
   // ⚠️ حماية ضد حلقة التحديث اللانهائية: المتغير العادي بيتصفّر مع كل
@@ -10913,6 +10905,19 @@ try{
     },600);
   }
 }catch(e){}
+// v371: بيراقب الـSW وبيظهر الشريط أول ما تبقى فيه نسخة جديدة مستنية (من غير ما يفعّلها).
+function wireUpdateBar371_(reg){
+  try{
+    if(!reg) return;
+    if(reg.waiting && navigator.serviceWorker.controller) showUpdateBar360_();
+    reg.addEventListener('updatefound', function(){
+      var nw=reg.installing; if(!nw) return;
+      nw.addEventListener('statechange', function(){
+        if(nw.state==='installed' && navigator.serviceWorker.controller) showUpdateBar360_();
+      });
+    });
+  }catch(e){}
+}
 function showUpdateBar360_(){
   try{
     let el=document.getElementById('updBar360');
@@ -10921,8 +10926,16 @@ function showUpdateBar360_(){
     el.id='updBar360';
     el.setAttribute('dir','rtl');
     const _hh360=(document.querySelector('.fixedhead-outer')||{}).offsetHeight||52;
-    el.style.cssText='position:fixed;left:10px;right:10px;top:'+(_hh360+6)+'px;z-index:999999;display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:12px;background:var(--card,#0B1630);border:1px solid rgba(41,182,246,.45);color:var(--ink,#E8EEF6);font-size:12px;line-height:1.6;box-shadow:0 6px 24px rgba(0,0,0,.35)';
-    el.innerHTML='<span style="flex:1;min-width:0">فيه تحديث جديد للتطبيق جاهز</span><button type="button" id="updBtn360" style="flex:0 0 auto;background:rgba(41,182,246,.18);border:1px solid rgba(41,182,246,.5);color:inherit;border-radius:9px;font:inherit;font-weight:700;padding:5px 10px;cursor:pointer">حدّث دلوقتي</button><button type="button" id="updClose360" aria-label="إغلاق" style="flex:0 0 auto;background:transparent;border:0;color:inherit;font-size:18px;line-height:1;padding:0 4px;cursor:pointer">×</button>';
+    // v371: أزرق بينبض، ثابت تحت الهيدر فايفضل باين مع السكرول.
+    if(!document.getElementById('updBarCss371')){
+      var st=document.createElement('style'); st.id='updBarCss371';
+      st.textContent='@keyframes updPulse371{0%,100%{box-shadow:0 4px 16px rgba(29,78,216,.42);filter:brightness(1)}50%{box-shadow:0 10px 28px rgba(59,130,246,.9);filter:brightness(1.14)}}'
+        +'#updBar360{animation:updPulse371 1.8s ease-in-out infinite}'
+        +'@media (prefers-reduced-motion: reduce){#updBar360{animation:none}}';
+      document.head.appendChild(st);
+    }
+    el.style.cssText='position:fixed;left:8px;right:8px;top:'+(_hh360+6)+'px;z-index:999999;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:11px;background:linear-gradient(135deg,#1d4ed8,#2563eb 60%,#3b82f6);color:#fff;font-size:12.5px;font-weight:900;line-height:1.5;border:0;box-shadow:0 4px 16px rgba(29,78,216,.42)';
+    el.innerHTML='<span style="flex:1;min-width:0">فيه تحديث جديد للتطبيق</span><button type="button" id="updBtn360" style="flex:0 0 auto;background:#fff;border:0;color:#1d4ed8;border-radius:9px;font:inherit;font-weight:900;padding:5px 11px;cursor:pointer">حدّث دلوقتي</button><button type="button" id="updClose360" aria-label="إغلاق" style="flex:0 0 auto;background:transparent;border:0;color:#fff;font-size:18px;line-height:1;padding:0 4px;cursor:pointer">×</button>';
     document.body.appendChild(el);
     el.querySelector('#updBtn360').onclick=function(){
       const why=updateBlocked360_();
