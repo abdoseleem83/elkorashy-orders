@@ -2428,7 +2428,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v368';
+const APP_BUILD = 'v369';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v353';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -3317,6 +3317,30 @@ async function loadCatalog(){
 // الدالة دي بتضمن إن أي قيمة نستخدمها كنص تبقى نص فعلاً.
 function asText(v){
   return (v === null || v === undefined) ? '' : String(v);
+}
+
+/* ===== v369 (بند ٧ من برنامج التحسين) — تطبيع البحث العربي في كل الخانات =====
+   أ/إ/آ/ٱ → ا · ى → ي · ة → ه · شيل التشكيل والتطويل (ـ) · أرقام عربية → لاتينية · مسافات مدمجة.
+   يعني «احمد» يلاقي «أحمد»، و«فاطمه» تلاقي «فاطمة»، و«مصطفي» يلاقي «مصطفى»، والبحث بالتشكيل ما يفشلش.
+   الدالة واحدة لكل خانات البحث عشان السلوك يبقى زي بعضه في التطبيق كله.
+   في كاش صغير للأسماء المتكررة (الكتالوج بيتطبع كل ضغطة زر) عشان البحث يفضل سريع. */
+const _arNormCache_ = new Map();
+function arNorm_(v){
+  const s0 = asText(v);
+  const hit = _arNormCache_.get(s0);
+  if(hit !== undefined) return hit;
+  let out = s0.replace(/[٠-٩]/g, d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[۰-۹]/g, d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .toLowerCase()
+    .replace(/[\u064B-\u0652\u0670\u0640]/g,'')
+    .replace(/[أإآٱ]/g,'ا')
+    .replace(/ى/g,'ي')
+    .replace(/ة/g,'ه')
+    .replace(/\s+/g,' ')
+    .trim();
+  if(_arNormCache_.size > 6000) _arNormCache_.clear();
+  _arNormCache_.set(s0, out);
+  return out;
 }
 
 // رقم الطلب المعروض للمستخدم: رقم تسلسلي لكل مخزن (1، 2، 3...) لو متوفر
@@ -5583,7 +5607,7 @@ function renderWarehouseModal(){
 // الكميات باللفة. الصنف اللي كل ألوانه صفر مش بيتعرض خالص.
 function stockMatrix_(){
   if(state.catalogReviewRequired)throw new Error("AVAILABILITY_UNCERTAIN");
-  const q = asText(state.stockSearch).trim().toLowerCase();
+  const q = arNorm_(state.stockSearch);   // v369: تطبيع عربي
   const groups = new Map();
 
   CATALOG.forEach(d=>{
@@ -5593,7 +5617,7 @@ function stockMatrix_(){
     // أي كمية أقل من لفة كاملة بتتعتبر صفر — عشان التقرير يبقى واقعي
     const content_ = Number(d.unit) || 1;
     if(n < content_) return;
-    if(q && !(d.main + ' ' + d.product + ' ' + (d.color||'')).toLowerCase().includes(q)) return;
+    if(q && !arNorm_(d.main + ' ' + d.product + ' ' + (d.color||'')).includes(q)) return;
 
     if(!groups.has(d.main)) groups.set(d.main, { colors:new Set(), rows:new Map() });
     const g = groups.get(d.main);
@@ -8024,14 +8048,13 @@ function renderOrderView(){
       // 🔎 بحث الاكسسوارات بس: بنوحّد الحروف (أ/إ/آ→ا، ة→ه، ى→ي) ونشيل التشكيل والتطويل (ـ) من الاسم والمكتوب،
       // عشان «أي جزء من الاسم» يلاقي الصنف مهما كانت طريقة كتابته — من غير ما نوسّع النتايج لأصناف تانية.
       // باقي القطاعات ببحثها زي ما هو بالظبط (مطابقة حرفية عادية)، مفيش أي تغيير فيها.
-      const normQ_ = x => String(x||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ً-ْٰـ]/g,'');
       const accSearch_ = state.mainGroup===ACC_GROUP;
-      const q = accSearch_ ? normQ_(state.productSearch.trim()) : state.productSearch.trim().toLowerCase();
+      const q = arNorm_(state.productSearch);   // v369: تطبيع عربي واحد لكل القطاعات (قبل كده كان حرفي لباقي القطاعات)
       const alpha_ = new Intl.Collator('ar', { numeric:true, sensitivity:'base' });
       const entries = [];
       sectorMains_(state.mainGroup).forEach(m=>{
         productsForGroup(m, null).forEach((_, name)=>{
-          const pos = q ? (accSearch_ ? normQ_(name).indexOf(q) : name.toLowerCase().indexOf(q)) : -1;
+          const pos = q ? arNorm_(name).indexOf(q) : -1;
           if(!q || pos >= 0) entries.push({ main:m, name, pos, off: isProductFullyUnavailable(m, name) ? 1 : 0 });
         });
       });
@@ -8367,10 +8390,10 @@ function orderNoKey_(o){
 }
 
 function filteredAdminOrders_(){
-  const q = state.adminFilter.trim().toLowerCase();
+  const q = arNorm_(state.adminFilter);   // v369: تطبيع عربي
   return state.orders.filter(o=>{
     if(state.adminStatusFilter!=='all' && o.status!==state.adminStatusFilter) return false;
-    if(q && !(o.distName||'').toLowerCase().includes(q)) return false;
+    if(q && !arNorm_(o.distName).includes(q)) return false;
     return true;
   // الأقدم فوق والأحدث تحت (الأقدم الأول). بنرتّب بالوقت تصاعديًا، ولو الوقت متساوي أو مش
   // موجود بنرجع لرقم الطلب، عشان الترتيب مايعتمدش على ترتيب الصفوف الراجع من الشيت خالص.
@@ -8421,11 +8444,11 @@ function renderManageItemsTab(){
   if(state.manageEditingName!==null){
     return renderManageEditForm_();
   }
-  const q = asText(state.manageSearch).trim().toLowerCase();
+  const q = arNorm_(state.manageSearch);   // v369: تطبيع عربي
   const mainFilter = state.manageMainFilter;
   let items = manageCatalogSource_();
   if(mainFilter) items = items.filter(it=>it.main===mainFilter);
-  if(q) items = items.filter(it=>(it.product||it.name||'').toLowerCase().includes(q) || (it.color||'').toLowerCase().includes(q));
+  if(q) items = items.filter(it=>arNorm_(it.product||it.name||'').includes(q) || arNorm_(it.color||'').includes(q));
   items = items.slice(0, 150); // حماية من رسم آلاف الصفوف مرة واحدة — البحث بيضيّق أكتر
 
   return `
