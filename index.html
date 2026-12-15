@@ -2428,7 +2428,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v369';
+const APP_BUILD = 'v370';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v353';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -5855,6 +5855,28 @@ async function decidePwRequest(id, approve){
   render();
 }
 
+/* v370 (بند ٨): تقطيع تقرير الأرصدة لصفحات — القطع على حدود الصفوف (مفيش صف بيتقطع نصين)،
+   والصفحات بعد الأولى بتنزل بقدر رأس الجدول المتكرر عشان العناوين تفضل باينة.
+   دالة صافية (بتاخد أرقام وبترجّع شرائح) عشان تتختبر لوحدها. */
+function stockSlices_(totalH, usableHpx, headPx, rowsPx){
+  const out=[]; let sy=0; const H=Math.max(0,Math.round(totalH));
+  const head=(headPx>0 && headPx<usableHpx*0.5)?Math.round(headPx):0;
+  const rows=(rowsPx||[]).filter(r=>r[1]>r[0]).sort((a,b)=>a[0]-b[0]);
+  let guard=0;
+  while(sy<H && guard++<500){
+    const cap=usableHpx-(out.length?head:0);
+    if(cap<=40) break;
+    let end=Math.min(H, sy+cap);
+    if(end<H){
+      const cut=rows.filter(([a,b])=>(b-a)<=cap && a>sy+1 && a<end-1 && b>end+1);
+      if(cut.length) end=Math.min(...cut.map(r=>r[0]));
+    }
+    if(end<=sy) end=Math.min(H, sy+cap);
+    out.push([sy, end-sy]); sy=end;
+  }
+  return out;
+}
+
 async function exportStockPDF(){
   const outputGeneration=captureStockGeneration_();
   if(state.catalogReviewRequired)throw new Error("AVAILABILITY_UNCERTAIN");
@@ -5906,20 +5928,34 @@ async function exportStockPDF(){
     const doc = new jsPDF('p','mm','a4');
     const imgData = canvas.toDataURL('image/png');
     const imgWidth = 210, pageHeight = 297;
-    const imgHeight = canvas.height * imgWidth / canvas.width;
-    const totalPages = pdfPageCount_(imgHeight, pageHeight);
-    let heightLeft = imgHeight, position = 0, pageNum = 1;
-    doc.addImage(imgData,'PNG',0,position,imgWidth,imgHeight);
-    stampPdfFooter_(doc, pageNum, totalPages);
-    heightLeft -= pageHeight;
-    while(heightLeft > 0){
-      position = heightLeft - imgHeight;
-      doc.addPage();
-      pageNum++;
-      doc.addImage(imgData,'PNG',0,position,imgWidth,imgHeight);
-      stampPdfFooter_(doc, pageNum, totalPages);
-      heightLeft -= pageHeight;
-    }
+    /* v370 (بند ٨): بدل ما الصورة الطويلة تتزحزح على صفحات وصفوفها تتقطع نصين —
+       بنقطّع على حدود الصفوف، وبنكرر رأس الجدول (اللوجو + العنوان + عناوين الأعمدة)
+       أعلى كل صفحة. والـPDF بقى JPEG بدل PNG فالملف أصغر بكتير. */
+    const wrapRect = wrap.getBoundingClientRect();
+    const k = canvas.width / (wrapRect.width || 1);
+    const thead = wrap.querySelector('table thead');
+    const headPx = thead ? Math.max(0, Math.round((thead.getBoundingClientRect().bottom - wrapRect.top) * k)) : 0;
+    const rowsPx = Array.from(wrap.querySelectorAll('table tbody tr')).map(tr=>{
+      const r = tr.getBoundingClientRect();
+      return [Math.round((r.top - wrapRect.top) * k), Math.round((r.bottom - wrapRect.top) * k)];
+    });
+    const pxPerMm = canvas.width / imgWidth;
+    const usableHpx = Math.floor(pageHeight * pxPerMm);
+    const slices = stockSlices_(canvas.height, usableHpx, headPx, rowsPx);
+    const totalPages = Math.max(1, slices.length);
+    const pageCv = document.createElement('canvas');
+    slices.forEach(([sy, sh], i)=>{
+      const repH = (i && headPx>0 && headPx<usableHpx*0.5) ? Math.round(headPx) : 0;
+      const h = sh + repH;
+      pageCv.width = canvas.width; pageCv.height = h;
+      const cx = pageCv.getContext('2d');
+      cx.fillStyle='#ffffff'; cx.fillRect(0,0,canvas.width,h);
+      if(repH) cx.drawImage(canvas, 0,0,canvas.width,repH, 0,0,canvas.width,repH);
+      cx.drawImage(canvas, 0,sy,canvas.width,sh, 0,repH,canvas.width,sh);
+      if(i) doc.addPage();
+      doc.addImage(pageCv.toDataURL('image/jpeg',0.92), 'JPEG', 0, 0, imgWidth, h/pxPerMm);
+      stampPdfFooter_(doc, i+1, totalPages);
+    });
     const blob = doc.output('blob');
     const imgBlob = await canvasToPngBlob_(canvas);
     if(!stockGenerationCurrent_(outputGeneration))throw new Error('STALE_STOCK_GENERATION');
