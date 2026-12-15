@@ -129,14 +129,18 @@ body{
 
 /* v364: صفوف بدل كروت في شاشة الطلبات والسجل */
 .orderrow{padding:0!important;overflow:hidden}
-.orderrow .orow{display:flex;align-items:center;gap:10px;padding:11px 12px;cursor:pointer}
-.orderrow .oavatar{flex:0 0 auto;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;background:rgba(41,182,246,.16);color:#1d6fdc;border:1px solid rgba(41,182,246,.35)}
-.orderrow .omain{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.orderrow .oname{font-weight:800;font-size:14.5px;color:var(--navy,#0B1630);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.orderrow .orow{display:flex;align-items:center;gap:9px;padding:9px 12px;cursor:pointer}
+.orderrow .oavatar{flex:0 0 auto;width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;background:linear-gradient(135deg,#0AA6F0 0%,#0058B8 60%,#001C58 100%);color:#fff}
+.orderrow .omain{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.orderrow .oline1{display:flex;align-items:baseline;gap:6px;min-width:0}
+.orderrow .oname{font-weight:800;font-size:14.5px;color:var(--navy,#0B1630);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;max-width:72%}
+.orderrow .oregion{font-size:11px;color:var(--muted);white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.orderrow .oend .statusbadge{font-size:11px;padding:3px 8px;white-space:nowrap}
 .orderrow .osub{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.orderrow .ometa{font-size:11.5px;color:var(--muted)}
-.orderrow .oend{flex:0 0 auto;display:flex;align-items:center;gap:6px}
-.orderrow .oarrow{font-size:18px;color:var(--muted);transition:transform .15s}
+.orderrow .ometa{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.orderrow .oend{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.orderrow .otime{font-size:10px;color:#9AA9BC;font-weight:700;white-space:nowrap}
+.orderrow .oarrow{font-size:17px;color:#B9C6D6;transition:transform .15s}
 .orderrow.open .oarrow{transform:rotate(90deg)}
 .orderrow .orowacts{padding:0 10px 10px}
 .orderrow .dmeta.oline{margin:0 12px 8px;font-size:11.5px;color:var(--muted)}
@@ -2428,7 +2432,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v371';
+const APP_BUILD = 'v372';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v353';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -7253,6 +7257,16 @@ function sectorTilesHtml_(activeGroup, act){
 }
 
 // ===== الرئيسية (اتجاه أ): بحث + «طلبك الأخير» + كروت القطاعات =====
+// v372: وقت مختصر لصف الطلب — الساعة لو النهارده، والتاريخ لو قبل كده
+function rowTimeLabel_(ts){
+  const d = new Date(Number(ts)||0);
+  const today = new Date();
+  const same = d.getFullYear()===today.getFullYear() && d.getMonth()===today.getMonth() && d.getDate()===today.getDate();
+  try{
+    if(same) return d.toLocaleTimeString('ar-EG-u-nu-latn',{hour:'2-digit',minute:'2-digit'});
+    return d.toLocaleDateString('ar-EG-u-nu-latn',{day:'2-digit',month:'2-digit'});
+  }catch(e){ return ''; }
+}
 function agoText_(ts){
   const d = Math.floor((Date.now() - (Number(ts)||0)) / 86400000);
   return d<=0 ? 'النهارده' : d===1 ? 'امبارح' : d<11 ? 'منذ '+d+' أيام' : 'منذ '+d+' يوم';
@@ -9394,16 +9408,16 @@ function renderAdminOrdersColumn_(title, orders){
         <div class="orow" data-act="ord-row-toggle" data-id="${esc(o.id)}">
           <span class="oavatar">${esc((asText(o.distName)||'؟').trim().charAt(0))}</span>
           <span class="omain">
-            <span class="oname">${esc(o.distName)}</span>
-            <span class="osub">${esc(o.distRegion||'بدون منطقة')}</span>
+            <span class="oline1"><span class="oname">${esc(o.distName)}</span><span class="oregion">${esc(o.distRegion||'بدون منطقة')}</span></span>
             <span class="ometa">#${esc(orderNoDisplay_(o))} · ${nItems} صنف${o.editedFrom ? ' · معدّل' : ''}</span>
           </span>
           <span class="oend">
             <button class="statusbadge ${si.cls}" data-act="toggle-status" data-id="${esc(o.id)}" title="دوس عشان تتقدّم للمرحلة الجاية">
               ${si.icon} ${esc(si.label)}
             </button>
-            <span class="oarrow">›</span>
+            <span class="otime">${esc(rowTimeLabel_(o.ts))}</span>
           </span>
+          <span class="oarrow">›</span>
         </div>
         ${isOpen ? `<div class="orowacts">` : `<div class="orowacts" style="display:none">`}
         ${(function(){
