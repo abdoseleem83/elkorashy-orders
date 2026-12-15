@@ -2428,7 +2428,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v367';
+const APP_BUILD = 'v368';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v353';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -3963,13 +3963,42 @@ async function checkPendingOrder_(id){
       const fresh=pendingRecords_().find(x=>x.order.id===id);if(!fresh)return;
       const found=data.find(x=>String(x.id).toLowerCase()===String(id).toLowerCase());
       if(found){
+        // v368: الفحص بقى قاطع — لقى الطلب على السيرفر يعني يتأكد ويطلع من المعلّق فورًا.
         fresh.kind='confirmed';fresh.confirmedAt=Date.now();fresh.orderNo=String(found.orderNo || '');minimizeConfirmedPending_(fresh);
-        fresh.lastCheck='لقينا الطلب بنفس المعرّف في الرد المسموح للحساب. راجعه في طلباتي.';
-      }else fresh.lastCheck='الطلب مش ظاهر في الفحص ده. ده مش دليل إنه ما اتسجلش، ومش إذن لإعادة إرساله. راجع الإدارة بالمعرّف.';
+        fresh.checkResult='found';
+        fresh.lastCheck='السيرفر فيه الطلب فعلًا'+(found.orderNo?' برقم '+found.orderNo:'')+'. اتشال من المعلّق — راجعه في طلباتي.';
+      }else{
+        // v368: مش لاقيه = مفيش صف على السيرفر بالمعرّف ده. إعادة الإرسال بنفس المعرّف آمنة،
+        // لأن السيرفر بيرفض أي طلب بنفس المعرّف ويرجّع الرقم الموجود بدل ما يضيف صف تاني.
+        fresh.checkResult='notfound';fresh.lastCheckedAt=Date.now();
+        fresh.lastCheck='الطلب مش على السيرفر. اضغط «أعد الإرسال بنفس المعرّف» — السيرفر بيرفض تكرار نفس المعرّف، فمستحيل يتسجل مرتين.';
+      }
       pendingPut_(fresh);
     });
   }catch(e){if(pendingActor_()===actor)showToast(friendlyErr_(e,'تعذّر التحقق. مفيش إعادة إرسال.'),5000);}
   finally{state.pendingBusy=null;render();}
+}
+/* v368: إعادة إرسال الطلب المحفوظ بنفس المعرّف بعد فحص ناجح مالقيش الطلب على السيرفر.
+   آمنة ١٠٠٪: saveOrder_ في السيرفر بيدوّر على نفس الـid الأول ويرجّع رقم الطلب الموجود
+   بدل ما يضيف صف جديد — يعني مفيش صف مكرر مهما اتبعت تاني.
+   الزرار بيظهر بس بعد فحص ناجح رجّع «مش موجود»، عشان مايبعتش طلب اتسجل فعلًا. */
+async function resendPendingOrder_(id){
+  const r=pendingRecords_().find(x=>x.order.id===id);
+  if(!r || r.kind!=='attempted' || r.checkResult!=='notfound')return;
+  const actor=pendingActor_();state.pendingBusy=id;render();
+  try{
+    const record=Object.assign({},r,{kind:'ready'});
+    delete record.lastCheck;delete record.checkResult;delete record.lastCheckedAt;
+    await pendingLocked_(async()=>{pendingPut_(record);});
+    if(pendingActor_()!==actor)return;
+    const data=await pendingLocked_(async()=>transmitPendingLocked_(record));
+    if(pendingActor_()!==actor)return;
+    showToast(data && data.duplicate
+      ? 'السيرفر كان فيه الطلب بنفس المعرّف — اتأكد واتشال من المعلّق.'
+      : 'السيرفر أكد حفظ الطلب'+(data&&data.orderNo?' برقم '+data.orderNo:'')+'. راجعه في طلباتي.',6000);
+  }catch(e){
+    if(pendingActor_()===actor)showToast(e.message==='unauthorized'?'الجلسة مرفوضة. الطلب محفوظ للمراجعة، ومش هيتبعت تلقائي.':friendlyErr_(e,'تعذّر الإرسال دلوقتي. الطلب لسه محفوظ، جرّب تاني.'),5000);
+  }finally{state.pendingBusy=null;render();}
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'){state.pendingReviewId=null;state.pendingReview=null;}});
 async function beginPendingReview_(id){
@@ -4050,9 +4079,10 @@ function renderPendingView_(){
     return `<article class="pending-card"><h3>${esc(r.order.distName || 'طلب محفوظ')}</h3><div class="pending-state">${title}</div>
     <div class="pending-note">المعرّف: <b dir="ltr">${esc(r.order.id)}</b><br>المخزن: ${esc(r.order.warehouse || '')} · ${r.isUpdate?'تعديل طلب':'طلب جديد'} · ${(r.order.items||[]).length} صنف</div>
     ${r.order.forUsername?`<p>طلب الإدارة لحساب: ${esc(r.order.forUsername)}</p>`:''}
-    ${!confirmed&&!ready?'<p class="pending-note">ما تعيدش تكوين نفس الطلب برقم جديد. لو النتيجة مش مؤكدة راجع الإدارة بالمعرّف.</p>':''}
+    ${!confirmed&&!ready&&r.checkResult!=='notfound'?'<p class="pending-note">ما تعيدش تكوين نفس الطلب برقم جديد. اعمل «تحقق من السيرفر فقط» الأول.</p>':''}
     ${r.lastCheck?`<p>${esc(r.lastCheck)}</p>`:''}
     <button class="btn ghost" data-act="pending-check" data-id="${esc(r.order.id)}" ${state.pendingBusy?'disabled':''}>${state.pendingBusy===r.order.id?'جارٍ التحقق…':'تحقق من السيرفر فقط'}</button>
+    ${!confirmed&&!ready&&r.checkResult==='notfound'?`<br><button class="btn" data-act="pending-resend" data-id="${esc(r.order.id)}" ${state.pendingBusy?'disabled':''}>أعد الإرسال بنفس المعرّف</button>`:''}
     ${ready&&!review?`<br><button class="btn" data-act="pending-review" data-id="${esc(r.order.id)}">راجع قبل أول إرسال</button>`:''}
     ${ready&&review?`<div class="pending-note">الرصيد اتحدّث للمراجعة دي، مش حجز للكمية. راجع خلال دقيقتين؛ الرجوع من الخلفية يحتاج مراجعة جديدة. راجع الطلب قبل أول إرسال. دي محاولة واحدة فقط.</div><p>${esc(r.order.distName)} · ${esc(r.order.distRegion)} · ${esc(r.order.distPhone)}</p><ul class="pending-lines">${(r.order.items||[]).map(i=>`<li>${esc(i.product || i.name || '')} ${esc(i.color || '')} · ${esc(i.qty)} ${esc(orderUnitLabel_(i))}${i.note?' · '+esc(i.note):''}<br><b>${esc(pendingStockNote_(r,i))}</b></li>`).join('')}</ul><p>${esc(r.order.note || '')}</p><button class="btn" data-act="pending-first-send" data-id="${esc(r.order.id)}" ${state.pendingBusy?'disabled':''}>راجعت الطلب، إرسال مرة واحدة</button><br><button class="btn ghost" data-act="pending-review-cancel">رجوع بدون إرسال</button>`:''}
     </article>`;
@@ -10282,6 +10312,7 @@ async function onActionInner(act, el){
     case 'dist-edit':
       state.distEdit = true; render(); break;
     case 'pending-check': await checkPendingOrder_(el.getAttribute('data-id')); break;
+    case 'pending-resend': await resendPendingOrder_(el.getAttribute('data-id')); break;
     case 'pending-review': await beginPendingReview_(el.getAttribute('data-id')); break;
     case 'pending-review-cancel': state.pendingReviewId=null; render(); break;
     case 'pending-first-send': await sendReviewedPending_(el.getAttribute('data-id')); break;
