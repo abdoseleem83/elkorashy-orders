@@ -2465,7 +2465,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v373';
+const APP_BUILD = 'v374';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v353';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -8228,7 +8228,7 @@ function renderOrderView(){
       <label>الكمية</label>
       <div class="qtystepper">
         <button data-act="other-qty-dec" type="button">−</button>
-        <input type="number" min="1" value="${state.otherQty}" data-act="other-qty-input">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" value="${state.otherQty}" data-act="other-qty-input">
         <button data-act="other-qty-inc" type="button">+</button>
       </div>
       <button class="addbtn" data-act="add-other">إضافة للسلة</button>
@@ -8603,11 +8603,11 @@ function renderManageEditForm_(){
     <div class="row3" style="margin-top:10px;">
       <div class="field">
         <label>الرصيد</label>
-        <input type="number" inputmode="numeric" value="${d.stock??''}" data-act="manage-draft-stock">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="7" value="${d.stock??''}" data-act="manage-draft-stock">
       </div>
       <div class="field">
         <label>المحتوى (لفة/كرتونة)</label>
-        <input type="number" inputmode="numeric" value="${d.unit??1}" data-act="manage-draft-unit">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="7" value="${d.unit??1}" data-act="manage-draft-unit">
       </div>
     </div>
     <label style="display:flex;align-items:center;gap:8px;margin-top:10px;cursor:pointer;">
@@ -8753,6 +8753,8 @@ async function manageSaveItem(){
     if(!d.main || !asText(d.product).trim()){ showToast('لازم تحدد القطاع واسم الصنف'); return; }
     d.name = asText(d.product).trim() + (d.color ? ' - ' + asText(d.color).trim() : '');
   }
+  // v374: خانة المحتوى لو اتسابت فاضية تتحفظ 1 زي الأول (مش فاضية على السيرفر)
+  d.unit = (d.unit===''||d.unit==null) ? 1 : (Number(d.unit)||1);
   state.manageSaving = true; render();
   try{
     const action = isNew ? 'manageAddCatalogItem' : 'manageUpdateCatalogItem';
@@ -8988,6 +8990,11 @@ function latinDigits_(v){
   return String(v == null ? '' : v)
     .replace(/[٠-٩]/g, d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
     .replace(/[۰-۹]/g, d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+}
+// v374: أرقام الخانات الرقمية — بنحوّل العربي لإنجليزي، ونشيل أي حاجة مش رقم، وبحد أقصى للطول
+function numDigits_(v,maxLen){
+  const d = latinDigits_(v).replace(/[^0-9]/g,'');
+  return maxLen ? d.slice(0,maxLen) : d;
 }
 // مصر: 01xxxxxxxxx → 201xxxxxxxxx · 0020... → 20... · 1012345678 (١٠ أرقام) → 20...
 // رقم أقصر من ٧ أرقام بنعتبره ناقص ومش بنحاول نتصل بيه.
@@ -10157,7 +10164,7 @@ function bindEvents(){
     if(!el.matches || !el.matches('[data-act]')) return;
     // خانات الأرقام: أول ما الموزع يقف فيها، القيمة الحالية تتحدد كلها
     // تلقائيًا — عشان أي رقم جديد يمسح القديم بدل ما يتلزق جنبه.
-    if(el.type==='number' || el.getAttribute('data-act')==='staged-qty-input'){
+    if(el.type==='number' || ['staged-qty-input','manage-draft-stock','manage-draft-unit','other-qty-input'].includes(el.getAttribute('data-act'))){
       try{ el.select(); }catch(err){}
     }
   });
@@ -10225,8 +10232,11 @@ function onInputChange(act, el, val){
     case 'manage-draft-sub': state.manageEditDraft.sub = val; break;
     case 'manage-draft-product': state.manageEditDraft.product = val; break;
     case 'manage-draft-color': state.manageEditDraft.color = val; break;
-    case 'manage-draft-stock': state.manageEditDraft.stock = val===''?'':Number(val); break;
-    case 'manage-draft-unit': state.manageEditDraft.unit = val===''?1:Number(val); break;
+    // v374: الخانتين كانوا type=number، وإعادة الرسم بعد كل ضغطة + تحديد النص كله عند التركيز
+    // كانوا بيخلّوا كل رقم جديد يمسح اللي قبله (100 تبقى 1). بقوا نصّيين زي خانات الكميات،
+    // وبناخد الأرقام كلها (بالعربي كمان) من غير ما نرجّع 1 وهو لسه بيكتب.
+    case 'manage-draft-stock': { const dg = numDigits_(val,7); state.manageEditDraft.stock = dg===''?'':Number(dg); break; }
+    case 'manage-draft-unit': { const dg = numDigits_(val,7); state.manageEditDraft.unit = dg===''?'':Number(dg); break; }
     case 'set-distname': state.distName = val; autoSaveDraft(); saveProfile(); break;
     case 'set-distregion': state.distRegion = val; autoSaveDraft(); saveProfile(); break;
     case 'set-distphone': state.distPhone = val; autoSaveDraft(); saveProfile(); break;
@@ -10234,8 +10244,9 @@ function onInputChange(act, el, val){
     case 'set-othername': state.otherName = val; break;
     case 'set-othernote': state.otherNote = val; break;
     case 'other-qty-input': {
-      const n = parseInt(val);
-      state.otherQty = val==='' ? 0 : (isFinite(n) ? Math.max(0, n) : 0);
+      const only = numDigits_(val,5);
+      const n = parseInt(only,10);
+      state.otherQty = only==='' ? 0 : (isFinite(n) ? Math.max(0, n) : 0);
       break;
     }
     case 'staged-qty-input': {
