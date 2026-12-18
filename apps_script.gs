@@ -11,7 +11,7 @@
 //
 // أول مرة بس: شغّل setupWizard() ثم installTriggers() من محرر Apps Script.
 
-const APP_VERSION = 'v356';
+const APP_VERSION = 'v357';
 
 const SHEET_NAME = 'Orders';
 const CATALOG_SHEET_NAME = 'الأصناف';
@@ -589,6 +589,11 @@ function doPostInner_(e) {
   if (action === 'manageSetProductType') {
     if (!isValidManageToken_(token)) return denyManage_();
     return json_({ ok: setProductType_(data.main, data.product, data.type) });
+  }
+  // v357: إخفاء صنف من كتالوج الموزعين / إرجاعه (عمود «مخفي»)
+  if (action === 'manageSetItemsHidden') {
+    if (!isValidManageToken_(token)) return denyManage_();
+    return json_(setItemsHidden_(data));
   }
   if (action === 'manageAddCatalogItem') {
     if (!isValidManageToken_(token)) return denyManage_();
@@ -1531,6 +1536,44 @@ function setProductType_(main, product, type) {
   return hit > 0;
 }
 
+// ═══ v357: إخفاء صنف من كتالوج الموزعين / إرجاعه ═════════════════════════
+// عمود «مخفي» في شيت الأصناف (بيتعمل لوحده أول مرة لو مش موجود):
+//   فاضي = عادي · «نعم» = مخفي يدويًا من الإدارة
+// ⚠️ إخفاء يدوي بس — مفيش أي إخفاء تلقائي بسبب الرصيد: الصنف اللي رصيده صفر
+// بيفضل ظاهر بلافتة «غير متوفر» زي v374 (بطلب صريح من المستخدم 2026-12-18).
+// بيتطبّق على كل صفوف نفس الـ main + الـ product (كل ألوان الصنف) عشان يختفي كله.
+// ما بيلمسش الأرصدة ولا الطلبات — بناء الكتالوج بس بيضيف الراية دي لكل صنف.
+function setItemsHidden_(data) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CATALOG_SHEET_NAME);
+  if (!sheet) return { ok: false, error: 'sheet' };
+  const main = String(data.main == null ? '' : data.main).trim();
+  const product = String(data.product == null ? '' : data.product).trim();
+  if (!product) return { ok: false, error: 'product' };
+  const mode = String(data.mode || 'hide');
+  if (['hide', 'show'].indexOf(mode) < 0) return { ok: false, error: 'mode' };
+
+  const lastCol = Math.max(sheet.getLastColumn(), 9);
+  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  let col = findHeaderCol_(headers, 'مخفي');
+  if (col < 0) {
+    col = lastCol;                       // أول عمود فاضي بعد آخر عمود موجود
+    sheet.getRange(1, col + 1).setValue('مخفي');
+  }
+  const n = sheet.getLastRow() - 1;
+  if (n < 1) return { ok: false, error: 'empty' };
+  const vals = sheet.getRange(2, 1, n, 5).getValues();     // A..E (B=main, E=product)
+  const value = mode === 'hide' ? 'نعم' : '';
+  let hit = 0;
+  for (let i = 0; i < n; i++) {
+    const rowMain = String(vals[i][1] || '').trim();
+    const rowProduct = String(vals[i][4] || vals[i][0] || '').trim();
+    if (rowMain !== main || rowProduct !== product) continue;
+    sheet.getRange(i + 2, col + 1).setValue(value);
+    hit++;
+  }
+  return { ok: hit > 0, updated: hit };
+}
+
 function addCatalogItem_(data) {
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CATALOG_SHEET_NAME);
   if (!sheet) return false;
@@ -1691,6 +1734,7 @@ function buildCatalogPayload_() {
       const headers = csheet.getRange(1, 1, 1, lastCol).getValues()[0];
       const remainColIdx = findHeaderCol_(headers, 'رصيد متبقي');
       const typeColIdx = findHeaderCol_(headers, 'النوع');   // تصنيف يدوي (مفصلي / جرار / أخرى) — بيتحدد من التطبيق بزرار «نقل»
+      const hiddenColIdx = findHeaderCol_(headers, 'مخفي');   // v357: إخفاء يدوي من الإدارة («نعم»)
       const rows = csheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
       // ⚡ المحجوز بيتحسب **عند الحاجة بس**. في الحالة الطبيعية عمود "رصيد
       // متبقي" مليان بأرقام جاهزة، فمش محتاجين نقرا شيت الطلبات كله أصلاً.
@@ -1701,6 +1745,7 @@ function buildCatalogPayload_() {
 
       items = rows.filter(function (r) { return r[0]; }).map(function (r) {
         const adminAvailable = !(r[8] && String(r[8]).trim() === 'لا');
+        const hideVal = hiddenColIdx >= 0 ? String(r[hiddenColIdx] == null ? '' : r[hiddenColIdx]).trim() : '';
         const stockText = String(r[7] == null ? '' : r[7]).trim();
         const rawStock = (stockText !== '' && stockText !== 'غير متوفر') ? (Number(stockText) || 0) : null;
 
@@ -1726,6 +1771,7 @@ function buildCatalogPayload_() {
           // available = الأدمن عطّل الصنف يدويًا (عمود I = "لا")
           // inStock/stock = من "رصيد متبقي" أو "الرصيد" ناقص المحجوز
           available: adminAvailable,
+          hidden: (hideVal === 'نعم' || hideVal === 'مخفي'),
           inStock: (stockQty !== null) && stockQty > 0,
           stock: stockQty
         };

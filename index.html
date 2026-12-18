@@ -719,6 +719,21 @@ html[data-theme="dark"] .acc-search input::placeholder{color:#BDD3ED !important;
 .managerow-sub{font-size:11px;color:var(--muted);margin-top:2px;}
 .managerow-vals{text-align:center;font-size:13px;font-weight:800;color:var(--navy);white-space:nowrap;}
 .managerow-btns{display:flex;align-items:center;gap:5px;flex-shrink:0;}
+/* v375: إخفاء الأصناف */
+.managerow.ishidden{opacity:.78;border-style:dashed;}
+.hidetag{font-size:10.3px;font-weight:900;border-radius:6px;padding:1px 6px;display:inline-block;vertical-align:middle;line-height:1.6;}
+.hidetag.manual{background:#FDE2E2;color:#B42318;}
+.hidetag.stock{background:#E7E9EC;color:#3B4453;}
+.hidebtn.on{background:#FDE2E2;color:#B42318;}
+.hidebtn.auto{background:#FEF1D6;color:#8A5A00;}
+.chip.hiddenchip.active{background:#B42318;border-color:#B42318;color:#fff;}
+.chip.hiddenchip small{font-size:10.5px;font-weight:900;}
+html[data-theme="light"] .chip.hiddenchip.active{background:#B42318 !important;border-color:#B42318 !important;color:#fff !important;}
+html[data-theme="dark"] .chip.hiddenchip.active{background:#B42318 !important;border-color:#B42318 !important;color:#fff !important;}
+html[data-theme="dark"] .hidetag.manual{background:rgba(239,68,68,.2);color:#FCA5A5;}
+html[data-theme="dark"] .hidetag.stock{background:rgba(148,163,184,.2);color:#CBD5E1;}
+html[data-theme="dark"] .hidebtn.on{background:rgba(239,68,68,.22);color:#FCA5A5;}
+html[data-theme="dark"] .hidebtn.auto{background:rgba(245,158,11,.2);color:#FCD34D;}
 .managerow-edit{
   width:32px;height:32px;border-radius:50%;flex-shrink:0;
   display:flex;align-items:center;justify-content:center;font-size:13px;
@@ -2465,9 +2480,9 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v374';
+const APP_BUILD = 'v375';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
-const MIN_SERVER_BUILD = 'v353';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
+const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
 const APP_URL = 'https://abdoseleem83.github.io/elkorashy-orders/';
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwRMd_ZIrXC_UQL1zc_YM8gV3zCfB9nWx8kehDN6QzYBW1OnrhDLdoWx42WWiNWVnEX/exec';
@@ -2601,6 +2616,8 @@ const state = {
   manageApprovalsLoading:false,
   manageExportBusy:false,
   manageClearAllBusy:false,
+  manageHideConfirm:null,      // v375: {product, main, mode: hide|show} — نافذة تأكيد الإخفاء
+  manageHiddenBusy:false,
   staged:[],                   // [{key, main, product, colorRequired, availableColors, selectedColors:[], qtys:{color:n}, unitType, cancelling:false}]
 
   // other-items form
@@ -2692,6 +2709,7 @@ const state = {
 };
 
 let CATALOG = [];
+let HIDDEN_CACHE_ = new Map();   // v375: كاش «الصنف مخفي ولا لأ» — بيتفضّى مع كل تحميل كتالوج
 let DISCOUNTS = {};
 let MAIN_GROUPS = [];
 let SECTOR_CHIPS = [];
@@ -2783,6 +2801,7 @@ function normalizeMergedItems_(items){
   });
 }
 function rebuildCatalogIndex_(){
+  HIDDEN_CACHE_ = new Map();
   CATALOG_INDEX = new Map();
   CATALOG_BY_MAIN_PRODUCT = new Map();
   CATALOG_BY_PRODUCT = new Map();
@@ -2827,6 +2846,7 @@ const ICONS_ = {
   checkPlain: '<path d="M20 6 9 17l-5-5"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
   eyeIcon: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOffIcon: '<path d="M10.7 5.1A9.9 9.9 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-2.6 3.6"/><path d="M6.6 6.6A17.4 17.4 0 0 0 2 12s3.5 7 10 7a9.8 9.8 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m3 3 18 18"/>',
   trashIcon: '<path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>',
   clockIcon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
   shareIcon: '<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.3 10.6 7.4-4.2"/><path d="m8.3 13.4 7.4 4.2"/>',
@@ -3098,6 +3118,9 @@ function productsForGroup(main, sub){
     if(!seen.has(d.product)) seen.set(d.product, []);
     seen.get(d.product).push(d);
   });
+  // v375: الصنف المخفي (يدوي من الإدارة، أو رصيده صفر) ما يظهرش خالص في كتالوج
+  // الموزعين — مش «موقوف» ولا «غير متوفر»، بيتشال من القايمة خلاص.
+  if(seen.size) [...seen.keys()].forEach(p=>{ if(isProductHidden_(main, p)) seen.delete(p); });
   return seen;
 }
 function colorsForProduct(main, product){
@@ -3114,6 +3137,31 @@ function isColorUnavailable(main, product, color){
   const item = findCatalogItem(main, product, color);
   return item ? item.available===false : false;
 }
+// ═══ v375: إخفاء الأصناف من كتالوج الموزعين ═══════════════════════════
+// إخفاء **يدوي** بس: الإدارة بتدوس زرار الإخفاء على الصنف → عمود «مخفي» = نعم
+// في شيت الأصناف، والصنف يختفي خالص من كتالوج الموزعين لحد ما ترجعه.
+// ⚠️ مفيش أي إخفاء تلقائي بسبب الرصيد: الصنف اللي رصيده صفر بيفضل ظاهر بلافتة
+// «غير متوفر» زي ما كان بالظبط في v374 (بطلب صريح من المستخدم 2026-12-18).
+// الأرصدة والطلبات القديمة ما بتتلمسش: الإخفاء للعرض بس، والعنصر بيفضل موجود
+// في CATALOG (فالطلبات المعلّقة والمسودات القديمة بتتبعت عادي).
+function rowHideState_(row){
+  if(!row) return '';
+  return row.hidden===true ? 'manual' : '';
+}
+function isProductHidden_(main, product){
+  // كاش لكل جلسة رسم — productsForGroup بتتنادى كتير مع كل ضغطة زرار،
+  // والبحث الخطي في الكتالوج لكل صنف كان هيتقل. بيتفضّى مع كل تحميل كتالوج.
+  const k = main + '|' + product;
+  if(HIDDEN_CACHE_.has(k)) return HIDDEN_CACHE_.get(k);
+  const v = computeProductHidden_(main, product);
+  HIDDEN_CACHE_.set(k, v);
+  return v;
+}
+function computeProductHidden_(main, product){
+  const rows = colorsForProduct(main, product);
+  return rows.length > 0 && rows.every(r=>r.hidden===true);
+}
+function isRowHiddenForAdmin_(row){ return rowHideState_(row)!==''; }
 // "غير متوفر بالمخزون حاليًا" — تحذير بس، مش بيمنع الاختيار أو عرض السعر
 // (عشان موزع/عميل يقدر ياخد سعر صنف حتى لو مفيش رصيد منه دلوقتي).
 // أقل من لفة كاملة = صفر فعليًا (في كل مكان، مش بس في التقرير)
@@ -3254,6 +3302,7 @@ function normalizeCatalogItems_(items){
     unit: Number(d.unit)||1, product: d.product || d.name, color: d.color || '',
     price: (d.price===null || d.price===undefined || d.price==='') ? null : Number(d.price),
     available: d.available !== false,
+    hidden: d.hidden === true,        // v375: مخفي يدويًا من الإدارة (عمود «مخفي»)
     inStock: d.inStock !== false,
     stock: (d.stock===null || d.stock===undefined) ? null : Number(d.stock),
     reserved_qty: (d.reserved_qty===null || d.reserved_qty===undefined) ? 0 : Number(d.reserved_qty)
@@ -7322,6 +7371,7 @@ function homeSearchResults_(q){
   for(const d of CATALOG){
     const k = d.main + '||' + d.product;
     if(seen.has(k)) continue;
+    if(isProductHidden_(d.main, d.product)) continue;   // v375: المخفي ما يظهرش في البحث
     if(normColorKey_(d.product).toLowerCase().includes(nq) || normColorKey_(d.name||'').toLowerCase().includes(nq)){
       seen.add(k); out.push({ main:d.main, product:d.product, sub:d.sub });
       if(out.length >= 10) break;
@@ -8195,6 +8245,8 @@ function renderOrderView(){
             // (زي باقي القطاعات)، وأول ما يلغيه أو يأكد إضافته الشاشة بترجع للبحث.
             if(accSearch_ && !q && !accActive_) return '';
             const visible = accSearch_ && !q ? famShown.filter(e=>accProductGroup_(e.main,e.name)===accActive_) : famShown;
+            // v375: ممكن كل أصناف القسم تختفي (مخفية أو رصيدها صفر) — نقولها صريح بدل شاشة فاضية
+            if(!visible.length) return '<div class="pickfam">مفيش أصناف متاحة في القسم ده دلوقتي</div>';
             const grouped = accSearch_ ? visible.map(e=>({one:true,e})) : groupVariants_(visible);
             // لما يفتح مجموعة (يدوس عليها): بتفضل هي بس وباقي الأصناف بتختفي عشان ما يتلخبطش
             // v335: المجموعة المفتوحة بتتفتح مكانها (صف كامل) وباقي الأصناف فضلانين ظاهرين حواليها
@@ -8532,10 +8584,14 @@ function renderManageItemsTab(){
   }
   const q = arNorm_(state.manageSearch);   // v369: تطبيع عربي
   const mainFilter = state.manageMainFilter;
+  const hiddenMode = mainFilter==='__hidden__';
   let items = manageCatalogSource_();
-  if(mainFilter) items = items.filter(it=>it.main===mainFilter);
+  if(hiddenMode) items = items.filter(it=>isRowHiddenForAdmin_(it));
+  else if(mainFilter) items = items.filter(it=>it.main===mainFilter);
   if(q) items = items.filter(it=>arNorm_(it.product||it.name||'').includes(q) || arNorm_(it.color||'').includes(q));
   items = items.slice(0, 150); // حماية من رسم آلاف الصفوف مرة واحدة — البحث بيضيّق أكتر
+  // v375: عدد الأصناف المخفية (بالاسم مش باللون) — للشريحة فوق
+  const hiddenCount = (()=>{ const s = new Set(); manageCatalogSource_().forEach(it=>{ if(isRowHiddenForAdmin_(it)) s.add(it.main+'|'+(it.product||it.name)); }); return s.size; })();
 
   return `
   <div class="card">
@@ -8553,24 +8609,31 @@ function renderManageItemsTab(){
     </div>
     <div class="chipwrap" style="margin-bottom:12px;">
       <button class="chip ${!mainFilter?'active':''}" data-act="manage-filter-main" data-val="">الكل</button>
+      <button class="chip hiddenchip ${hiddenMode?'active':''}" data-act="manage-filter-main" data-val="__hidden__">${ico_('eyeOffIcon',13)} المخفي${hiddenCount?` <small>${hiddenCount}</small>`:''}</button>
       ${SECTOR_CHIPS.map(m=>`<button class="chip ${mainFilter===m?'active':''}" data-act="manage-filter-main" data-val="${esc(m)}">${esc(m)}</button>`).join('')}
     </div>
     <div class="managelist">
-      ${items.length ? items.map(it=>`
-        <div class="managerow">
+      ${items.length ? items.map(it=>{
+        const hs = rowHideState_(it);
+        const nm = it.product||it.name;
+        return `
+        <div class="managerow ${hs?'ishidden':''}">
           <div class="managerow-info">
-            <div class="managerow-name">${rowShape_(it)}${esc(it.product||it.name)}${it.color?` — ${esc(it.color)}`:''} ${it.available===false?'<span class="stocktag out" style="margin-right:4px;">موقوف</span>':''}</div>
+            <div class="managerow-name">${rowShape_(it)}${esc(nm)}${it.color?` — ${esc(it.color)}`:''} ${it.available===false?'<span class="stocktag out" style="margin-right:4px;">موقوف</span>':''}${hs==='manual'?'<span class="hidetag manual" style="margin-right:4px;">مخفي</span>':''}</div>
             <div class="managerow-sub">${esc(it.main)}${it.sub?' — '+esc(it.sub):''}</div>
           </div>
           <div class="managerow-vals">
             <div>رصيد: ${it.stock==null?'—':it.stock}</div>
           </div>
           <div class="managerow-btns">
+            ${hs==='manual'
+              ? `<button class="managerow-edit hidebtn on" data-act="manage-unhide-item" data-val="${esc(nm)}" data-main="${esc(it.main)}" title="رجّع الصنف للكتالوج">${ico_('eyeOffIcon',15)}</button>`
+              : `<button class="managerow-edit hidebtn" data-act="manage-hide-item" data-val="${esc(nm)}" data-main="${esc(it.main)}" title="اخفي الصنف من كتالوج الموزعين">${ico_('eyeIcon',15)}</button>`}
             <button class="managerow-edit" data-act="manage-clear-stock" data-val="${esc(it.name||it.product)}" title="امسح الرصيد (يبقى كأنه مش موجود)">📦❌</button>
             <button class="managerow-edit" data-act="manage-edit-item" data-val="${esc(it.name||it.product)}">${ico_('editIcon',15)}</button>
           </div>
         </div>
-      `).join('') : '<div class="empty">مفيش نتائج</div>'}
+      `;}).join('') : `<div class="empty">${hiddenMode?'مفيش أصناف مخفية — كل الأصناف ظاهرة للموزعين':'مفيش نتائج'}</div>`}
     </div>
     ${items.length>=150 ? '<div class="managehint">في نتائج أكتر — ضيّق البحث عشان تشوفهم كلهم</div>' : ''}
   </div>`;
@@ -8790,6 +8853,63 @@ async function manageSaveItem(){
 // التعديل الكامل. الاتنين بيحدّثوا عمود واحد بس في شيت الأصناف (updateCatalogItem_
 // بتحدّث بس الحقول المبعوتة)، وبنحدّث النسخة المحلية في CATALOG فورًا عشان
 // القايمة تتحدّث على طول من غير ما نستنى تحميل كتالوج جديد.
+// ═══ v375: إخفاء/إرجاع صنف من كتالوج الموزعين ══════════════════════════
+// زرار واحد على الصنف جوه «الأصناف والأرصدة» (من غير ما يدخل يعدّل الصنف):
+// بيسأل تأكيد قصير، وبعدها بيكتب عمود «مخفي» في شيت الأصناف لكل صفوف الصنف
+// (كل ألوانه) — فيختفي خالص من كتالوج الموزعين على كل الأجهزة، ويرجع بضغطة
+// من فلتر «المخفي». والصنف اللي رصيده صفر بيتخفي لوحده، ويرجع أول ما يجيله رصيد.
+function manageAskHide_(product, main, mode){
+  if(!product) return;
+  state.manageHideConfirm = { product, main: main || '', mode: mode || 'hide' };
+  render();
+}
+async function manageSetHidden_(){
+  const c = state.manageHideConfirm;
+  if(!c || state.manageHiddenBusy) return;
+  state.manageHiddenBusy = true; render();
+  const mode = c.mode;
+  const rows = CATALOG.filter(d=>d.main===c.main && d.product===c.product);
+  const prev = rows.map(r=>[r, !!r.hidden]);
+  rows.forEach(r=>{ r.hidden = (mode==='hide'); });
+  HIDDEN_CACHE_ = new Map();
+  try{
+    const r = await apiPost({ action:'manageSetItemsHidden', token:getManageToken(), main:c.main, product:c.product, mode:mode });
+    if(handleAdminUnauthorized_(r)){ state.manageHiddenBusy = false; state.manageHideConfirm = null; render(); return; }
+    if(!r || !r.ok) throw new Error('rejected');
+    showToast(mode==='hide'
+      ? `«${c.product}» اتخفي — مش هيظهر لأي موزع لحد ما ترجعه من فلتر «المخفي»`
+      : `«${c.product}» رجع للكتالوج ✓`, 5000);
+  }catch(e){
+    prev.forEach(([r,h])=>{ r.hidden = h; });
+    showToast('تعذّر الحفظ — اتأكد إن السيرفر متحدّث (Deploy) وإنك داخل «إدارة»، وجرّب تاني', 6000);
+  }
+  state.manageHiddenBusy = false;
+  state.manageHideConfirm = null;
+  render();
+}
+function renderHideConfirmModal_(){
+  const c = state.manageHideConfirm;
+  if(!c) return '';
+  const hide = c.mode==='hide';
+  const title = hide ? 'إخفاء الصنف من الموزعين؟' : 'إرجاع الصنف للكتالوج؟';
+  const body = hide
+    ? `«${esc(c.product)}» مش هيظهر خالص في كتالوج الموزعين — لا في القطاعات ولا في البحث ولا في «غير متوفر». الأرصدة والطلبات القديمة زي ما هي.`
+    : `«${esc(c.product)}» هيرجع يظهر للموزعين على طول، بنفس رصيده الحالي.`;
+  const btn = hide ? 'إخفاء' : 'إرجاع';
+  return `
+  <div class="modalbg" data-act="manage-hide-cancel">
+    <div class="modalcard" data-act="noop">
+      <div class="modalic">${ico_(hide?'eyeOffIcon':'eyeIcon',34)}</div>
+      <h3>${title}</h3>
+      <p>${body}</p>
+      <div class="modalbtns">
+        <button class="modalbtn primary" data-act="manage-hide-confirm" ${state.manageHiddenBusy?'disabled':''}>${state.manageHiddenBusy?'جارٍ الحفظ...':btn}</button>
+        <button class="modalbtn" data-act="manage-hide-cancel">إلغاء</button>
+      </div>
+    </div>
+  </div>`;
+}
+
 async function manageClearStock(name){
   if(!confirm('تمسح رصيد "' + name + '" فعليًا؟ هيبقى غير متاح كإنه مفيش رصيد خالص.')) return;
   try{
@@ -9864,7 +9984,7 @@ function render(){
     if(_showInst){ try{ sessionStorage.setItem('elk_inst_shown','1'); }catch(e){} }
     const banner = _showInst ? renderInstallBanner() : '';
     document.documentElement.setAttribute('data-view', state.view);   // للـCSS: عرض الشاشة حسب نوعها
-    app.innerHTML = renderHeader() + banner + view + renderBottomNav_() + renderDiagModal() + renderWarehouseModal() + renderStockModal() + renderPwRequestsModal() + renderCatalogUploadModal() + renderCartReviewModal() + renderMergeAskModal() + renderNewOrdersPopup() + renderPreviewModal() + renderSheetPicker_() + renderReauthModal() + renderPhoneFixModal() + renderGlobalError();
+    app.innerHTML = renderHeader() + banner + view + renderBottomNav_() + renderDiagModal() + renderWarehouseModal() + renderStockModal() + renderPwRequestsModal() + renderCatalogUploadModal() + renderCartReviewModal() + renderMergeAskModal() + renderNewOrdersPopup() + renderPreviewModal() + renderSheetPicker_() + renderReauthModal() + renderPhoneFixModal() + renderHideConfirmModal_() + renderGlobalError();
     bindEvents();
     applyFixedHeaderSpacing_();
     applyFixedFooterSpacing_();
@@ -10610,6 +10730,10 @@ async function onActionInner(act, el){
     case 'manage-new-item': manageOpenNew_(); break;
     case 'manage-export-catalog': manageExportCatalog(); break;
     case 'manage-edit-item': manageOpenEdit_(el.getAttribute('data-val')); break;
+    case 'manage-hide-item': manageAskHide_(el.getAttribute('data-val'), el.getAttribute('data-main'), 'hide'); break;
+    case 'manage-unhide-item': manageAskHide_(el.getAttribute('data-val'), el.getAttribute('data-main'), 'show'); break;
+    case 'manage-hide-confirm': await manageSetHidden_(); break;
+    case 'manage-hide-cancel': state.manageHideConfirm = null; render(); break;
     case 'manage-clear-stock': await manageClearStock(el.getAttribute('data-val')); break;
     case 'manage-clear-all-stock': await manageClearAllStock(); break;
     case 'manage-cancel-edit':
