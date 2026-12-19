@@ -1245,17 +1245,22 @@ button.mini2027{cursor:pointer;}
 /* أزرار الطلب الأربعة (اتصال · واتساب · صورة · PDF) — تحت كل طلب في متابعة
    الطلبات، زي تطبيق جيفيس. كلها بنفس الشكل الأزرق الهادي، ومش حمراء عشان
    مايبانوش كأنهم حذف. */
-.ordactrow{margin-top:8px;flex-wrap:nowrap;gap:3px;}
-.adminbtnrow.ordactrow .delbtn{padding:6px 2px;font-size:10.5px;white-space:nowrap;gap:2px;letter-spacing:0;}
-.adminbtnrow.ordactrow .delbtn svg{width:11px;height:11px;margin:0 1px;}
-.adminbtnrow.ordactrow .delbtn[data-act="ord-call"],.adminbtnrow.ordactrow .delbtn[data-act="ord-wa"],.adminbtnrow.ordactrow .delbtn[data-act="adm-edit-start"],.adminbtnrow.ordactrow .delbtn[data-act="delete-order"],.adminbtnrow.ordactrow .delbtn[data-act="ord-preview"]{flex:0 0 40px;padding:7px 0;display:inline-flex;align-items:center;justify-content:center;}
-.adminbtnrow.ordactrow .delbtn[data-act="ord-call"] svg,.adminbtnrow.ordactrow .delbtn[data-act="ord-wa"] svg,.adminbtnrow.ordactrow .delbtn[data-act="adm-edit-start"] svg,.adminbtnrow.ordactrow .delbtn[data-act="delete-order"] svg,.adminbtnrow.ordactrow .delbtn[data-act="ord-preview"] svg{width:18px;height:18px;margin:0;display:block;}
-.adminbtnrow.ordactrow .delbtn[data-act="ord-image"],.adminbtnrow.ordactrow .delbtn[data-act="ord-pdf"]{flex:1 1 auto;font-size:12.5px;}
-.adminbtnrow.ordactrow .delbtn{
-  width:auto;flex:1 1 auto;min-width:0;padding:7px 6px;font-size:12px;
-  border-color:#1080C0;color:#0B5F8F;font-weight:800;
+/* v378: صف أزرار الطلب بقى شبكة ٤ × ٢ بدل سطر واحد.
+   🐞 على عرض ٣٦٠ (موبايل المستخدم) السطر الواحد كان بيزنق «صورة» و«PDF» تحت
+   مقاسهم، فالكلام كان بيطلع بره الزرار ويركب على الأزرار اللي جنبه. الشبكة
+   بتدي كل زرار نفس العرض بالظبط، ٤ في السطر، وارتفاع لمس ٤٢ بكسل. */
+.adminbtnrow.ordactrow{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px;
 }
-.adminbtnrow.ordactrow .delbtn svg{width:13px;height:13px;vertical-align:-2px;}
+.adminbtnrow.ordactrow .delbtn{
+  width:auto;min-width:0;min-height:42px;margin:0;padding:6px 4px;
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  font-size:12px;font-weight:800;letter-spacing:0;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;
+  border-color:#1080C0;color:#0B5F8F;
+}
+.adminbtnrow.ordactrow .delbtn svg{width:15px;height:15px;margin:0;flex:none;}
+.adminbtnrow.ordactrow .delbtn[data-act="ord-call"] svg,.adminbtnrow.ordactrow .delbtn[data-act="ord-wa"] svg,.adminbtnrow.ordactrow .delbtn[data-act="adm-edit-start"] svg,.adminbtnrow.ordactrow .delbtn[data-act="delete-order"] svg,.adminbtnrow.ordactrow .delbtn[data-act="ord-preview"] svg{width:18px;height:18px;}
 .adminbtnrow.ordactrow .delbtn[disabled]{opacity:.42;}
 html[data-theme="dark"] .adminbtnrow.ordactrow .delbtn{border-color:rgba(41,182,246,.55);color:#4FD3FF;background:rgba(41,182,246,.08);}
 
@@ -2485,7 +2490,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v377';
+const APP_BUILD = 'v378';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
