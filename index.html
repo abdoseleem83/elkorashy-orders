@@ -1229,6 +1229,11 @@ button.mini2027{cursor:pointer;}
 .previewbody{overflow:auto;padding:10px;background:var(--surface2);flex:1;}
 .previewfoot{padding:10px 14px;border-top:1px solid var(--line);}
 .previewfoot .savebtn{width:100%;}
+/* v377: زرار «معاينة الطلب» الثانوي — إطار بدل خلفية عشان يبان مختلف عن
+   «زود أصناف» و«ابعت الطلب». ولازم الأيقونة تاخد لون النص: القاعدة العامة
+   بتخلي أي أيقونة جوه .savebtn بيضا، وده كان بيخليها تختفي على خلفية فاتحة. */
+.previewfoot .savebtn.ghost{background:var(--card) !important;color:var(--navy) !important;border:1.5px solid var(--navy) !important;box-shadow:none !important;}
+.previewfoot .savebtn.ghost .ico-svg{color:var(--navy) !important;}
 
 .delbtn.edit{border-color:var(--navy);color:var(--navy);margin-top:8px;}
 .adminbtnrow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
@@ -1243,8 +1248,8 @@ button.mini2027{cursor:pointer;}
 .ordactrow{margin-top:8px;flex-wrap:nowrap;gap:3px;}
 .adminbtnrow.ordactrow .delbtn{padding:6px 2px;font-size:10.5px;white-space:nowrap;gap:2px;letter-spacing:0;}
 .adminbtnrow.ordactrow .delbtn svg{width:11px;height:11px;margin:0 1px;}
-.adminbtnrow.ordactrow .delbtn[data-act="ord-call"],.adminbtnrow.ordactrow .delbtn[data-act="ord-wa"],.adminbtnrow.ordactrow .delbtn[data-act="adm-edit-start"],.adminbtnrow.ordactrow .delbtn[data-act="delete-order"]{flex:0 0 40px;padding:7px 0;display:inline-flex;align-items:center;justify-content:center;}
-.adminbtnrow.ordactrow .delbtn[data-act="ord-call"] svg,.adminbtnrow.ordactrow .delbtn[data-act="ord-wa"] svg,.adminbtnrow.ordactrow .delbtn[data-act="adm-edit-start"] svg,.adminbtnrow.ordactrow .delbtn[data-act="delete-order"] svg{width:18px;height:18px;margin:0;display:block;}
+.adminbtnrow.ordactrow .delbtn[data-act="ord-call"],.adminbtnrow.ordactrow .delbtn[data-act="ord-wa"],.adminbtnrow.ordactrow .delbtn[data-act="adm-edit-start"],.adminbtnrow.ordactrow .delbtn[data-act="delete-order"],.adminbtnrow.ordactrow .delbtn[data-act="ord-preview"]{flex:0 0 40px;padding:7px 0;display:inline-flex;align-items:center;justify-content:center;}
+.adminbtnrow.ordactrow .delbtn[data-act="ord-call"] svg,.adminbtnrow.ordactrow .delbtn[data-act="ord-wa"] svg,.adminbtnrow.ordactrow .delbtn[data-act="adm-edit-start"] svg,.adminbtnrow.ordactrow .delbtn[data-act="delete-order"] svg,.adminbtnrow.ordactrow .delbtn[data-act="ord-preview"] svg{width:18px;height:18px;margin:0;display:block;}
 .adminbtnrow.ordactrow .delbtn[data-act="ord-image"],.adminbtnrow.ordactrow .delbtn[data-act="ord-pdf"]{flex:1 1 auto;font-size:12.5px;}
 .adminbtnrow.ordactrow .delbtn{
   width:auto;flex:1 1 auto;min-width:0;padding:7px 6px;font-size:12px;
@@ -2480,7 +2485,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v375';
+const APP_BUILD = 'v377';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -2634,6 +2639,12 @@ const state = {
   successMode:'new',           // new | updated
   lastOrder:null,
   previewModal:null,
+  // v377: معاينة الطلب قبل الإرسال — {busy, tab:'image'|'pdf', groups:[{label,count,url}], pdf:{url,blob,filename,pages}|null, pdfBusy, pdfErr, err}
+  // مفيش فيه أي نداء سيرفر ولا حفظ ولا حجز رقم — عرض بس.
+  orderPreview:null,
+  // v377: معاينة الطلب على الشاشة في شاشة المتابعة (الأدمن) — {id, zoom:0|1, loading}
+  // عرض نفس ورقة الطلب كـHTML، من غير توليد صورة أو PDF ومن غير أي نداء سيرفر.
+  adminPreview:null,
   sheetPicker:null,
   pinChecking:false,
   orderImages:null,
@@ -5789,6 +5800,181 @@ function closeCartReview_(addMore){
   const restore = () => window.scrollTo(0, y);
   restore(); requestAnimationFrame(()=>{ restore(); setTimeout(restore, 60); });
 }
+// ═══════════════════════════════════════════════════════════════════
+//  v377 — معاينة الطلب قبل الإرسال
+//  الموزع بيشوف نفس ورقة الطلب (نفس الصورة ونفس الـPDF) اللي بتطلع للمصنع
+//  بعد الإرسال بالظبط — نفس الترتيب ونفس الأعمدة ونفس الأرقام — وهو لسه في
+//  السلة. كل حاجة هنا محلية ١٠٠٪: مفيش أي نداء سيرفر، مفيش حفظ، ومفيش رقم
+//  طلب بيتحجز. عشان كده رقم الطلب في المعاينة بيظهر «—» مع شريحة «معاينة»،
+//  والشريحة دي بتظهر في المعاينة بس (opts.preview) ومش بتلمس ورقة الطلب
+//  الحقيقية اللي الأدمن بيطبعها.
+// ═══════════════════════════════════════════════════════════════════
+
+// نفس كائن الطلب اللي actuallySubmit بيبعته بالظبط (نفس الحقول ونفس
+// الأصناف ونفس الحالة) — الفرق الوحيد إن مفيش id حقيقي ومفيش رقم.
+function previewOrderDraft_(){
+  return {
+    id: 'PREVIEW',
+    orderNo: '—',
+    ts: Date.now(),
+    preview: true,
+    username: state.currentUser ? state.currentUser.username : '',
+    distName: asText(state.distName).trim(),
+    distRegion: asText(state.distRegion).trim(),
+    distPhone: asText(state.distPhone).trim(),
+    warehouse: asText(state.warehouse).trim(),
+    note: asText(state.note).trim(),
+    items: state.cart,
+    status: STATUS_RECEIVED
+  };
+}
+
+// بيجهّز صور المعاينة (صورة لكل مجموعة إرسال، زي الأدمن بالظبط) ويعرضها.
+async function openOrderPreview_(){
+  if(!state.cart.length){ showToast('السلة فاضية — ضيف أصناف الأول'); return; }
+  if(state.orderPreview && state.orderPreview.busy) return;   // ضغطة تانية وهو لسه بيجهّز
+  state.orderPreview = { busy:true, tab:'image', groups:[], pdf:null, pdfBusy:false, pdfErr:'', err:'' };
+  render();
+  const order = previewOrderDraft_();
+  const groups = sheetSendGroups_(order);
+  const out = [];
+  try{
+    if(!(await ensureLibs_('html2canvas'))) throw new Error('lib');
+    // نفس مقاسات صورة الأدمن بالظبط (عرض ٦٨٠، خط ×١٫٣، دقة ٢×، و١٫٥× لو
+    // الأصناف كتير) — عشان اللي يشوفه هنا هو اللي هيطلع للمصنع فعلًا.
+    for(const g of groups){
+      const canvas = await buildOrderSheetCanvas_(order, {
+        items: g.items, groupLabel: g.label, rowStart: 0,
+        scale: g.items.length > 60 ? 1.5 : 2, fontScale: 1.3, width: 680, preview: true
+      });
+      if(!canvas) continue;
+      out.push({ label: g.label, count: g.items.length, url: canvas.toDataURL('image/png') });
+    }
+  }catch(e){
+    console.error('openOrderPreview_ failed:', e);
+  }
+  if(!state.orderPreview) return;      // المستخدم قفل المعاينة وهو مستني — مفيش حاجة نعملها
+  state.orderPreview.groups = out;
+  state.orderPreview.busy = false;
+  if(!out.length) state.orderPreview.err = 'مش قادر أجهّز المعاينة. جرّب تاني.';
+  render();
+}
+
+// الـPDF بيتجهّز عند أول ضغطة على تبويب «PDF» بس (مش مع فتح المعاينة) عشان
+// الفتح يبقى سريع. نفس مسار الأدمن: ورقة واحدة بكل الأصناف على A4.
+async function buildOrderPreviewPdf_(){
+  const pv = state.orderPreview;
+  if(!pv || pv.pdf || pv.pdfBusy) return;
+  pv.pdfBusy = true; pv.pdfErr = ''; render();
+  try{
+    if(!(await ensureLibs_('html2canvas','jspdf'))) throw new Error('lib');
+    const order = previewOrderDraft_();
+    const canvas = await buildOrderSheetCanvas_(order, {
+      scale: /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') ? 1.5 : 2, preview: true
+    });
+    if(!canvas) throw new Error('canvas');
+    const imgData = canvas.toDataURL('image/png');
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF('p','mm','a4');
+    const pageHeight = 297;
+    let imgWidth = 210;
+    let imgHeight = canvas.height * imgWidth / canvas.width;
+    if(imgHeight > pageHeight - 6 && imgHeight <= (pageHeight - 6) * 1.12){
+      const k = (pageHeight - 6) / imgHeight;
+      imgWidth = 210 * k; imgHeight = imgHeight * k;
+    }
+    const imgX = (210 - imgWidth) / 2;
+    const totalPages = pdfPageCount_(imgHeight, pageHeight);
+    const pdfImgData = canvas.toDataURL('image/jpeg', 0.95);
+    let heightLeft = imgHeight, position = 0, pageNum = 1;
+    doc.addImage(pdfImgData, 'JPEG', imgX, position, imgWidth, imgHeight);
+    stampPdfFooter_(doc, pageNum, totalPages);
+    heightLeft -= pageHeight;
+    while(heightLeft > 0){
+      position = heightLeft - imgHeight;
+      doc.addPage();
+      pageNum++;
+      doc.addImage(pdfImgData, 'JPEG', imgX, position, imgWidth, imgHeight);
+      stampPdfFooter_(doc, pageNum, totalPages);
+      heightLeft -= pageHeight;
+    }
+    const namePart = asText(state.distName).trim().replace(/\s+/g,'_');
+    if(!state.orderPreview) return;
+    state.orderPreview.pdf = {
+      url: imgData,
+      blob: doc.output('blob'),
+      filename: 'معاينة_طلب' + (namePart ? '_' + namePart : '') + '.pdf',
+      pages: totalPages
+    };
+  }catch(e){
+    console.error('buildOrderPreviewPdf_ failed:', e);
+    if(state.orderPreview) state.orderPreview.pdfErr = 'مش قادر أجهّز الـPDF. جرّب تاني.';
+  }
+  if(state.orderPreview) state.orderPreview.pdfBusy = false;
+  render();
+}
+
+function closeOrderPreview_(){
+  state.orderPreview = null;
+  render();          // شاشة السلة اللي تحتها لسه مفتوحة زي ما هي
+}
+
+function renderOrderPreviewModal_(){
+  const pv = state.orderPreview;
+  if(!pv) return '';
+  const tab = pv.tab === 'pdf' ? 'pdf' : 'image';
+  const tabBtn = (key, label) =>
+    `<button class="chip ${tab===key?'active':''}" style="flex:1;min-height:42px;font-weight:800;font-size:13.5px;" data-act="order-preview-tab" data-val="${key}">${label}</button>`;
+  let body = '';
+  if(pv.busy){
+    body = '<div class="loading">بجهّز المعاينة…</div>';
+  } else if(tab === 'image'){
+    body = pv.err
+      ? `<div class="loading">${esc(pv.err)}</div>`
+      : pv.groups.map(g=>`
+        <div style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+            <b style="color:var(--navy);font-size:13.5px;">${esc(g.label)}</b>
+            <span style="color:var(--muted);font-weight:700;font-size:12px;">${g.count} صنف</span>
+          </div>
+          <img src="${g.url}" alt="" style="width:100%;display:block;border-radius:8px;border:1px solid var(--line);background:#fff;">
+        </div>`).join('');
+  } else if(pv.pdfBusy){
+    body = '<div class="loading">بجهّز الـPDF…</div>';
+  } else if(pv.pdfErr){
+    body = `<div class="loading">${esc(pv.pdfErr)}</div>`;
+  } else if(pv.pdf){
+    body = `<div style="font-size:12.5px;color:var(--muted);font-weight:700;margin:0 2px 8px;">شكل الـPDF (A4) · ${pv.pdf.pages} صفحة</div>
+      <img src="${pv.pdf.url}" alt="" style="width:100%;display:block;border-radius:8px;border:1px solid var(--line);background:#fff;">`;
+  } else {
+    body = '<div class="loading">…</div>';
+  }
+  return `
+  <div class="modalbg" data-act="close-order-preview">
+    <div class="previewmodal" data-act="noop" style="max-width:600px;">
+      <div class="previewhead">
+        <span>${ico_('eyeIcon',16)} معاينة الطلب</span>
+        <button class="previewclose" data-act="close-order-preview">✕</button>
+      </div>
+      <div style="display:flex;gap:8px;padding:10px 12px 0;">
+        ${tabBtn('image','الصورة')}
+        ${tabBtn('pdf','PDF')}
+      </div>
+      <div class="previewbody">${body}</div>
+      <div class="previewfoot">
+        <div style="text-align:center;font-size:12px;color:var(--muted);font-weight:700;line-height:1.6;margin-bottom:8px;">
+          معاينة بس — الطلب لسه ما اتبعتش ومفيش رقم اتحجز
+        </div>
+        <div style="display:flex;gap:8px;">
+          ${pv.pdf && tab==='pdf' ? `<button class="savebtn" style="flex:0 0 58px !important;width:58px !important;min-width:58px;min-height:50px;" data-act="order-preview-pdf-dl" title="تنزيل الـPDF">⬇️</button>` : ''}
+          <button class="savebtn" style="flex:1;min-height:50px;" data-act="close-order-preview">رجوع للسلة</button>
+          <button class="submitbtn" style="flex:1;min-height:50px;" data-act="order-preview-send">${ico_('sendIcon',15)} ابعت الطلب</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
 function renderCartReviewModal(){
   if(!state.showCartReview) return '';
   return `
@@ -5804,6 +5990,7 @@ function renderCartReviewModal(){
       ${state.cart.length ? `
       <div class="previewfoot" style="display:flex;flex-wrap:wrap;gap:8px;">
         <button class="savebtn" style="flex:1;min-height:56px;" data-act="cart-add-more">${ico_('plus',16)} زود أصناف</button>
+        <button class="savebtn ghost" style="flex:1 1 100%;min-height:54px;" data-act="preview-order">${ico_('eyeIcon',17)} معاينة الطلب قبل الإرسال</button>
         <button class="submitbtn" style="flex:1 1 100%;min-height:56px;" data-act="cart-send">${ico_('sendIcon',16)} ابعت الطلب</button>
       </div>` : ''}
     </div>
@@ -9368,7 +9555,9 @@ function orderSheetHTMLRaw_(order, opts){
     });
   });
   const infoBox = function(label, val){
-    return '<div style="flex:1;min-width:170px;border:1px solid #DCE4EC;border-radius:10px;padding:9px 12px;">'
+    // v377: في معاينة الشاشة بس (opts.screen) بنقلّل أقل عرض للصندوق عشان
+    // الموزع/المنطقة/الهاتف يفضلوا في صف واحد زي الورقة الأصلية على عرض أضيق.
+    return '<div style="flex:1;min-width:' + (opts.screen ? 120 : 170) + 'px;border:1px solid #DCE4EC;border-radius:10px;padding:9px 12px;">'
       + '<div style="font-size:11.2px;color:#6B7A8C;">' + label + '</div>'
       + '<div style="font-size:14.6px;font-weight:800;color:#002050;margin-top:2px;">' + val + '</div></div>';
   };
@@ -9380,12 +9569,17 @@ function orderSheetHTMLRaw_(order, opts){
     +   '<div style="flex:1;">'
     +     '<div style="font-size:21px;font-weight:800;color:#002050;">طلب #' + esc(orderNoDisplay_(order))
     +       (groupLabel ? ' <span style="font-size:14.6px;color:#1080C0;">· ' + esc(groupLabel) + '</span>' : '')
+    +       (opts.preview ? ' <span style="font-size:12px;font-weight:800;color:#8A5A00;background:#FFF0C2;border:1px solid #E5CD85;border-radius:6px;padding:2px 7px;vertical-align:middle;">معاينة</span>' : '')
     +     '</div>'
     +     '<div style="font-size:12.6px;color:#6B7A8C;margin-top:2px;">' + esc(order.warehouse ? 'مخزن ' + asText(order.warehouse) : '') + '</div>'
     +   '</div>'
     +   '<div style="text-align:left;">'
     +     '<div style="font-size:12.2px;color:#6B7A8C;">' + esc(dateStr) + '</div>'
-    +     '<div style="font-size:12.6px;color:#1080C0;font-weight:800;margin-top:3px;">' + esc(si.label) + '</div>'
+    // v377: في المعاينة بس سطر الحالة بيبقى محايد «لم يُرسل بعد — معاينة».
+    // «تم استلام الطلب» بالأزرق في معاينة طلب لسه ما اتبعتش = تضليل صريح.
+    +     (opts.preview
+            ? '<div style="font-size:12.6px;color:#6B7A8C;font-weight:800;margin-top:3px;">لم يُرسل بعد — معاينة</div>'
+            : '<div style="font-size:12.6px;color:#1080C0;font-weight:800;margin-top:3px;">' + esc(si.label) + '</div>')
     +   '</div>'
     + '</div>'
     + '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">'
@@ -9562,6 +9756,68 @@ async function adminOrderSheet_(id, kind){
   }
 }
 
+// ═══════════════════════════════════════════════════════════════════
+//  v377 — معاينة الطلب على الشاشة (شاشة المتابعة / الأدمن)
+//  الأدمن بيفتح الطلب يشوف الأصناف والكميات اللي جواه من غير ما ينزّل صورة
+//  ولا PDF. نفس ورقة الطلب بالحرف (orderSheetHTML_) بس معروضة كـHTML على
+//  الشاشة — يعني صفر نداء سيرفر، صفر مكتبات، ومفيش أي توليد ملفات.
+//  ⚠️ الطلب هنا حقيقي ومستلَم، فبينعرض بحالته ورقمه الحقيقيين زي ما المصنع
+//  بيشوفهم بالظبط. سطر «لم يُرسل بعد» وشريحة «معاينة» بتوع شاشة السلة
+//  مالهمش معنى على طلب موجود أصلًا، فمش بيظهروا هنا (شوف تقرير الشغل).
+// ═══════════════════════════════════════════════════════════════════
+async function openAdminOrderPreview_(id){
+  const o = state.orders.find(x=>String(x.id)===String(id));
+  if(!o){ showToast('الطلب مش موجود'); return; }
+  if(!o.items || !o.items.length){ showToast('الطلب ده مفيهوش أصناف'); return; }
+  state.adminPreview = { id: o.id, zoom: 0, loading: true };
+  render();
+  try{
+    await preloadLogos_([logoSrc_()]);
+    await preloadShapeData_(o.items);
+    await preloadSectorLogos_(o.items);
+  }catch(e){}
+  if(!state.adminPreview || String(state.adminPreview.id)!==String(o.id)) return;   // اتقفلت وهو مستني
+  state.adminPreview.loading = false;
+  render();
+}
+function closeAdminOrderPreview_(){
+  state.adminPreview = null;
+  render();
+}
+function renderAdminOrderPreview_(){
+  const p = state.adminPreview;
+  if(!p) return '';
+  const o = state.orders.find(x=>String(x.id)===String(p.id));
+  if(!o){ return ''; }
+  // ورقة الطلب عرضها ٦٨٠ في الصورة/الـPDF، لكن على الشاشة بنرسمها بعرض ٥٢٠
+  // (نفس الأعمدة والصفوف بالحرف) عشان تتقرا على الموبايل من غير تصغير كتير:
+  // على شاشة ٣٦٠ بكسل بيبقى معامل التصغير ٠٫٦٩ (خط ~٩ بكسل) بدل ٠٫٥٣.
+  // «ملاءمة العرض» = الورقة كلها على الشاشة، و«تكبير» = ١٠٠٪ بحركة يمين وشمال.
+  const SHEET_W = 520;
+  const avail = Math.min((window.innerWidth || 400) - 18, 740);
+  const fitZoom = Math.max(0.3, Math.min(1, avail / SHEET_W));
+  const z = p.zoom ? 1 : fitZoom;
+  const sheet = p.loading
+    ? '<div class="loading">بجهّز المعاينة…</div>'
+    : `<div style="width:${SHEET_W}px;zoom:${z.toFixed(3)};background:#fff;">${orderSheetHTML_(o, {screen:true})}</div>`;
+  return `
+  <div class="modalbg" data-act="close-admin-preview" style="padding:6px;">
+    <div class="previewmodal" data-act="noop" style="max-width:740px;max-height:96dvh;">
+      <div class="previewhead">
+        <span>${ico_('eyeIcon',16)} معاينة الطلب #${esc(orderNoDisplay_(o))}</span>
+        <button class="previewclose" data-act="close-admin-preview">✕</button>
+      </div>
+      <div class="previewbody" style="padding:6px;background:#fff;">
+        <div style="background:#fff;font-family:'Cairo',sans-serif;direction:rtl;color:#0F1F38;letter-spacing:0;word-spacing:normal;">${sheet}</div>
+      </div>
+      <div class="previewfoot" style="display:flex;gap:8px;">
+        ${fitZoom < 0.99 ? `<button class="savebtn" style="flex:1;min-height:46px;" data-act="admin-preview-zoom">${p.zoom ? 'ملاءمة العرض' : 'تكبير للقراءة'}</button>` : ''}
+        <button class="savebtn ghost" style="flex:1;min-height:46px;" data-act="close-admin-preview">قفل</button>
+      </div>
+    </div>
+  </div>`;
+}
+
 function renderAdminOrdersColumn_(title, orders){
   const cards = orders.length===0 ? `
     <div class="emptystate"><div class="ic">${ico_('inbox',44)}</div><div>مفيش طلبات مطابقة حاليًا</div></div>` : orders.map(o=>{
@@ -9598,6 +9854,7 @@ function renderAdminOrdersColumn_(title, orders){
           <button class="delbtn" aria-label="اتصال" title="اتصال" data-act="ord-call" data-id="${esc(o.id)}" data-href="${ph ? 'tel:' + ph.tel : ''}"${noPhone}>${ico_('phoneIcon',17)}</button>
           <button class="delbtn" aria-label="واتساب" title="واتساب" data-act="ord-wa" data-id="${esc(o.id)}" data-href="${orderWaHref_(o)}"${noPhone}>${ico_('waIcon',17)}</button>
           <button class="delbtn" aria-label="مشاركة" title="مشاركة رسالة التأكيد على واتساب" data-act="ord-wa-share" data-id="${esc(o.id)}" style="font-size:15px;font-weight:800;">↗</button>
+          <button class="delbtn" aria-label="معاينة الطلب" title="معاينة الطلب على الشاشة" data-act="ord-preview" data-id="${esc(o.id)}">${ico_('eyeIcon',17)}</button>
           <button class="delbtn" data-act="ord-image" data-id="${esc(o.id)}"${busyKind ? ' disabled' : ''}>${busyKind==='image' ? '⏳' : ico_('imageIcon',12)} صورة</button>
           <button class="delbtn" data-act="ord-pdf" data-id="${esc(o.id)}"${busyKind ? ' disabled' : ''}>${busyKind==='pdf' ? '⏳' : ico_('fileIcon',12)} PDF</button>
           ${(!isDone && !state.adminEdits[o.id]) ? `<button class="delbtn" aria-label="تعديل" title="تعديل الكمية والوحدة" data-act="adm-edit-start" data-id="${esc(o.id)}">${ico_('editIcon',17)}</button>` : ''}
@@ -9984,7 +10241,7 @@ function render(){
     if(_showInst){ try{ sessionStorage.setItem('elk_inst_shown','1'); }catch(e){} }
     const banner = _showInst ? renderInstallBanner() : '';
     document.documentElement.setAttribute('data-view', state.view);   // للـCSS: عرض الشاشة حسب نوعها
-    app.innerHTML = renderHeader() + banner + view + renderBottomNav_() + renderDiagModal() + renderWarehouseModal() + renderStockModal() + renderPwRequestsModal() + renderCatalogUploadModal() + renderCartReviewModal() + renderMergeAskModal() + renderNewOrdersPopup() + renderPreviewModal() + renderSheetPicker_() + renderReauthModal() + renderPhoneFixModal() + renderHideConfirmModal_() + renderGlobalError();
+    app.innerHTML = renderHeader() + banner + view + renderBottomNav_() + renderDiagModal() + renderWarehouseModal() + renderStockModal() + renderPwRequestsModal() + renderCatalogUploadModal() + renderCartReviewModal() + renderOrderPreviewModal_() + renderAdminOrderPreview_() + renderMergeAskModal() + renderNewOrdersPopup() + renderPreviewModal() + renderSheetPicker_() + renderReauthModal() + renderPhoneFixModal() + renderHideConfirmModal_() + renderGlobalError();
     bindEvents();
     applyFixedHeaderSpacing_();
     applyFixedFooterSpacing_();
@@ -10816,6 +11073,26 @@ async function onActionInner(act, el){
       state.showCartReview=false;
       await requestSubmit(); // نفس مسار "إرسال الطلب" العادي: تأكيد ثم إرسال فعلي
       break;
+    // v377: معاينة الطلب قبل الإرسال — عرض محلي بالكامل، مفيش سيرفر ولا رقم
+    case 'preview-order': await openOrderPreview_(); break;
+    case 'close-order-preview': closeOrderPreview_(); break;
+    case 'order-preview-tab': {
+      if(!state.orderPreview) break;
+      const t = el.getAttribute('data-val') === 'pdf' ? 'pdf' : 'image';
+      state.orderPreview.tab = t;
+      render();
+      if(t === 'pdf') buildOrderPreviewPdf_();
+      break;
+    }
+    case 'order-preview-pdf-dl':
+      if(state.orderPreview && state.orderPreview.pdf) downloadBlob(state.orderPreview.pdf.blob, state.orderPreview.pdf.filename);
+      break;
+    // الإرسال من جوه المعاينة بيمشي على نفس مسار السلة بالظبط
+    case 'order-preview-send':
+      state.orderPreview = null;
+      state.showCartReview = false;
+      await requestSubmit();
+      break;
     case 'save-draft': saveDraft(); break;
     case 'resume-draft': resumeDraft(); break;
     case 'discard-draft': discardDraftAndStartFresh(); break;
@@ -10848,6 +11125,12 @@ async function onActionInner(act, el){
     case 'ord-call': adminOrderCall_(el.getAttribute('data-id')); break;
     case 'ord-wa-share': adminOrderWaShare_(el.getAttribute('data-id')); break;
     case 'ord-wa': adminOrderWhatsApp_(el.getAttribute('data-id')); break;
+    // v377: معاينة الطلب على الشاشة — نفس الورقة، من غير صورة ولا PDF
+    case 'ord-preview': await openAdminOrderPreview_(el.getAttribute('data-id')); break;
+    case 'close-admin-preview': closeAdminOrderPreview_(); break;
+    case 'admin-preview-zoom':
+      if(state.adminPreview){ state.adminPreview.zoom = state.adminPreview.zoom ? 0 : 1; render(); }
+      break;
     case 'ord-image': await adminOrderSheet_(el.getAttribute('data-id'), 'image'); break;
     case 'ord-pdf': await adminOrderSheet_(el.getAttribute('data-id'), 'pdf'); break;
     case 'force-update': await forceUpdate(); break;
