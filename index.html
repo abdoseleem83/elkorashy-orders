@@ -2568,7 +2568,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v384';
+const APP_BUILD = 'v385';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -7118,8 +7118,8 @@ async function buildShortageImageGroup(order, groupKey, opts){
       const c = secColor_(m);
       return '<tr><td colspan="' + COLS + '" style="padding:0;border:none;">'
         + '<div style="display:flex;align-items:center;gap:10px;background:' + c + ';color:#FFFFFF;font-weight:900;font-size:17.4px;padding:7px 12px;margin-top:10px;border-radius:4px;">'
-        + (logoOf_(m) ? '<img src="' + logoOf_(m) + '" style="height:26px;width:auto;background:#fff;border-radius:4px;padding:2px 7px;object-fit:contain;">' : '')
-        + '<span style="flex:1;letter-spacing:.2px;">' + esc(m) + '</span>'
+        + (logoOf_(m) ? '<img src="' + logoOf_(m) + '" style="height:26px;width:auto;background:#fff;border-radius:4px;padding:2px 7px;margin-left:12px;object-fit:contain;">' : '')
+        + '<span style="flex:1;margin:0 6px;white-space:nowrap;">' + esc(m) + '</span>'
         + (si.qtyText ? '<span style="font-size:13.6px;font-weight:800;color:#EAF2FB;">' + esc(si.qtyText) + '</span>' : '')
         + (withPrice && si.money ? '<span style="font-size:15.6px;font-weight:900;color:#FFFFFF;' + num + '">' + fmtMoney_(si.money) + ' ج.م</span>' : '')
         + '</div></td></tr>';
