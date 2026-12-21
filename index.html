@@ -2392,7 +2392,48 @@ html[data-theme="dark"] .productgrid > .pcard.pt:nth-child(even){background:#182
 .acc-order .acc-results .pcard.pt.acc-move-card{padding:0 5px 8px;gap:4px;}
 .acc-card-pick{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;width:100%;flex:1;display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px 2px 4px;min-height:118px;}
 .acc-card-move{align-self:center;min-height:32px;justify-content:center;font-size:11px;padding:4px 11px;margin-top:2px;}
-</style></head>
+</style><style>
+/* معاينة: المربع المختار أحمر طوبي والكتابة بيضا، والتاني فاتح بكتابة كحلي */
+.pt-price{margin-top:4px;padding-top:5px;border-top:1px dashed #C7D6EC;display:flex;align-items:stretch;justify-content:center;gap:5px;width:100%;}
+.pt-price .pp{flex:1;min-width:0;background:#F2F7FF;border:1.5px solid #B9CEEA;border-radius:9px;padding:2px 4px 3px;display:flex;flex-direction:column;align-items:center;box-shadow:0 1px 3px rgba(11,61,145,.10);}
+.pt-price .pp i{font-style:normal;font-size:8.4px;font-weight:800;color:#0B3D91;line-height:1.35;white-space:nowrap;}
+.pt-price .pp b{font-size:10.5px;font-weight:900;color:#0A2A5E;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;line-height:1.3;letter-spacing:-.1px;}
+.pt-price .pp.on{background:#D32F2F;border-color:#B71C1C;box-shadow:0 3px 8px rgba(180,30,30,.30);}
+.pt-price .pp.on i{color:#FFE3E3;}
+.pt-price .pp.on b{color:#FFFFFF;}
+html[data-theme="dark"] .pt-price{border-top-color:#33507F;}
+html[data-theme="dark"] .pt-price .pp{background:#1B3154;border-color:#3C5C8C;box-shadow:none;}
+html[data-theme="dark"] .pt-price .pp i{color:#CFE0FF;}
+html[data-theme="dark"] .pt-price .pp b{color:#EAF1FF;}
+html[data-theme="dark"] .pt-price .pp.on{background:#D32F2F;border-color:#E57373;box-shadow:0 3px 9px rgba(0,0,0,.45);}
+html[data-theme="dark"] .pt-price .pp.on i{color:#FFE3E3;}
+html[data-theme="dark"] .pt-price .pp.on b{color:#FFFFFF;}
+.sh-salah{text-align:center;font-size:11.5px;font-weight:800;color:#8A6D1F;margin:0 0 6px;letter-spacing:.2px;}
+.sh-price{display:flex;gap:8px;align-items:stretch;margin:2px 0 8px;}
+.sh-price .sp{flex:1;min-width:0;background:#FFFFFF;border:1.5px solid #D8E2F1;border-radius:12px;padding:6px 9px;display:flex;flex-direction:column;gap:1px;cursor:pointer;box-shadow:0 1px 4px rgba(11,61,145,.08);}
+.sh-price .sp i{font-style:normal;font-size:10.5px;font-weight:800;color:#0B3D91;}
+.sh-price .sp .pv{display:flex;align-items:baseline;gap:4px;}
+.sh-price .sp b{font-size:16px;font-weight:900;color:#0A2A5E;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;line-height:1.25;}
+.sh-price .sp u{text-decoration:none;font-size:10px;font-weight:800;color:#5D7391;}
+.sh-price .sp.on{background:#D32F2F;border-color:#B71C1C;box-shadow:0 4px 12px rgba(180,30,30,.28);}
+.sh-price .sp.on i{color:#FFE3E3;}
+.sh-price .sp.on b{color:#FFFFFF;}
+.sh-price .sp.on u{color:#FFE3E3;}
+html[data-theme="dark"] .sh-salah{color:#8A6D1F;}
+html[data-theme="dark"] .sh-price .sp{background:#1B3154;border-color:#3C5C8C;}
+html[data-theme="dark"] .sh-price .sp i{color:#CFE0FF;}
+html[data-theme="dark"] .sh-price .sp b{color:#EAF1FF;}
+html[data-theme="dark"] .sh-price .sp u{color:#B9CBE8;}
+html[data-theme="dark"] .sh-price .sp.on{background:#D32F2F;border-color:#E57373;}
+html[data-theme="dark"] .sh-price .sp.on b{color:#FFFFFF;}
+.sh-foot{display:flex;align-items:center;gap:8px;margin-top:6px;}
+.sh-foot .sh-go{flex:1;margin-top:0;}
+.sh-fq{flex:0 0 auto;display:flex;align-items:center;gap:6px;background:var(--shs);border-radius:16px;padding:4px;}
+.sh-fq b{min-width:26px;text-align:center;font-size:18px;font-weight:900;color:var(--shi);direction:ltr;}
+.sh-fb{width:44px;height:46px;border:0;border-radius:13px;background:#fff;color:var(--shi);font-size:24px;font-weight:900;font-family:inherit;cursor:pointer;line-height:1;}
+.sh-fb.plus{background:linear-gradient(135deg,#2A7BE8,#0B3D91);color:#fff;}
+</style>
+</head>
 <body>
 <div id="app"></div>
 <script>
@@ -2490,7 +2531,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v378';
+const APP_BUILD = 'v379';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -5559,59 +5600,61 @@ function smallUnitLabelFor(main){
   if(main.includes('اكسسوارات')) return 'قطعة';
   return 'عود';
 }
-// أمر صرف المخزن لازم يكون باللفة (وحدة العدّ اللي أمين المخزن بيشتغل بيها)،
-// مش بالعود زي تصدير الإكسيل. لو الموزع طلب بالعود لصنف من مجموعات اللفة،
-// بنحوّله للفة هنا (بالكسر لو مش لفة كاملة) بدل ما نسيبه بالعود.
-const ROLL_GROUPS_ = ['قطاعات PVC كومبن', 'قطاعات كرافت لاين', 'نيو لاين', 'شاتر'];
-
-// بيحوّل كمية بالوحدة الصغيرة (عود) للفة — لكن لو الكمية أقل من لفة كاملة،
-// بيسيبها بالعود عشان متظهرش ككسر (زي 0.3 لفة) وده مش مفهوم عمليًا.
-function rollsOrRodsDisplay_(smallQty, content){
-  const c = Number(content) || 1;
-  if(c <= 1) return { qty: smallQty, unitLabel: 'عود' };
-  const rolls = smallQty / c;
-  if(rolls < 1) return { qty: smallQty, unitLabel: 'عود' };
-  return { qty: Math.round(rolls*10)/10, unitLabel: 'لفة' };
+// ===== v379 (معاينة): أسعار الصنف =====
+// السعر في الشيت هو سعر الوحدة الصغيرة (عود للقطاعات / عدد للإكسسوارات)،
+// وسعر الوحدة الكبيرة = المحتوى × سعر الوحدة الصغيرة (لفة / كرتونة).
+// أصناف الإكسسوارات اللي بتتباع باللفة (سلك/ستائر بليسيه وفايبر) — بتتعرض «لفة» بدل «عدد».
+const ROLL_SOLD_KEYS_ = ['سلك بليسيه','سلك فايبر','ستاره'];
+function isRollSoldItem_(main, product){
+  if(!String(main||'').includes('اكسسوارات')) return false;
+  const n = String(product||'');
+  return ROLL_SOLD_KEYS_.some(k=>n.includes(k));
 }
-
-// ⚠️ بيفصل الكمية بالوحدة الصغيرة (عود) لجزئين: عدد اللفات الكاملة + الباقي
-// بالعود (لو مش لفة كاملة بالظبط). ده بيتفرق عن rollsOrRodsDisplay_ اللي كان
-// بيرجّع رقم واحد بس (لفة كسرية زي 1.5، أو عود لو أقل من لفة) — هنا بنرجّع
-// الاتنين مع بعض عشان: (1) العرض يبقى واضح "1 لفة + 3 عود" بدل "1.4 لفة"،
-// و(2) الخصم يتطبق بس على اللفات الكاملة (الموزع بياخد خصم اللفة لما يكمّل
-// لفة كاملة فعلًا؛ الباقي اللي مكملش لفة بيتحسب بسعر العود العادي من غير خصم).
-function splitRollsAndRods_(smallQty, content){
-  const c = Number(content) || 1;
-  if(c <= 1) return { rolls: 0, rods: smallQty };
-  const wholeRolls = Math.floor((Number(smallQty)||0) / c + 1e-9);
-  const remainderRods = Math.round(((Number(smallQty)||0) - wholeRolls*c) * 100) / 100;
-  return { rolls: wholeRolls, rods: remainderRods };
-}
-
-function warehouseUnitDisplay(it){
-  if(it.unitType === 'لفة' || it.unitType === 'كرتونة'){
-    return { qty: it.qty, unitLabel: it.unitType };
+function itemPriceInfo_(main, product, color){
+  let it = findCatalogItem(main, product, color);
+  if(!it){
+    const rows = uniqueColorRows_(main, product).filter(r=>r.color);
+    for(const r of rows){ it = findCatalogItem(main, product, r.color); if(it) break; }
   }
-  if(ROLL_GROUPS_.includes(it.main) && it.unitType === 'عود'){
-    const cat = findCatalogItem(it.main, it.product, it.color);
-    const content = Number(cat && cat.unit) || 1;
-    return rollsOrRodsDisplay_(Number(it.qty), content);
-  }
-  // أصناف من غير لفة أصلاً (أبواب/أكسسوارات) — تفضل بوحدتها الأصلية
-  return { qty: it.qty, unitLabel: it.unitType || '' };
+  if(!it) return null;
+  const p = Number(it.price);
+  if(!isFinite(p) || p <= 0) return null;
+  const content = Number(it.unit) || 1;
+  const isAcc = String(main||'').includes('اكسسوارات');
+  const roll = isRollSoldItem_(main, product);
+  const smallLabel = roll ? 'لفة' : (isAcc ? 'عدد' : (main==='ابواب WPC' ? 'قطعة' : 'عود'));
+  const bigLabel = isAcc ? 'كرتونة' : 'لفة';
+  return { small:p, smallLabel, content, big:(content>1 ? p*content : null), bigLabel };
 }
-
-function normalizeItemToSmallUnit(it){
-  if(it.main===OTHER_SECTOR) return { qty: it.qty, unitLabel: it.unitType||'' };
-  if(it.main==='ابواب WPC') return { qty: it.qty, unitLabel:'قطعة' };
-  // الاكسسوارات: نحافظ على وحدة الموزع (كرتونة أو قطعة) بدون تحويل
-  if(it.main && it.main.includes('اكسسوارات')) return { qty: it.qty, unitLabel: it.unitType||'قطعة' };
-  const bigUnits = ['لفة','كرتونة'];
-  const catItem = findCatalogItem(it.main, it.product, it.color);
-  const content = catItem ? (catItem.unit || 1) : 1;
-  const label = smallUnitLabelFor(it.main);
-  if(bigUnits.includes(it.unitType)) return { qty: it.qty * content, unitLabel: label };
-  return { qty: it.qty, unitLabel: label };
+function fmtMoney_(v){
+  const n = Math.round(Number(v)*100)/100;
+  const dec = Math.abs(n - Math.round(n)) > 0.004 ? 2 : 0;
+  return n.toLocaleString('en-US', {minimumFractionDigits:dec, maximumFractionDigits:2});
+}
+function defaultUnitLabel_(main, product){
+  try{ const u = unitOptionsForGroup(main, product); return (u && u[0]) || ''; }catch(e){ return ''; }
+}
+function priceRowsCard_(main, product){
+  const pi = itemPriceInfo_(main, product, '');
+  if(!pi) return '';
+  const def = defaultUnitLabel_(main, product);
+  const smallOn = (pi.big==null) || def===pi.smallLabel;
+  const bigOn = !smallOn;
+  const small = `<span class="pp ${smallOn?'on':''}"><i>${esc(pi.smallLabel)}</i><b>${fmtMoney_(pi.small)}</b></span>`;
+  const big = pi.big!=null
+    ? `<span class="pp ${bigOn?'on':''}"><i>${esc(pi.bigLabel)} · ${pi.content}</i><b>${fmtMoney_(pi.big)}</b></span>`
+    : '';
+  return `<div class="pt-price">${small}${big}</div>`;
+}
+function shPriceStrip_(main, product, skey, scolor, sunit){
+  const pi = itemPriceInfo_(main, product, '');
+  if(!pi) return '';
+  const on = sunit || pi.smallLabel;
+  const kv = `data-act="set-color-unit-btn" data-key="${skey||''}" data-val="${esc(scolor||'')}"`;
+  const small = `<span class="sp ${on===pi.smallLabel?'on':''}" role="button" ${kv} data-unit="${esc(pi.smallLabel)}"><i>${esc(pi.smallLabel)}</i><span class="pv"><b>${fmtMoney_(pi.small)}</b><u>ج.م</u></span></span>`;
+  const big = pi.big!=null ? `<span class="sp ${on===pi.bigLabel?'on':''}" role="button" ${kv} data-unit="${esc(pi.bigLabel)}"><i>${esc(pi.bigLabel)} · ${pi.content} ${esc(pi.smallLabel)}</i><span class="pv"><b>${fmtMoney_(pi.big)}</b><u>ج.م</u></span></span>` : '';
+  return `<div class="sh-salah">اللهم صل على سيدنا محمد</div>
+  <div class="sh-price">${small}${big}</div>`;
 }
 // 📱 شاشة المشاركة الأصلية (navigator.share) للموبايل بس. على الكمبيوتر متصفحات
 // كتير (كروم/إيدج على ويندوز) بتعرّف navigator.canShare وبتفتح قايمة مشاركة النظام
@@ -8169,14 +8212,15 @@ function renderProductSheet_(s, moveChip=''){
     const kv = `data-key="${k}" data-val="${esc(c)}"`;
     const hx = colorHex_(c);
     const units = s.unitOptions.length>1 ? `<span class="sh-units" role="group" aria-label="الوحدة">${s.unitOptions.map(u=>`<button type="button" class="sh-unit ${unitType===u?'on':''}" data-act="set-color-unit-btn" ${kv} data-unit="${esc(u)}">${esc(u)}</button>`).join('')}</span>` : '';
-    return `<div class="sh-q">
-      <div class="sh-qtop"><span class="sh-qname"><i class="sh-qdot" style="background:${hx}"></i>${esc(c||'الكمية')}${(mg && mg.lenOf[n]) ? ' · ' + esc(mg.lenOf[n]) : ''}</span>${eq}</div>
-      <div class="sh-qline">
+    const qline = sc.length===1 ? '' : `<div class="sh-qline">
         <button type="button" class="sh-pm" data-act="staged-qty-dec" ${kv} aria-label="نقّص">−</button>
         <input class="sh-qin" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${q>0?q:''}" data-act="staged-qty-input" ${kv} aria-label="الكمية ${esc(c)}">
         <button type="button" class="sh-pm plus" data-act="staged-qty-inc" ${kv} aria-label="زوّد">+</button>
         ${units}
-      </div>
+      </div>`;
+    return `<div class="sh-q">
+      <div class="sh-qtop"><span class="sh-qname"><i class="sh-qdot" style="background:${hx}"></i>${esc(c||'الكمية')}${(mg && mg.lenOf[n]) ? ' · ' + esc(mg.lenOf[n]) : ''}</span>${eq}</div>
+      ${qline}
       ${warn?`<div class="sh-warn">${esc(warn)}</div>`:''}
     </div>`;
   }).join('');
@@ -8195,8 +8239,10 @@ function renderProductSheet_(s, moveChip=''){
         <div class="sh-ttl"><div class="sh-title">${esc(n)}${s.isEditingExisting?' <span class="edittag">تعديل</span>':''}</div><div class="sh-sub">${pcLogo_(main)}${esc(main)}</div></div>
         <button type="button" class="sh-x" data-act="cancel-staged" data-key="${k}" aria-label="إغلاق">✕</button>
       </div>
-      <div class="sh-scroll">${moveChip}${dots}<div class="sh-lbl">الكمية</div>${qtys}${lowNote}</div>
-      ${sc.length?`<button type="button" class="sh-go ${ready?'':'dim'}" data-act="confirm-staged" data-key="${k}">${label}</button>`:''}
+      <div class="sh-scroll">${moveChip}${shPriceStrip_(main,n,k,(sc[0]||''),(sc[0]?s.units[sc[0]]:s.unitOptions[0]))}${dots}<div class="sh-lbl">الكمية</div>${qtys}${lowNote}</div>
+      ${sc.length?(sc.length===1
+        ? `<div class="sh-foot"><span class="sh-fq"><button type="button" class="sh-fb" data-act="staged-qty-dec" data-key="${k}" data-val="${esc(sc[0])}" aria-label="نقّص">−</button><b>${Number(s.qtys[sc[0]])||0}</b><button type="button" class="sh-fb plus" data-act="staged-qty-inc" data-key="${k}" data-val="${esc(sc[0])}" aria-label="زوّد">+</button></span><button type="button" class="sh-go ${ready?'':'dim'}" data-act="confirm-staged" data-key="${k}">${label}</button></div>`
+        : `<button type="button" class="sh-go ${ready?'':'dim'}" data-act="confirm-staged" data-key="${k}">${label}</button>`):''}
     </div></div>`;
 }
 
@@ -8273,6 +8319,7 @@ function renderProductCard_(main, n, inlineKeys){
       ${lvl ? `<i class="pt-dot ${lvl}" aria-label="${lvlTxt}"></i>` : ''}
       ${pcShape_(main, n)}
       <span class="pc-name pt-name">${nameHtml_(main, n)}</span>
+      ${priceRowsCard_(main, n)}
       ${availNote_(main, uniqueColorRows_(main, n), av)}
       ${unavailable ? '<em class="pt-tag off">موقوف</em>' : (inCart ? '<em class="pt-tag">في السلة</em>' : '')}
       ${inlineMove?`</button>${inlineMove}`:''}
