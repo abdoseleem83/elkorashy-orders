@@ -2360,6 +2360,17 @@ html[data-theme="dark"] .acc-families.is-open .acc-family:not(.on) b{color:#0F24
 html[data-theme="dark"] .acc-families.is-open .acc-family:not(.on) small{color:#2E4259;}
 .acc-families.is-open .acc-family:not(.on) b{color:#0F2438;font-weight:800;}
 @media(max-width:350px){.acc-family{padding:8px;min-height:100px;}.acc-family b{font-size:11.5px;}.acc-family small{font-size:9px;}}
+
+/* الفاتح: قاعدة .card b المهمة كانت بتغلب لون الرقم جوه الكارت */
+html[data-theme="light"] .card .pt-price .pp b,
+html[data-theme="light"] .pt-price .pp b{color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;}
+html[data-theme="light"] .card .pt-price .pp i,
+html[data-theme="light"] .pt-price .pp i{color:#FFE3E3!important;-webkit-text-fill-color:#FFE3E3!important;}
+html[data-theme="light"] .card .sh-price .sp b,
+html[data-theme="light"] .sh-price .sp b{color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;}
+html[data-theme="light"] .card .sh-price .sp i,
+html[data-theme="light"] .sh-price .sp i{color:#FFE3E3!important;-webkit-text-fill-color:#FFE3E3!important;}
+html[data-theme="dark"] .card .pt-price .pp b{color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;}
 </style>
 <style>/* Presentation-only sector frames. No order/auth/storage changes. */
 html .sgridpanel .homesectors{grid-auto-rows:auto!important;align-items:stretch!important;}html .sgridpanel .homesectors .sico.haslogo{height:auto!important;min-height:0!important;align-self:stretch!important;}html .sgridpanel .homesectors .sico.haslogo .sico-logo{width:100%!important;height:auto!important;aspect-ratio:1.7!important;min-height:0!important;padding:6px!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;}html .sgridpanel .homesectors .sico.haslogo .sico-logo .slogo{display:block!important;width:100%!important;height:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;border-radius:8px!important;}
@@ -2393,46 +2404,46 @@ html[data-theme="dark"] .productgrid > .pcard.pt:nth-child(even){background:#182
 .acc-card-pick{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;width:100%;flex:1;display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px 2px 4px;min-height:118px;}
 .acc-card-move{align-self:center;min-height:32px;justify-content:center;font-size:11px;padding:4px 11px;margin-top:2px;}
 </style><style>
-/* معاينة: المربع المختار أحمر طوبي والكتابة بيضا، والتاني فاتح بكتابة كحلي */
+/* معاينة: مربعين السعر أحمر بكتابة بيضا، والمختار بحد أبيض أتخن وعلامة صح */
 .pt-price{margin-top:4px;padding-top:5px;border-top:1px dashed #C7D6EC;display:flex;align-items:stretch;justify-content:center;gap:5px;width:100%;}
-.pt-price .pp{flex:1;min-width:0;background:#F2F7FF;border:1.5px solid #B9CEEA;border-radius:9px;padding:2px 4px 3px;display:flex;flex-direction:column;align-items:center;box-shadow:0 1px 3px rgba(11,61,145,.10);}
-.pt-price .pp i{font-style:normal;font-size:8.4px;font-weight:800;color:#0B3D91;line-height:1.35;white-space:nowrap;}
-.pt-price .pp b{font-size:10.5px;font-weight:900;color:#0A2A5E;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;line-height:1.3;letter-spacing:-.1px;}
-.pt-price .pp.on{background:#D32F2F;border-color:#B71C1C;box-shadow:0 3px 8px rgba(180,30,30,.30);}
-.pt-price .pp.on i{color:#FFE3E3;}
-.pt-price .pp.on b{color:#FFFFFF;}
+.pt-price .pp{flex:1;min-width:0;background:#D32F2F;border:1.5px solid #B71C1C;border-radius:9px;padding:2px 4px 3px;display:flex;flex-direction:column;align-items:center;box-shadow:0 1px 4px rgba(160,25,25,.28);}
+.pt-price .pp i{font-style:normal;font-size:7px;font-weight:800;color:#FFE3E3!important;-webkit-text-fill-color:#FFE3E3!important;line-height:1.4;white-space:nowrap;display:block;max-width:100%;overflow:visible;letter-spacing:-.25px;}
+.pt-price .pp{min-height:34px;justify-content:center;}
+.pt-price .pp b{font-size:10.5px;font-weight:900;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;line-height:1.3;letter-spacing:-.2px;max-width:100%;overflow:hidden;white-space:nowrap;display:block;text-align:center;}
+.pt-price .pp b.lng{font-size:9.2px;letter-spacing:-.4px;}
+.pt-price .pp b.xlng{font-size:8.4px;letter-spacing:-.5px;}
+.pt-price{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+.pt-price .pp.on{border:3px solid #FFFFFF;padding:1px 2px 2px;box-shadow:0 2px 10px rgba(160,25,25,.50);}
+.pt-price .pp{position:relative;}
+
 html[data-theme="dark"] .pt-price{border-top-color:#33507F;}
-html[data-theme="dark"] .pt-price .pp{background:#1B3154;border-color:#3C5C8C;box-shadow:none;}
-html[data-theme="dark"] .pt-price .pp i{color:#CFE0FF;}
-html[data-theme="dark"] .pt-price .pp b{color:#EAF1FF;}
-html[data-theme="dark"] .pt-price .pp.on{background:#D32F2F;border-color:#E57373;box-shadow:0 3px 9px rgba(0,0,0,.45);}
-html[data-theme="dark"] .pt-price .pp.on i{color:#FFE3E3;}
-html[data-theme="dark"] .pt-price .pp.on b{color:#FFFFFF;}
+html[data-theme="dark"] .pt-price .pp{background:#D32F2F;border-color:#8E1B1B;}
+html[data-theme="dark"] .pt-price .pp i{color:#FFE3E3;}
+html[data-theme="dark"] .pt-price .pp b{color:#FFFFFF;}
+html[data-theme="dark"] .pt-price .pp.on{border-color:#FFFFFF;}
+/* شريط السعر في الورقة: عرض بس، والاختيار بقى تحت جنب الكمية */
 .sh-salah{text-align:center;font-size:11.5px;font-weight:800;color:#8A6D1F;margin:0 0 6px;letter-spacing:.2px;}
 .sh-price{display:flex;gap:8px;align-items:stretch;margin:2px 0 8px;}
-.sh-price .sp{flex:1;min-width:0;background:#FFFFFF;border:1.5px solid #D8E2F1;border-radius:12px;padding:6px 9px;display:flex;flex-direction:column;gap:1px;cursor:pointer;box-shadow:0 1px 4px rgba(11,61,145,.08);}
-.sh-price .sp i{font-style:normal;font-size:10.5px;font-weight:800;color:#0B3D91;}
+.sh-price .sp{flex:1;min-width:0;background:#D32F2F;border:1.5px solid #B71C1C;border-radius:12px;padding:6px 9px;display:flex;flex-direction:column;gap:1px;box-shadow:0 2px 8px rgba(160,25,25,.24);}
+.sh-price .sp i{font-style:normal;font-size:10.5px;font-weight:800;color:#FFE3E3!important;-webkit-text-fill-color:#FFE3E3!important;display:inline-flex;align-items:center;gap:4px;max-width:100%;overflow:hidden;}
 .sh-price .sp .pv{display:flex;align-items:baseline;gap:4px;}
-.sh-price .sp b{font-size:16px;font-weight:900;color:#0A2A5E;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;line-height:1.25;}
-.sh-price .sp u{text-decoration:none;font-size:10px;font-weight:800;color:#5D7391;}
-.sh-price .sp.on{background:#D32F2F;border-color:#B71C1C;box-shadow:0 4px 12px rgba(180,30,30,.28);}
-.sh-price .sp.on i{color:#FFE3E3;}
-.sh-price .sp.on b{color:#FFFFFF;}
-.sh-price .sp.on u{color:#FFE3E3;}
+.sh-price .sp b{font-size:16px;font-weight:900;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;line-height:1.25;max-width:100%;overflow:hidden;white-space:nowrap;}
+.sh-price .sp b.lng{font-size:14px;}
+.sh-price .sp b.xlng{font-size:12.5px;}
+.sh-price{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+.sh-price .sp u{text-decoration:none;font-size:10px;font-weight:800;color:#FFE3E3;}
+.sh-price .sp.on{border:2.5px solid #FFFFFF;padding:5px 8px;box-shadow:0 3px 12px rgba(160,25,25,.40);}
+.sh-price .sp{position:relative;}
+.sh-price .sp.on::after{content:'✓';position:absolute;top:-8px;left:-6px;width:18px;height:18px;border-radius:50%;background:#FFFFFF;color:#C62828;font-size:12px;font-weight:900;line-height:18px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.28);}
 html[data-theme="dark"] .sh-salah{color:#8A6D1F;}
-html[data-theme="dark"] .sh-price .sp{background:#1B3154;border-color:#3C5C8C;}
-html[data-theme="dark"] .sh-price .sp i{color:#CFE0FF;}
-html[data-theme="dark"] .sh-price .sp b{color:#EAF1FF;}
-html[data-theme="dark"] .sh-price .sp u{color:#B9CBE8;}
-html[data-theme="dark"] .sh-price .sp.on{background:#D32F2F;border-color:#E57373;}
-html[data-theme="dark"] .sh-price .sp.on b{color:#FFFFFF;}
-.sh-foot{display:flex;align-items:center;gap:8px;margin-top:6px;}
-.sh-foot .sh-go{flex:1;margin-top:0;}
-.sh-fq{flex:0 0 auto;display:flex;align-items:center;gap:6px;background:var(--shs);border-radius:16px;padding:4px;}
-.sh-fq b{min-width:26px;text-align:center;font-size:18px;font-weight:900;color:var(--shi);direction:ltr;}
-.sh-fb{width:44px;height:46px;border:0;border-radius:13px;background:#fff;color:var(--shi);font-size:24px;font-weight:900;font-family:inherit;cursor:pointer;line-height:1;}
-.sh-fb.plus{background:linear-gradient(135deg,#2A7BE8,#0B3D91);color:#fff;}
+html[data-theme="dark"] .sh-price .sp{background:#D32F2F;border-color:#8E1B1B;}
+html[data-theme="dark"] .sh-price .sp.on{border-color:#FFFFFF;}
+/* اختيار الوحدة جنب الكمية */
+.sh-unit{min-width:52px;height:46px;border:1.5px solid var(--shl);border-radius:12px;background:#fff;color:var(--shi);font-size:14px;font-weight:900;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:3px;}
+.sh-unit.on{background:#D32F2F;border-color:#B71C1C;color:#fff;}
+.sh-unit.on::before{content:'✓';font-size:12px;font-weight:900;}
 </style>
+
 </head>
 <body>
 <div id="app"></div>
@@ -2531,7 +2542,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v379';
+const APP_BUILD = 'v380';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -5640,9 +5651,10 @@ function priceRowsCard_(main, product){
   const def = defaultUnitLabel_(main, product);
   const smallOn = (pi.big==null) || def===pi.smallLabel;
   const bigOn = !smallOn;
-  const small = `<span class="pp ${smallOn?'on':''}"><i>${esc(pi.smallLabel)}</i><b>${fmtMoney_(pi.small)}</b></span>`;
+  const cls_ = v => { const t = fmtMoney_(v); return t.length>=10 ? 'xlng' : (t.length>=8 ? 'lng' : ''); };
+  const small = `<span class="pp ${smallOn?'on':''}"><i>${esc(pi.smallLabel)}</i><b class="${cls_(pi.small)}">${fmtMoney_(pi.small)}</b></span>`;
   const big = pi.big!=null
-    ? `<span class="pp ${bigOn?'on':''}"><i>${esc(pi.bigLabel)} · ${pi.content}</i><b>${fmtMoney_(pi.big)}</b></span>`
+    ? `<span class="pp ${bigOn?'on':''}"><i>${esc(pi.bigLabel)} · ${pi.content}</i><b class="${cls_(pi.big)}">${fmtMoney_(pi.big)}</b></span>`
     : '';
   return `<div class="pt-price">${small}${big}</div>`;
 }
@@ -5650,9 +5662,9 @@ function shPriceStrip_(main, product, skey, scolor, sunit){
   const pi = itemPriceInfo_(main, product, '');
   if(!pi) return '';
   const on = sunit || pi.smallLabel;
-  const kv = `data-act="set-color-unit-btn" data-key="${skey||''}" data-val="${esc(scolor||'')}"`;
-  const small = `<span class="sp ${on===pi.smallLabel?'on':''}" role="button" ${kv} data-unit="${esc(pi.smallLabel)}"><i>${esc(pi.smallLabel)}</i><span class="pv"><b>${fmtMoney_(pi.small)}</b><u>ج.م</u></span></span>`;
-  const big = pi.big!=null ? `<span class="sp ${on===pi.bigLabel?'on':''}" role="button" ${kv} data-unit="${esc(pi.bigLabel)}"><i>${esc(pi.bigLabel)} · ${pi.content} ${esc(pi.smallLabel)}</i><span class="pv"><b>${fmtMoney_(pi.big)}</b><u>ج.م</u></span></span>` : '';
+  const cls2_ = v => { const t = fmtMoney_(v); return t.length>=10 ? 'xlng' : (t.length>=8 ? 'lng' : ''); };
+  const small = `<span class="sp ${on===pi.smallLabel?'on':''}"><i>${esc(pi.smallLabel)}</i><span class="pv"><b class="${cls2_(pi.small)}">${fmtMoney_(pi.small)}</b><u>ج.م</u></span></span>`;
+  const big = pi.big!=null ? `<span class="sp ${on===pi.bigLabel?'on':''}"><i>${esc(pi.bigLabel)} · ${pi.content} ${esc(pi.smallLabel)}</i><span class="pv"><b class="${cls2_(pi.big)}">${fmtMoney_(pi.big)}</b><u>ج.م</u></span></span>` : '';
   return `<div class="sh-salah">اللهم صل على سيدنا محمد</div>
   <div class="sh-price">${small}${big}</div>`;
 }
@@ -8212,7 +8224,7 @@ function renderProductSheet_(s, moveChip=''){
     const kv = `data-key="${k}" data-val="${esc(c)}"`;
     const hx = colorHex_(c);
     const units = s.unitOptions.length>1 ? `<span class="sh-units" role="group" aria-label="الوحدة">${s.unitOptions.map(u=>`<button type="button" class="sh-unit ${unitType===u?'on':''}" data-act="set-color-unit-btn" ${kv} data-unit="${esc(u)}">${esc(u)}</button>`).join('')}</span>` : '';
-    const qline = sc.length===1 ? '' : `<div class="sh-qline">
+    const qline = `<div class="sh-qline">
         <button type="button" class="sh-pm" data-act="staged-qty-dec" ${kv} aria-label="نقّص">−</button>
         <input class="sh-qin" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${q>0?q:''}" data-act="staged-qty-input" ${kv} aria-label="الكمية ${esc(c)}">
         <button type="button" class="sh-pm plus" data-act="staged-qty-inc" ${kv} aria-label="زوّد">+</button>
@@ -8240,9 +8252,7 @@ function renderProductSheet_(s, moveChip=''){
         <button type="button" class="sh-x" data-act="cancel-staged" data-key="${k}" aria-label="إغلاق">✕</button>
       </div>
       <div class="sh-scroll">${moveChip}${shPriceStrip_(main,n,k,(sc[0]||''),(sc[0]?s.units[sc[0]]:s.unitOptions[0]))}${dots}<div class="sh-lbl">الكمية</div>${qtys}${lowNote}</div>
-      ${sc.length?(sc.length===1
-        ? `<div class="sh-foot"><span class="sh-fq"><button type="button" class="sh-fb" data-act="staged-qty-dec" data-key="${k}" data-val="${esc(sc[0])}" aria-label="نقّص">−</button><b>${Number(s.qtys[sc[0]])||0}</b><button type="button" class="sh-fb plus" data-act="staged-qty-inc" data-key="${k}" data-val="${esc(sc[0])}" aria-label="زوّد">+</button></span><button type="button" class="sh-go ${ready?'':'dim'}" data-act="confirm-staged" data-key="${k}">${label}</button></div>`
-        : `<button type="button" class="sh-go ${ready?'':'dim'}" data-act="confirm-staged" data-key="${k}">${label}</button>`):''}
+      ${sc.length?`<button type="button" class="sh-go ${ready?'':'dim'}" data-act="confirm-staged" data-key="${k}">${label}</button>`:''}
     </div></div>`;
 }
 
