@@ -2568,7 +2568,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v383';
+const APP_BUILD = 'v384';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -5806,7 +5806,7 @@ function cartTotalsHtml_(cart){
     if(up == null){ unpriced++; return; }
     sum += up * (Number(it.qty) || 0);
   });
-  return '<div class="carttotal inv"><span>إجمالي الفاتورة</span><b>' + fmtMoney_(roundMoney_(sum)) + ' ج.م</b></div>'
+  return '<div class="carttotal inv"><span>إجمالي الطلب</span><b>' + fmtMoney_(roundMoney_(sum)) + ' ج.م</b></div>'
     + (unpriced ? '<div class="cartnote">' + unpriced + ' صنف من غير سعر — مش داخل في الإجمالي</div>' : '');
 }
 function defaultUnitLabel_(main, product){
@@ -6998,6 +6998,7 @@ function preloadLogos_(srcs){
 async function buildShortageImageGroup(order, groupKey, opts){
   opts = opts || {};
   const withPrice = !!opts.withPrice;
+  const variant = [1,2,3,4].indexOf(Number(opts.variant)) >= 0 ? Number(opts.variant) : 4;   // ٤ = الخليط المختار (١+٣)، ١ و٢ و٣ بدائل
   if(state.catalogReviewRequired)throw new Error("AVAILABILITY_UNCERTAIN");
   if(!(await ensureLibs_('html2canvas'))) return null;
   const group = SHORTAGE_IMG_GROUPS_[groupKey];
@@ -7009,15 +7010,12 @@ async function buildShortageImageGroup(order, groupKey, opts){
 
   const date = new Date(order.ts);
   const dateStr = date.toLocaleDateString('ar-EG-u-nu-latn',{day:'2-digit',month:'2-digit',year:'numeric'});
+  const timeStr = date.toLocaleTimeString('ar-EG-u-nu-latn',{hour:'2-digit',minute:'2-digit'});
 
-  // الأصناف باللفة لمجموعات اللفة (أو بالعود لو الكمية أقل من لفة كاملة)،
-  // وبباقي وحداتها الصغيرة لغير كده
+  // الكمية المعروضة: لفة/عود لمجموعات اللفة، أو الوحدة الصغيرة لباقي الأصناف
   const rows = relevant.map(it=>{
     const norm = normalizeItemToSmallUnit(it);
     if(ROLL_GROUPS_.includes(it.main)){
-      // ⚠️ لو الكمية مش لفة كاملة بالظبط (زي 1.4 لفة)، بنقسمها لجزئين واضحين:
-      // عدد اللفات الكاملة + الباقي بالعود — بدل ما تتعرض كسر لفة مش مفهوم
-      // عمليًا لأمين المخزن (زي "1.4 لفة"). بيتعرضوا مع بعض "1 لفة + 3 عود".
       const cat = findCatalogItem(it.main, it.product, it.color);
       const content = Number(cat && cat.unit) || 1;
       const split = splitRollsAndRods_(norm.qty, content);
@@ -7036,125 +7034,344 @@ async function buildShortageImageGroup(order, groupKey, opts){
     groupsMap.get(r.main).push(r);
   });
   const orderedMains = group.mains.filter(m=>groupsMap.has(m));
-  // 🏷️ لوجو كل قطاع في الطلب (كرافت/نيو/كومبن/اكسسوارات) — في الهيدر وفي شريط كل قطاع
   const logoOf_ = m => sectorLogo_(groupOfMain_(m));
   await preloadLogos_(orderedMains.map(logoOf_));
-  const headLogos_ = orderedMains.map(logoOf_).filter(Boolean)
-    .map(src=>`<img src="${src}" style="height:40px;width:auto;background:#fff;border:1px solid #DCE4EC;border-radius:8px;padding:3px 8px;object-fit:contain;">`).join('');
 
-  // صف واحد مسطّح لكل الأصناف، بالقطاع الأول وبعدين باللون جوه القطاع —
-  // زي عرض السعر بالظبط: كل مجموعة لون بتاخد هيدر فرعي لوحدها بدل ما اللون
-  // يتكرر مكتوب جنب كل صنف صنف.
-  const flat = [];
+  const secInfo_ = new Map();
+  orderedMains.forEach(m=>{
+    const items = groupsMap.get(m);
+    const rollsSum = items.reduce((a,it)=>a+(Number(it.rollQty)||0), 0);
+    const rodsSum  = items.reduce((a,it)=>a+(Number(it.rodQty)||0), 0);
+    const parts = [];
+    if(rollsSum>0) parts.push(Math.round(rollsSum*10)/10 + ' لفة');
+    if(rodsSum>0)  parts.push(Math.round(rodsSum*10)/10 + ' عود');
+    const money = roundMoney_(items.reduce((a,it)=>a+(storedLineTotal_(it)||0), 0));
+    secInfo_.set(m, { qtyText: parts.join(' + '), money: money, count: items.length });
+  });
+  const invoiceTotal_ = roundMoney_(rows.reduce((a,it)=>a+(storedLineTotal_(it)||0), 0));
+  const unitsTotal_   = rows.reduce((a,it)=>a+(Number(it.qty)||0), 0);
+  const rollsTotal_   = rows.reduce((a,it)=>a+(Number(it.rollQty)||0), 0);
+
+  const num = 'direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;';
+  const distName_ = asText(order.distName).trim();
+  const distRegion_ = asText(order.distRegion).trim();
+  const ph = orderPhones_(order);
+  const phTxt = ph ? (ph.local || ph.intl || '') : '';
+  const COLS = withPrice ? 5 : 3;
+  const colW = variant === 4
+    ? (withPrice ? ['38px','auto','124px','158px','184px'] : ['38px','auto','190px'])
+    : (withPrice ? ['48px','auto','128px','138px','160px'] : ['48px','auto','190px']);
+
+  // ══════════════════ ثيم كل تصميم ══════════════════
+  const T = variant === 4 ? {
+    wrapBg:'#FFFFFF', accent:'#0F2B46',
+    thBg:'#F4F6F8', thBorder:'#DDE3EA', thColor:'#33475B', thWeight:'900',
+    rowBorder:'#E8EDF2', zebra:'#FFFFFF', nameColor:'#0F1F38', qtyColor:'#33475B',
+    secBg:'#F2F5F8', secFg:'#0F2B46', secBorder:'#DDE3EA',
+    colorBg:'transparent', colorFg:'#8A97A6',
+    priceColor:'#33475B', totalColor:'#0F1F38',
+    footBg:'#F7F9FB', footFg:'#0F1F38'
+  } : variant === 2 ? {
+    wrapBg:'#FFFFFF', accent:'#0F2B46',
+    thBg:'#FFFFFF', thBorder:'#DDE3EA', thColor:'#5A6B7D', thWeight:'800',
+    rowBorder:'#EEF1F4', zebra:'#FAFBFD', nameColor:'#0F2B46', qtyColor:'#0F2B46',
+    secBg:'#FFFFFF', secFg:'#0F2B46', secBorder:'#DDE3EA',
+    colorBg:'#FFFFFF', colorFg:'#8A97A6',
+    priceColor:'#33475B', totalColor:'#0F2B46',
+    footBg:'#0F2B46', footFg:'#FFFFFF'
+  } : variant === 3 ? {
+    wrapBg:'#FFFFFF', accent:'#002050',
+    thBg:'#E8EEF5', thBorder:'#9FB2C6', thColor:'#002050', thWeight:'900',
+    rowBorder:'#C3D0DD', zebra:'#FFFFFF', nameColor:'#002050', qtyColor:'#002050',
+    secBg:'#EEF3F8', secFg:'#002050', secBorder:'#9FB2C6',
+    colorBg:'#F7F9FC', colorFg:'#5A6B7D',
+    priceColor:'#002050', totalColor:'#002050',
+    footBg:'#F7F9FC', footFg:'#002050'
+  } : {
+    wrapBg:'#FFFFFF', accent:'#1080C0',
+    thBg:'#EAF3FB', thBorder:'#C9D8E6', thColor:'#002050', thWeight:'800',
+    rowBorder:'#E6EDF4', zebra:'#F7FAFD', nameColor:'#002050', qtyColor:'#1080C0',
+    secBg:'#4FA8DC', secFg:'#002050', secBorder:'transparent',
+    colorBg:'#D6E7F8', colorFg:'#002050',
+    priceColor:'#0F1F38', totalColor:'#0F1F38',
+    footBg:'#F7FAFD', footFg:'#002050'
+  };
+
+  const th  = 'border:1px solid ' + T.thBorder + ';background:' + T.thBg + ';color:' + T.thColor + ';font-weight:' + (variant===4?'900':T.thWeight) + ';font-size:' + (variant===4?'16.6px':'13.4px') + ';padding:' + (variant===4?'8px 4px':'10px 8px') + ';text-align:center;line-height:1.3;';
+  const tdi = 'border-bottom:1px solid ' + T.rowBorder + ';padding:' + (variant===4?'5px 3px':'8px') + ';font-size:14.2px;vertical-align:middle;'
+            + (variant === 3 ? 'border-left:1px solid ' + T.rowBorder + ';' : '')
+            + (variant === 4 ? 'border-left:1px solid #EDF2F7;' : '');
+
+  // لون البراند لكل قطاع (من ألوان اللوجو نفسه) — الباند بيبقى بلون القسم وكتابة بيضا
+  const secColor_ = function(m){
+    const n = String(m || '');
+    if(/كومبن/.test(n)) return '#1B4C8F';
+    if(/كرافت/.test(n)) return '#0B5FA5';
+    if(/نيو/.test(n))   return '#5E9E2A';
+    if(/اكسسوار|اكسا/.test(n)) return '#1D5FA8';
+    return '#475569';
+  };
+  const sectionRow_ = function(m){
+    const si = secInfo_.get(m) || { qtyText:'', money:0, count:0 };
+    const chip = (txt, strong) => '<span style="font-size:' + (strong?'14px':'13px') + ';font-weight:800;' + num + 'color:' + T.secFg + ';background:' + (variant===1?'#fff':'transparent') + ';border:' + (variant===1?'none':'1px solid ' + T.secBorder) + ';border-radius:6px;padding:' + (variant===1?'3px 9px':'4px 10px') + ';">' + txt + '</span>';
+    if(variant === 4){
+      const c = secColor_(m);
+      return '<tr><td colspan="' + COLS + '" style="padding:0;border:none;">'
+        + '<div style="display:flex;align-items:center;gap:10px;background:' + c + ';color:#FFFFFF;font-weight:900;font-size:17.4px;padding:7px 12px;margin-top:10px;border-radius:4px;">'
+        + (logoOf_(m) ? '<img src="' + logoOf_(m) + '" style="height:26px;width:auto;background:#fff;border-radius:4px;padding:2px 7px;object-fit:contain;">' : '')
+        + '<span style="flex:1;letter-spacing:.2px;">' + esc(m) + '</span>'
+        + (si.qtyText ? '<span style="font-size:13.6px;font-weight:800;color:#EAF2FB;">' + esc(si.qtyText) + '</span>' : '')
+        + (withPrice && si.money ? '<span style="font-size:15.6px;font-weight:900;color:#FFFFFF;' + num + '">' + fmtMoney_(si.money) + ' ج.م</span>' : '')
+        + '</div></td></tr>';
+    }
+    if(variant === 1){
+      return '<tr><td colspan="' + COLS + '" style="padding:0;border:none;">'
+        + '<div style="display:flex;align-items:center;gap:10px;background:' + T.secBg + ';color:' + T.secFg + ';font-weight:900;font-size:' + (variant===4?'16.6px':'15.4px') + ';padding:' + (variant===4?'6px 10px':'8px 12px') + ';margin-top:' + (variant===4?'8px':'10px') + ';border-radius:6px;">'
+        + (logoOf_(m) ? '<img src="' + logoOf_(m) + '" style="height:26px;width:auto;background:#fff;border-radius:5px;padding:2px 7px;object-fit:contain;">' : '')
+        + '<span style="flex:1;">' + esc(m) + '</span>'
+        + (si.qtyText ? chip('إجمالي القسم: ' + si.qtyText) : '')
+        + (withPrice && si.money ? chip(fmtMoney_(si.money) + ' ج.م', true) : '')
+        + '</div></td></tr>';
+    }
+    if(variant === 2){
+      return '<tr><td colspan="' + COLS + '" style="padding:0;border:none;">'
+        + '<div style="display:flex;align-items:center;gap:10px;padding:14px 4px 8px;border-bottom:2px solid ' + T.secBorder + ';margin-top:6px;">'
+        + (logoOf_(m) ? '<img src="' + logoOf_(m) + '" style="height:22px;width:auto;object-fit:contain;">' : '')
+        + '<span style="font-weight:900;font-size:15.6px;color:' + T.secFg + ';">' + esc(m) + '</span>'
+        + '<span style="flex:1;"></span>'
+        + (si.qtyText ? '<span style="font-size:12.6px;font-weight:800;color:#8A97A6;">' + esc(si.qtyText) + '</span>' : '')
+        + (withPrice && si.money ? '<span style="font-size:14px;font-weight:900;color:' + T.secFg + ';' + num + '">' + fmtMoney_(si.money) + ' ج.م</span>' : '')
+        + '</div></td></tr>';
+    }
+    return '<tr><td colspan="' + COLS + '" style="padding:0;border:none;">'
+      + '<div style="display:flex;align-items:center;gap:10px;background:' + T.secBg + ';border-top:1px solid ' + T.secBorder + ';border-bottom:2px solid ' + T.secBorder + ';color:' + T.secFg + ';font-weight:900;font-size:15px;padding:7px 12px;margin-top:12px;">'
+      + (logoOf_(m) ? '<img src="' + logoOf_(m) + '" style="height:24px;width:auto;background:#fff;border:1px solid ' + T.secBorder + ';border-radius:4px;padding:1px 6px;object-fit:contain;">' : '')
+      + '<span style="flex:1;">' + esc(m) + '</span>'
+      + (si.qtyText ? chip('إجمالي القسم: ' + si.qtyText) : '')
+      + (withPrice && si.money ? chip(fmtMoney_(si.money) + ' ج.م', true) : '')
+      + '</div></td></tr>';
+  };
+
+  const colorRow_ = function(label){
+    if(variant === 4){
+      return '<tr><td colspan="' + COLS + '" style="padding:0;border:none;">'
+        + '<div style="padding:7px 10px 3px;font-size:13.4px;font-weight:800;color:#8A97A6;">' + esc(label) + '</div>'
+        + '</td></tr>';
+    }
+    if(variant === 2){
+      return '<tr><td colspan="' + COLS + '" style="padding:0;border:none;">'
+        + '<div style="display:flex;align-items:center;gap:8px;padding:9px 4px 5px;">'
+        + '<span style="width:7px;height:7px;border-radius:50%;background:' + T.accent + ';flex:none;"></span>'
+        + '<span style="font-size:13px;font-weight:900;color:#5A6B7D;">' + esc(label) + '</span>'
+        + '<span style="flex:1;height:1px;background:' + T.secBorder + ';"></span></div>'
+        + '</td></tr>';
+    }
+    return '<tr><td colspan="' + COLS + '" style="padding:0;border:none;">'
+      + '<div style="background:' + T.colorBg + ';border-right:4px solid ' + T.accent + ';color:' + T.colorFg + ';font-weight:900;font-size:' + (variant===4?'13.8px':'13px') + ';padding:' + (variant===4?'3px 10px':'5px 12px') + ';margin-top:' + (variant===4?'4px':'6px') + ';' + (variant===3?'border-top:1px solid ' + T.secBorder + ';border-bottom:1px solid ' + T.secBorder:'border-radius:4px;') + '">◂ ' + esc(label) + '</div>'
+      + '</td></tr>';
+  };
+
+  const itemRow_ = function(it, idx, hideColor){
+    // سطر العود مظلل أصفر زي ورقة الطلب — وبيتحول رمادي فاتح في الطباعة أبيض وأسود
+    const isRod_ = String(it.unitType || '').trim() === 'عود';
+    // التصميم ٤: اللون الوحيد هو أصفر سطور العود — غير المتاح بيتعلّم بأيقونة صغيرة
+    const bg = (variant === 4)
+      ? (isRod_ ? '#FFF0C2' : '#FFFFFF')
+      : (it._un ? (variant===2 ? '#FEF6F6' : '#FDECEC') : (idx%2===0 ? '#FFFFFF' : T.zebra));
+    const nameClr = (it._un && variant !== 4) ? '#B91C1C' : T.nameColor;
+    const qtyClr  = (it._un && variant !== 4) ? '#B91C1C' : T.qtyColor;
+    const badge = it._un
+      ? (variant === 4
+        ? ''
+        : (variant === 2
+          ? '<span style="color:#C02626;border:1px solid #E9B4B4;background:#fff;border-radius:5px;padding:1px 8px;font-size:11.6px;font-weight:800;white-space:nowrap;flex:none;">غير متاح</span>'
+          : '<span style="background:#DC2626;color:#fff;border-radius:6px;padding:2px 9px;font-size:12px;font-weight:800;white-space:nowrap;flex:none;">غير متاح</span>'))
+      : '';
+    // التصميم ٤: بدل البادج، سطر ملاحظة أحمر قدام الصنف
+    // علامة صغيرة جنب الاسم زي «مقاس خاص» في تطبيق الأبواب
+    const unNote = (it._un && variant === 4)
+      ? '<span style="display:inline-flex;align-items:center;gap:4px;margin-right:8px;vertical-align:middle;white-space:nowrap;">'
+        + '<span style="display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:#DC2626;color:#fff;font-size:10.5px;font-weight:900;line-height:1;">!</span>'
+        + '<span style="color:#C02626;font-size:12.4px;font-weight:800;">غير متوفر حالياً</span></span>'
+      : '';
+    const up = storedUnitPrice_(it), lt = storedLineTotal_(it);
+    const unitLbl = orderUnitLabel_(it) || '';
+    // التصميم ٤: رسمة أصغر ومسافات أضيق + خط أكبر وأتقل
+    const shapeHtml = variant === 4
+      ? (function(){
+          const id = shapeIdOfItem_(it), d = id && SHAPE_DATA_[id];
+          const lg = sectorLogo_(groupOfMain_((it && it.main) || '')), d2 = lg && LOGO_DATA_[lg];
+          const src = d || d2;
+          return src ? '<img src="' + src + '" style="width:34px;height:23px;object-fit:contain;background:#fff;border:1px solid #DCE4EC;border-radius:3px;flex:none;margin-left:4px;">' : '';
+        })()
+      : rowShapePdf_(it);
+    const nmSize = variant === 4 ? '20px' : '14.6px';
+    const qtSize = variant === 4 ? '20px' : '14.6px';
+    const prSize = variant === 4 ? '19px' : '14.2px';
+    const ttSize = variant === 4 ? '20px' : '14.8px';
+    return '<tr style="background:' + bg + ';">'
+      + '<td style="' + tdi + 'text-align:center;color:#8A8470;font-weight:900;font-size:' + (variant===4?'13.4px':'12.4px') + ';' + (it._un && variant!==2 && variant!==4 ? 'border-right:4px solid #DC2626;' : '') + '">' + (idx+1) + '</td>'
+      + '<td style="' + tdi + '"><div style="display:flex;align-items:center;gap:' + (variant===4?'2px':'8px') + ';">' + shapeHtml
+      + '<span style="flex:1;' + (variant===4?'width:100%;':'') + 'font-weight:' + (variant===4?'900':'800') + ';font-size:' + nmSize + ';color:' + nameClr + ';line-height:1.3;">' + esc(it.name || it.product)
+      + ((it.color && !hideColor) ? ' <span style="color:#6B7A8C;font-size:' + (variant===4?'13px':'12.4px') + ';font-weight:800;">- ' + esc(it.color) + '</span>' : '') + unNote + '</span>'
+      + badge + '</div></td>'
+      + '<td style="' + tdi + 'text-align:center;font-weight:' + (variant===4?'900':'800') + ';font-size:' + qtSize + ';color:' + qtyClr + ';white-space:nowrap;">' + esc(it.dispLabel || '') + '</td>'
+      + (withPrice ? '<td style="' + tdi + 'text-align:center;font-weight:900;font-size:' + prSize + ';color:' + T.priceColor + ';' + num + '">' + (up != null ? fmtMoney_(up) : '—')
+          + (unitLbl ? '<div style="font-size:' + (variant===4?'11.6px':'11px') + ';color:#8A97A6;font-weight:800;direction:rtl;">لكل ' + esc(unitLbl) + '</div>' : '') + '</td>' : '')
+      + (withPrice ? '<td style="' + tdi + 'text-align:center;font-weight:900;font-size:' + ttSize + ';color:' + ((it._un && variant!==4) ? '#B91C1C' : T.totalColor) + ';' + num + '">' + (lt != null ? fmtMoney_(lt) + ' ج.م' : '—') + '</td>' : '')
+      + '</tr>';
+  };
+
+  // ═══ تقسيم الصفحات: ٢٢ صنف في الصفحة ═══
+  const ROWS_PER_PAGE_ = variant === 4 ? 24 : 22;
+  const pages = [];
+  let cur = [], curItems = 0, curMain = null, curColor = null;
   orderedMains.forEach(main=>{
     const items = groupsMap.get(main);
-    const colorOrder = [];
-    const byColor = new Map();
+    const colorOrder = []; const byColor = new Map();
     items.forEach(it=>{
       const c = asText(it.color);
       if(!byColor.has(c)){ byColor.set(c, []); colorOrder.push(c); }
       byColor.get(c).push(it);
     });
     const multiColor = colorOrder.filter(c=>c).length > 1 || (colorOrder.length>1 && colorOrder.some(c=>c));
-    let firstInMain = true;
     colorOrder.forEach(colorKey=>{
-      let firstInColor = true;
       byColor.get(colorKey).forEach(it=>{
-        flat.push(Object.assign({}, it, {
-          sectionStart: firstInMain,
-          sectionLabel: main,
-          colorStart: multiColor && !!colorKey && firstInColor,
-          colorLabel: multiColor ? colorKey : null
-        }));
-        firstInMain = false; firstInColor = false;
+        if(curItems >= ROWS_PER_PAGE_){
+          pages.push(cur); cur = []; curItems = 0; curMain = null; curColor = null;
+        }
+        if(curMain !== main){ cur.push({ t:'main', v:main }); curMain = main; curColor = null; }
+        if(multiColor && colorKey && curColor !== colorKey){ cur.push({ t:'color', v:colorKey }); curColor = colorKey; }
+        cur.push({ t:'item', v:it, hideColor: !!(multiColor && colorKey) });
+        curItems++;
       });
     });
   });
+  if(cur.length || !pages.length) pages.push(cur);
 
-  // إجمالي كل قطاع من القطاعات المحسوبة باللفة (كرافت/نيو/كومبن) — ممكن
-  // يبقى فيه إجمالي لفات وإجمالي عيدان مع بعض لو فيه أصناف اتعرضت بالعود
-  // (كميات أقل من لفة كاملة)، فبنعرض الاتنين لو موجودين.
-  const totals = orderedMains
-    .filter(m=>SHORTAGE_TOTAL_MAINS_.includes(m))
-    .map(m=>{
-      const items = groupsMap.get(m);
-      const rollsSum = items.reduce((a,it)=>a+(Number(it.rollQty)||0), 0);
-      const rodsSum = items.reduce((a,it)=>a+(Number(it.rodQty)||0), 0);
-      const parts = [];
-      if(rollsSum>0) parts.push(Math.round(rollsSum*10)/10 + ' لفة');
-      if(rodsSum>0) parts.push(Math.round(rodsSum*10)/10 + ' عود');
-      return { main: m, text: parts.join(' + ') };
-    })
-    .filter(t=>t.text);
+  // ═══ هيدر كل تصميم ═══
+  const headHtml_ = function(p){
+    const metaLine = [
+      order.warehouse ? 'مخزن ' + asText(order.warehouse) : '',
+      dateStr, timeStr,
+      pages.length>1 ? ('صفحة ' + (p+1) + ' من ' + pages.length) : ''
+    ].filter(Boolean).join('  ·  ');
+    const distBlock = function(color, muted){
+      return '<div style="text-align:left;font-size:12.8px;font-weight:800;line-height:1.75;color:' + color + ';flex:none;">'
+        + '<div>الموزع: ' + esc(distName_ || '—') + '</div>'
+        + '<div style="font-weight:700;color:' + muted + ';">المنطقة: ' + esc(distRegion_ || '—') + '</div>'
+        + '<div style="font-weight:700;color:' + muted + ';' + num + '">' + esc(phTxt || '—') + '</div>'
+        + '</div>';
+    };
+    if(variant === 2){
+      return '<div style="background:' + T.accent + ';border-radius:12px;padding:16px 18px;display:flex;align-items:center;gap:14px;">'
+        + '<img src="' + logoSrc_() + '" style="width:54px;height:54px;border-radius:10px;object-fit:contain;background:#fff;padding:4px;flex:none;">'
+        + '<div style="flex:1;min-width:0;">'
+        + '<div style="font-size:21px;font-weight:900;color:#fff;line-height:1.3;">طلب شراء <span style="font-size:15px;font-weight:800;color:#9FC4E8;">· اوردر #' + esc(orderNoDisplay_(order)) + ' · ' + esc(group.label) + '</span></div>'
+        + '<div style="font-size:12.6px;color:#B9CBDD;margin-top:4px;">' + esc(metaLine) + '</div>'
+        + '</div>'
+        + distBlock('#FFFFFF', '#B9CBDD')
+        + '</div>';
+    }
+    if(variant === 4){
+      const cell = function(label, val, last){
+        return '<td style="border-left:' + (last ? 'none' : '1px solid #C9D8E6') + ';padding:8px 12px;width:20%;">' + label
+          + '<br><span style="font-weight:700;color:#33475B;">' + esc(val || '—') + '</span></td>';
+      };
+      return '<div style="border:1px solid #DDE3EA;">'
+        + '<div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid #DDE3EA;">'
+        + '<img src="' + logoSrc_() + '" style="width:52px;height:52px;border-radius:8px;object-fit:contain;background:#fff;border:1px solid #DCE4EC;padding:3px;flex:none;">'
+        + '<div style="flex:1;"><div style="font-size:22px;font-weight:900;color:' + T.accent + ';line-height:1.25;">طلب شراء</div>'
+        + '<div style="font-size:12.8px;color:#5A6B7D;margin-top:2px;font-weight:800;">رقم #' + esc(orderNoDisplay_(order)) + ' <span style="color:#1080C0;">· ' + esc(group.label) + '</span></div></div>'
+        + '<div style="text-align:left;font-size:12.2px;color:#5A6B7D;font-weight:800;line-height:1.6;">' + (pages.length>1 ? ('صفحة ' + (p+1) + ' من ' + pages.length) : '') + '</div>'
+        + '</div>'
+        + '<table style="width:100%;border-collapse:collapse;font-size:12.6px;color:' + T.accent + ';font-weight:800;">'
+        + '<tr>'
+        + cell('الموزع', distName_)
+        + cell('المنطقة', distRegion_)
+        + cell('الهاتف', phTxt)
+        + cell('المخزن', order.warehouse ? asText(order.warehouse) : '')
+        + cell('التاريخ', dateStr + ' · ' + timeStr, true)
+        + '</tr></table></div>';
+    }
+    if(variant === 3){
+      return '<div style="border:2px solid ' + T.accent + ';padding:0;">'
+        + '<div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid ' + T.secBorder + ';">'
+        + '<img src="' + logoSrc_() + '" style="width:50px;height:50px;border-radius:8px;object-fit:contain;background:#fff;border:1px solid ' + T.secBorder + ';padding:3px;flex:none;">'
+        + '<div style="flex:1;"><div style="font-size:20px;font-weight:900;color:' + T.accent + ';">طلب شراء</div>'
+        + '<div style="font-size:12.4px;color:#5A6B7D;margin-top:2px;">اوردر رقم #' + esc(orderNoDisplay_(order)) + ' · ' + esc(group.label) + '</div></div>'
+        + '<div style="text-align:left;font-size:12.4px;color:#5A6B7D;font-weight:800;">' + esc(dateStr) + '<br>' + esc(timeStr) + (pages.length>1 ? '<br>صفحة ' + (p+1) + ' من ' + pages.length : '') + '</div>'
+        + '</div>'
+        + '<table style="width:100%;border-collapse:collapse;font-size:12.8px;color:' + T.accent + ';font-weight:800;">'
+        + '<tr>'
+        + '<td style="border-left:1px solid ' + T.secBorder + ';padding:8px 12px;width:25%;">الموزع<br><span style="font-weight:700;color:#33475B;">' + esc(distName_ || '—') + '</span></td>'
+        + '<td style="border-left:1px solid ' + T.secBorder + ';padding:8px 12px;width:25%;">المنطقة<br><span style="font-weight:700;color:#33475B;">' + esc(distRegion_ || '—') + '</span></td>'
+        + '<td style="border-left:1px solid ' + T.secBorder + ';padding:8px 12px;width:25%;">الهاتف<br><span style="font-weight:700;color:#33475B;' + num + '">' + esc(phTxt || '—') + '</span></td>'
+        + '<td style="padding:8px 12px;width:25%;">المخزن<br><span style="font-weight:700;color:#33475B;">' + esc(order.warehouse ? asText(order.warehouse) : '—') + '</span></td>'
+        + '</tr></table>'
+        + '</div>';
+    }
+    return '<div style="display:flex;align-items:flex-start;gap:14px;border-bottom:3px solid ' + T.accent + ';padding-bottom:12px;">'
+      + '<img src="' + logoSrc_() + '" style="width:56px;height:56px;border-radius:10px;object-fit:contain;background:#fff;border:1px solid #DCE4EC;padding:4px;flex:none;">'
+      + '<div style="flex:1;min-width:0;">'
+      + '<div style="font-size:21px;font-weight:800;color:#002050;line-height:1.3;">طلب شراء · رقم #' + esc(orderNoDisplay_(order)) + ' <span style="font-size:15px;color:#1080C0;">· ' + esc(group.label) + '</span></div>'
+      + '<div style="font-size:12.8px;color:#6B7A8C;margin-top:4px;">' + esc(metaLine) + '</div>'
+      + '</div>'
+      + distBlock('#002050', '#6B7A8C')
+      + '</div>';
+  };
 
-  // 📄 الورقة دلوقتي ليها شكل ثابت: عمودين، كل عمود 15 سطر بالظبط
-  // (= 30 صنف للصفحة). الزيادة بتروح لصفحة/صورة جديدة بنفس المقاس بالظبط،
-  // بدل ما الورقة تتمدّد وتطول والخط يصغّر عشان يدخل فيها (اللي كان بيخلي
-  // كل صورة بحجم وشكل مختلف حسب عدد الأصناف).
-  // 🗜️ للطلبات الكبيرة (أكتر من 30 صنف) بنكثّف الأعمدة لـ 18 سطر بدل 15،
-  // وبنقلّل المسافات (padding/font) عشان الطلبية الكبيرة تفضل في ورقة واحدة
-  // بدل ما تتقسّم صفحتين، مع الحفاظ على المسافات الواسعة المريحة للطلبات
-  // الصغيرة العادية.
-  const isCompact_ = flat.length > 30;
-  const ROWS_PER_COL_ = isCompact_ ? 18 : 15;
-  const PER_PAGE_ = ROWS_PER_COL_ * 2;
-  const pages = [];
-  for(let i=0; i<flat.length; i+=PER_PAGE_){
-    pages.push(flat.slice(i, i+PER_PAGE_));
-  }
-  if(!pages.length) pages.push([]);
-
-  const rowPad_ = isCompact_ ? '6px 8px' : '9px 8px';
-  const rowFont_ = isCompact_ ? '17px' : '20px';
-  const idxFont_ = isCompact_ ? '12px' : '14px';
-  const colorFont_ = isCompact_ ? '13px' : '15px';
-  const secPad_ = isCompact_ ? '5px 10px' : '7px 10px';
-  const secMargin_ = isCompact_ ? '7px' : '10px';
-  const colorPad_ = isCompact_ ? '4px 10px 4px 16px' : '5px 10px 5px 18px';
-  const colorMargin_ = isCompact_ ? '6px' : '8px';
-
-  const rowFontP_ = withPrice ? (isCompact_ ? '15.5px' : '17.5px') : rowFont_;
-  const priceFont_ = withPrice ? (isCompact_ ? '16px' : '18px') : rowFont_;
-  const priceSub_ = isCompact_ ? '10.5px' : '11.5px';
-  function rowsHTML(list, startIndex){
-    let html = '';
-    list.forEach((it,i)=>{
-      if(it.sectionStart && SHORTAGE_IMG_GROUPS_[groupKey].mains.length>1){
-        html += `<div style="padding:${secPad_};background:#4FA8DC;color:#002050;font-weight:800;font-size:15px;border-radius:6px;margin:${i===0?'0':secMargin_} 0 6px 0;display:flex;align-items:center;gap:10px;">${logoOf_(it.sectionLabel) ? `<img src="${logoOf_(it.sectionLabel)}" style="height:30px;width:auto;background:#fff;border-radius:6px;padding:2px 8px;object-fit:contain;">` : ''}<span>${esc(it.sectionLabel)}</span></div>`;
-      }
-      if(it.colorStart){
-        html += `<div style="padding:${colorPad_};background:#D6E7F8;border-right:3px solid #1080C0;color:#002050;font-weight:800;font-size:13px;border-radius:4px;margin:${(i===0||it.sectionStart)?'0':colorMargin_} 0 5px 0;">◂ ${esc(it.colorLabel)}</div>`;
-      }
-      // الصنف غير المتوفر: صف أحمر فاتح + اسم وكمية بالأحمر + شارة «غير متوفر»
-      const bg = it._un ? '#FDECEC' : (i%2===0 ? '#FFFFFF' : '#F3F6FA');
-      const nameClr_ = it._un ? '#B91C1C' : '#002050';
-      const qtyClr_ = it._un ? '#B91C1C' : '#1080C0';
-      const unBadge_ = it._un ? `<span style="background:#DC2626;color:#fff;border-radius:6px;padding:1px 9px;font-size:${colorFont_};font-weight:800;white-space:nowrap;">غير متاح</span>` : '';
-      html += `
-      <div style="display:flex;align-items:baseline;gap:8px;background:${bg};padding:${rowPad_};border-bottom:1px solid ${it._un ? '#F6C9C9' : '#DCE4EC'};border-radius:4px;${it._un ? 'border-right:4px solid #DC2626;' : ''}">
-        <span style="color:#8A8470;font-weight:800;font-size:${idxFont_};min-width:20px;">${startIndex+i+1}.</span>
-        ${rowShapePdf_(it)}
-        <span style="flex:1;font-weight:800;font-size:${withPrice ? rowFontP_ : rowFont_};color:${nameClr_};line-height:1.25;">
-          ${esc(it.name || it.product)}${(it.color && !it.colorLabel)?` <span style="color:#6B7A8C;font-size:${colorFont_};font-weight:700;">- ${esc(it.color)}</span>`:''}
-        </span>
-        ${unBadge_}
-        <span style="font-weight:800;font-size:${rowFont_};color:${qtyClr_};white-space:nowrap;">${esc(it.dispLabel||'')}</span>
-        ${withPrice ? `<span style="display:flex;flex-direction:column;align-items:flex-start;gap:1px;white-space:nowrap;flex:0 0 auto;min-width:118px;border-right:1px solid #DCE4EC;padding-right:10px;margin-right:2px;">
-          <span style="font-weight:900;font-size:${priceFont_};color:${it._un ? '#B91C1C' : '#0F1F38'};">${storedLineTotal_(it) != null ? fmtMoney_(storedLineTotal_(it)) + ' ج.م' : '—'}</span>
-          <span style="font-size:${priceSub_};color:#6B7A8C;font-weight:700;">${storedUnitPrice_(it) != null ? fmtMoney_(storedUnitPrice_(it)) + ' × ' + fmtQty_(Number(it.qty)||0) + ' ' + esc(orderUnitLabel_(it) || '') : 'السعر مش متاح'}</span>
-        </span>` : ''}
-      </div>`;
-    });
-    return html;
-  }
+  // ═══ فوتر كل تصميم ═══
+  const footHtml_ = function(){
+    if(variant === 2){
+      return '<div style="margin-top:18px;background:' + T.footBg + ';border-radius:12px;padding:14px 18px;display:flex;align-items:center;gap:18px;">'
+        + '<div style="display:flex;gap:22px;flex:1;color:#FFFFFF;">'
+        + '<div><div style="font-size:11.6px;color:#9FC4E8;font-weight:800;">عدد الأصناف</div><div style="font-size:17px;font-weight:900;' + num + '">' + rows.length + '</div></div>'
+        + '<div><div style="font-size:11.6px;color:#9FC4E8;font-weight:800;">إجمالي الوحدات</div><div style="font-size:17px;font-weight:900;' + num + '">' + fmtQty_(unitsTotal_) + '</div></div>'
+        + '<div><div style="font-size:11.6px;color:#9FC4E8;font-weight:800;">إجمالي اللفات</div><div style="font-size:17px;font-weight:900;' + num + '">' + fmtQty_(Math.round(rollsTotal_*10)/10) + '</div></div>'
+        + '</div>'
+        + (withPrice ? '<div style="text-align:left;"><div style="font-size:11.6px;color:#9FC4E8;font-weight:800;">إجمالي الطلب</div><div style="font-size:24px;font-weight:900;color:#fff;' + num + '">' + fmtMoney_(invoiceTotal_) + ' <span style="font-size:14px;">ج.م</span></div></div>' : '')
+        + '</div>';
+    }
+    if(variant === 3){
+      return '<div style="margin-top:16px;border:1px solid ' + T.secBorder + ';">'
+        + '<table style="width:100%;border-collapse:collapse;font-size:13px;color:' + T.footFg + ';">'
+        + '<tr>'
+        + '<td style="padding:9px 12px;border-left:1px solid ' + T.secBorder + ';font-weight:800;">عدد الأصناف<br><span style="font-size:17px;' + num + '">' + rows.length + '</span></td>'
+        + '<td style="padding:9px 12px;border-left:1px solid ' + T.secBorder + ';font-weight:800;">إجمالي الوحدات<br><span style="font-size:17px;' + num + '">' + fmtQty_(unitsTotal_) + '</span></td>'
+        + '<td style="padding:9px 12px;border-left:1px solid ' + T.secBorder + ';font-weight:800;">إجمالي اللفات<br><span style="font-size:17px;' + num + '">' + fmtQty_(Math.round(rollsTotal_*10)/10) + '</span></td>'
+        + (withPrice ? '<td style="padding:9px 12px;font-weight:900;background:#EEF3F8;">إجمالي الطلب<br><span style="font-size:19px;' + num + '">' + fmtMoney_(invoiceTotal_) + ' ج.م</span></td>' : '')
+        + '</tr></table>'
+        + '<div style="display:flex;justify-content:space-between;padding:10px 12px;border-top:1px solid ' + T.secBorder + ';font-size:12.4px;color:#5A6B7D;font-weight:800;">'
+        + '<span>توقيع المستلم: ..................................</span><span>توقيع أمين المخزن: ..................................</span>'
+        + '</div></div>';
+    }
+    return '<div style="margin-top:14px;display:flex;gap:10px;align-items:stretch;flex-wrap:nowrap;">'
+      + '<div style="flex:1;border:1px solid #DCE4EC;border-radius:10px;background:' + T.footBg + ';padding:10px 14px;display:flex;flex-direction:column;justify-content:center;">'
+      + '<span style="font-size:12.4px;color:#6B7A8C;font-weight:800;">عدد الأصناف</span><b style="font-size:18px;color:' + T.footFg + ';' + num + '">' + rows.length + '</b></div>'
+      + '<div style="flex:1;border:1px solid #DCE4EC;border-radius:10px;background:' + T.footBg + ';padding:10px 14px;display:flex;flex-direction:column;justify-content:center;">'
+      + '<span style="font-size:12.4px;color:#6B7A8C;font-weight:800;">إجمالي الوحدات</span><b style="font-size:18px;color:' + T.footFg + ';' + num + '">' + fmtQty_(unitsTotal_) + '</b></div>'
+      + '<div style="flex:1;border:1px solid #DCE4EC;border-radius:10px;background:' + T.footBg + ';padding:10px 14px;display:flex;flex-direction:column;justify-content:center;">'
+      + '<span style="font-size:12.4px;color:#6B7A8C;font-weight:800;">إجمالي اللفات</span><b style="font-size:18px;color:' + T.footFg + ';' + num + '">' + fmtQty_(Math.round(rollsTotal_*10)/10) + '</b></div>'
+      + (withPrice ? '<div style="flex:0 0 320px;border:' + (variant===4?'1.5px solid #C9D8E6':'1.5px solid #1080C0') + ';border-radius:10px;background:' + (variant===4?'#FFFFFF':'#F2F9FF') + ';padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;">'
+        + '<span style="font-size:14.6px;font-weight:900;color:#002050;">إجمالي الطلب</span>'
+        + '<b style="font-size:19px;font-weight:900;color:#002050;' + num + '">' + fmtMoney_(invoiceTotal_) + ' ج.م</b></div>' : '')
+      + '</div>'
+      ;
+  };
 
   const blobs = [];
+  let seqNo = 0;
   for(let p=0; p<pages.length; p++){
-    const pageItems = pages[p];
-    const pageStart = p * PER_PAGE_;
-    const colA = pageItems.slice(0, ROWS_PER_COL_);
-    const colB = pageItems.slice(ROWS_PER_COL_);
+    const page = pages[p];
     const isLast = (p === pages.length - 1);
+
+    let body = '';
+    page.forEach(e=>{
+      if(e.t === 'main') body += sectionRow_(e.v);
+      else if(e.t === 'color') body += colorRow_(e.v);
+      else { body += itemRow_(e.v, seqNo, !!e.hideColor); seqNo++; }
+    });
 
     const wrap = document.createElement('div');
     wrap.style.position='fixed'; wrap.style.top='-9999px'; wrap.style.left='-9999px';
@@ -7162,58 +7379,50 @@ async function buildShortageImageGroup(order, groupKey, opts){
     wrap.style.fontFamily = "'Cairo', sans-serif";
     wrap.style.direction='rtl';
     wrap.style.background='#FFFFFF';
-  // 🐞 بق حقيقي: أي خلية جوه الجدول من غير color صريح كانت بترث لون النص
-  // الافتراضي بتاع الصفحة نفسها (var(--ink))، واللي بقى فاتح مع الوضع
-  // الداكن الثابت — يعني كتابة فاتحة تقريبًا فوق ورقة العرض/الفاتورة
-  // البيضاء دي (مش باينة خالص، زي الكمية وسعر الوحدة في عرض السعر). الورقة
-  // دي مفروض تفضل شكلها زي الطباعة بالظبط بغض النظر عن ثيم التطبيق، فبنحط
-  // لون كتابة أساسي غامق صريح هنا عشان أي خلية ناسية تحدد لونها تورثه هو
-  // بدل لون الثيم.
-  wrap.style.color='#0F1F38';
+    wrap.style.letterSpacing='0';
+    wrap.style.wordSpacing='normal';
+    wrap.style.color='#0F1F38';
 
     wrap.innerHTML = `
-    <div style="padding:28px 34px;">
-      <div style="display:flex;align-items:center;gap:14px;border-bottom:3px solid #1080C0;padding-bottom:14px;margin-bottom:16px;">
-        <img src="${logoSrc_()}" style="width:54px;height:54px;border-radius:10px;object-fit:contain;background:#fff;border:1px solid #DCE4EC;padding:4px;">
-        <div style="flex:1;">
-          <div style="font-size:22px;font-weight:800;color:#002050;">اوردر رقم #${esc(orderNoDisplay_(order))} ${esc(group.label)}${order.warehouse ? ` <span style="color:#1080C0;">— مخزن ${esc(asText(order.warehouse))}</span>` : ''}</div>
-        </div>
-        <div style="display:flex;gap:8px;align-items:center;">${headLogos_}</div>
-        <div style="text-align:left;">
-          <div style="font-size:12.3px;color:#6B7A8C;">${esc(dateStr)}</div>
-          ${pages.length>1 ? `<div style="font-size:12.3px;color:#6B7A8C;font-weight:800;">صفحة ${p+1} من ${pages.length}</div>` : ''}
-        </div>
-      </div>
-
-      <div style="display:flex;gap:28px;align-items:flex-start;min-height:640px;">
-        <div style="flex:1;">${rowsHTML(colA, pageStart)}</div>
-        <div style="flex:1;">${colB.length ? rowsHTML(colB, pageStart + colA.length) : ''}</div>
-      </div>
-
-      ${(isLast && totals.length) ? `
-        <div style="margin-top:16px;padding-top:12px;border-top:1px dashed #DCE4EC;display:flex;gap:22px;flex-wrap:wrap;">
-          ${totals.map(t=>`<div style="font-size:13.4px;"><span style="color:#6B7A8C;">إجمالي ${esc(t.main)}: </span><b style="color:#002050;">${esc(t.text)}</b></div>`).join('')}
-        </div>
-      ` : ''}
-      ${(isLast && unCount_) ? `<div style="margin-top:12px;padding:8px 12px;background:#FDECEC;border:1px solid #F6C9C9;border-radius:8px;color:#B91C1C;font-weight:800;font-size:14px;">⚠ ${unCount_} صنف غير متاح حاليًا (معلَّم بالأحمر) — هيتجهّز لما يتوفر</div>` : ''}
-      ${(isLast && withPrice) ? `<div style="margin-top:12px;padding:10px 14px;border:1.5px solid #1080C0;border-radius:9px;background:#F2F9FF;display:flex;justify-content:space-between;align-items:center;font-size:15.4px;font-weight:900;color:#002050;"><span>إجمالي الفاتورة</span><span style="direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;">${fmtMoney_(roundMoney_((order.items||[]).reduce(function(t,it){ return t + (storedLineTotal_(it) || 0); }, 0)))} ج.م</span></div>` : ''}
+    <div style="padding:${variant===3?22:26}px ${variant===3?22:30}px 24px;">
+      ${variant===4?'<div style="border:1px solid #DDE3EA;padding:16px;">':''}
+      ${headHtml_(p)}
+      <table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:${variant===3?12:12}px;">
+        <colgroup>${colW.map(w=>`<col style="width:${w};">`).join('')}</colgroup>
+        <thead>
+          <tr>
+            <th style="${th}">م</th>
+            <th style="${th}text-align:right;">الصنف</th>
+            <th style="${th}">الكمية</th>
+            ${withPrice ? `<th style="${th}">سعر الوحدة</th><th style="${th}">الإجمالي</th>` : ''}
+          </tr>
+        </thead>
+        <tbody>${body}</tbody>
+      </table>
+      ${(variant === 4 && rows.some(r=>String(r.unitType||'').trim()==='عود')) ? `<div style="margin-top:8px;font-size:12.6px;color:#5A4A16;font-weight:800;"><span style="display:inline-block;width:16px;height:11px;background:#FFF0C2;border:1px solid #E5CD85;border-radius:2px;margin-left:6px;vertical-align:middle;"></span>الصفوف الملوّنة = مطلوبة بالعود</div>` : ''}
+      ${isLast ? footHtml_() : ''}
+      ${(isLast && unCount_) ? (variant === 4
+        ? `<div style="margin-top:10px;padding:7px 12px;background:#F7F8FA;border:1px solid #E4E8EE;border-radius:8px;color:#5A6B7D;font-weight:800;font-size:12.8px;">${unCount_} صنف غير متوفر حاليًا — هيتجهّز لما يتوفر</div>`
+        : `<div style="margin-top:10px;padding:8px 12px;background:#FDECEC;border:1px solid #F6C9C9;border-radius:8px;color:#B91C1C;font-weight:800;font-size:13.4px;">⚠ ${unCount_} صنف غير متاح حاليًا (معلَّم بالأحمر) — هيتجهّز لما يتوفر</div>`) : ''}
+      ${(isLast && !withPrice) ? (variant === 4
+        ? `<div style="margin-top:10px;padding:6px 12px;border:1px solid #E1E7EE;border-radius:9px;background:#FAFBFC;font-size:12.4px;font-weight:800;color:#6B7A8C;text-align:center;">نسخة الإدارة — بدون أسعار</div>`
+        : `<div style="margin-top:10px;padding:7px 12px;border:1.5px solid #E5CD85;border-radius:9px;background:#FFF9E8;font-size:12.6px;font-weight:800;color:#5A4A16;text-align:center;">نسخة الإدارة — بدون أسعار</div>`) : ''}
       ${PREPARED_BY_LINE ? `<div style="margin-top:8px;text-align:center;color:#A8A498;font-size:9.6px;">${esc(PREPARED_BY_LINE)}</div>` : ''}
       ${CREDIT_LINE ? `<div style="margin-top:4px;text-align:center;color:#A8A498;font-size:10.1px;">${esc(CREDIT_LINE)}</div>` : ''}
+      ${(isLast && variant===4) ? '<div style="margin-top:14px;display:flex;justify-content:space-between;gap:20px;padding:10px 4px 2px;border-top:1px solid #C9D8E6;font-size:12.4px;color:#5A6B7D;font-weight:800;"><span>توقيع المستلم: ..................................</span><span>توقيع أمين المخزن: ..................................</span></div>' : ''}
+      ${variant===4?'</div>':''}
     </div>
   `;
     document.body.appendChild(wrap);
 
     try{
-      // ⚠️ الدقة بقت ثابتة (2) لكل الصفحات — قبل كده كانت بتتغيّر حسب عدد
-      // الأصناف، فالصور كانت بتطلع بأحجام ووضوح مختلف. دلوقتي كل صفحة
-      // فيها 30 صنف كحد أقصى، فالحجم متحكوم فيه أصلاً.
       const canvas = await withTimeout(
         html2canvas(wrap, {scale: 2, backgroundColor:'#ffffff', useCORS:true, allowTaint:true}),
-        20000, 'shortage-img-' + groupKey + '-p' + (p+1)
+        20000, 'shortage-img-' + groupKey + '-v' + variant + '-p' + (p+1)
       );
       const blob = await canvasToPngBlob_(canvas);
       if(blob) blobs.push(blob);
-    }catch(e){ console.error('buildShortageImageGroup failed (page ' + (p+1) + '):', e); }
+    }catch(e){ console.error('buildShortageImageGroup failed (v' + variant + ' page ' + (p+1) + '):', e); }
     try{ document.body.removeChild(wrap); }catch(e){}
   }
   return blobs;
@@ -10067,7 +10276,7 @@ function orderSheetHTMLRaw_(order, opts){
     + '</table>'
     + (rodRows ? '<div style="margin-top:10px;font-size:12px;color:#5A4A16;"><span style="display:inline-block;width:14px;height:10px;background:#FFF0C2;border:1px solid #E5CD85;border-radius:2px;margin-left:6px;vertical-align:middle;"></span>الصفوف الملوّنة = مطلوبة بالعود</div>' : '')
     + loadSummaryHtml_(order)
-    + (showPrice ? '<div style="margin-top:10px;padding:10px 14px;border:1.5px solid #1080C0;border-radius:9px;background:#F2F9FF;display:flex;justify-content:space-between;align-items:center;font-size:14.6px;font-weight:900;color:#002050;"><span>إجمالي الفاتورة</span><span style="direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;">' + fmtMoney_(roundMoney_(invTotal)) + ' ج.م</span></div>' : '')
+    + (showPrice ? '<div style="margin-top:10px;padding:10px 14px;border:1.5px solid #1080C0;border-radius:9px;background:#F2F9FF;display:flex;justify-content:space-between;align-items:center;font-size:14.6px;font-weight:900;color:#002050;"><span>إجمالي الطلب</span><span style="direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;">' + fmtMoney_(roundMoney_(invTotal)) + ' ج.م</span></div>' : '')
     + (order.note ? '<div style="margin-top:12px;padding:10px 12px;background:#FFF9E8;border:1px solid #F2E2B4;border-radius:8px;font-size:13px;color:#5A4A16;"><b>ملاحظة: </b>' + esc(order.note) + '</div>' : '')
     + (PREPARED_BY_LINE ? '<div style="margin-top:12px;text-align:center;color:#A8A498;font-size:9.6px;">' + esc(PREPARED_BY_LINE) + '</div>' : '')
     + (CREDIT_LINE ? '<div style="margin-top:4px;text-align:center;color:#A8A498;font-size:10.1px;">' + esc(CREDIT_LINE) + '</div>' : '')
