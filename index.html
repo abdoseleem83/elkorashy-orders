@@ -2568,7 +2568,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v385';
+const APP_BUILD = 'v386';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -5787,6 +5787,16 @@ function storedLineTotal_(it){
   return roundMoney_(p * q);
 }
 // اللي بيتعرض في السلة: سعر الكتالوج الحالي، ولو الصنف مش في الكتالوج بنرجع للقطة
+// شارة «غير متوفر»: بادج أحمر مدوّر الحواف بكتابة بيضا وظل خفيف يديها إحساس بارز.
+// ⚠️ شكل واحد لكل المستندات (صورة الطلب + الطباعة/المعاينة) عشان العميل يشوف نفس العلامة.
+// ⚠️ مسافات الحروف صفر هنا: html2canvas بيكسر تشكيل العربي لو لقى letter-spacing.
+function unavailBadgeHTML_(extra){
+  return '<span style="display:inline-block;background:#DC2626;color:#FFFFFF;'
+    + 'font-size:12px;font-weight:900;line-height:1;padding:4px 10px;border-radius:11px;'
+    + 'white-space:nowrap;vertical-align:middle;letter-spacing:0;'
+    + 'box-shadow:0 1px 2px rgba(0,0,0,.35);' + (extra || '') + '">غير متوفر</span>';
+}
+
 function displayUnitPrice_(it){
   const live = liveUnitPrice_(it);
   return live != null ? live : storedUnitPrice_(it);
@@ -7190,9 +7200,7 @@ async function buildShortageImageGroup(order, groupKey, opts){
     // التصميم ٤: بدل البادج، سطر ملاحظة أحمر قدام الصنف
     // علامة صغيرة جنب الاسم زي «مقاس خاص» في تطبيق الأبواب
     const unNote = (it._un && variant === 4)
-      ? '<span style="display:inline-flex;align-items:center;gap:4px;margin-right:8px;vertical-align:middle;white-space:nowrap;">'
-        + '<span style="display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:#DC2626;color:#fff;font-size:10.5px;font-weight:900;line-height:1;">!</span>'
-        + '<span style="color:#C02626;font-size:12.4px;font-weight:800;">غير متوفر حالياً</span></span>'
+      ? '<span style="display:inline-block;margin-right:8px;vertical-align:middle;">' + unavailBadgeHTML_() + '</span>'
       : '';
     const up = storedUnitPrice_(it), lt = storedLineTotal_(it);
     const unitLbl = orderUnitLabel_(it) || '';
@@ -10215,8 +10223,8 @@ function orderSheetHTMLRaw_(order, opts){
         +   '<div style="display:flex;align-items:center;gap:8px;justify-content:flex-start;min-width:0;">'
         +     (shape || '')
         +     '<div style="min-width:0;flex:1;">'
-        +       '<div style="font-weight:700;line-height:1.5;">' + esc(mergedProductName_(it.product)) + '</div>'
-        +       (isItemUnavailableForOrder_(it, order) ? '<div style="margin-top:4px;"><span style="background:#DC2626;color:#fff;border-radius:6px;padding:1px 8px;font-size:11.4px;font-weight:800;white-space:nowrap;">غير متاح</span></div>' : '')
+        +       '<div style="font-weight:700;line-height:1.5;">' + esc(mergedProductName_(it.product))
+        +         (isItemUnavailableForOrder_(it, order) ? ' ' + unavailBadgeHTML_('margin-right:6px;') : '') + '</div>'
         +     '</div>'
         +   '</div>'
         + '</td>'
