@@ -890,7 +890,7 @@ html[data-theme="dark"] .hidebtn.auto{background:rgba(245,158,11,.2);color:#FCD3
 .shq-sw i{position:absolute;top:2px;inset-inline-start:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s;}
 .shq-sw.on{background:#1E5BD8;}
 .shq-sw.on i{transform:translateX(-18px);}
-.shq-list{display:flex;flex-direction:column;gap:8px;padding-bottom:16px;}
+.shq-list{display:flex;flex-direction:column;gap:8px;padding-bottom:var(--shq-listpad,90px);}
 .shq-row{display:flex;gap:8px;align-items:stretch;background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;padding:9px 10px;border-inline-start:3px solid transparent;}
 .shq-row.on{border-inline-start-color:#1E5BD8;background:#F2F7FF;}
 .shq-info{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px;}
@@ -912,6 +912,10 @@ html[data-theme="dark"] .hidebtn.auto{background:rgba(245,158,11,.2);color:#FCD3
 .shq-qline input{width:40px;height:30px;text-align:center;border:1px solid var(--line)!important;border-radius:9px;font-size:13.5px;font-weight:800;font-family:inherit;background:#fff;color:#0F1F38;}
 .shq-rm{width:26px;height:26px;border:0;border-radius:8px;background:#FDECEC;color:#B32020;font-size:14px;font-weight:900;cursor:pointer;align-self:flex-end;}
 .shq-empty{padding:24px 0;text-align:center;color:var(--muted);font-weight:800;font-size:13px;}
+.shq-bar{position:fixed;left:10px;right:10px;bottom:var(--shq-bottom,74px);z-index:60;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:14px;background:var(--card,#fff);border:1px solid var(--line);box-shadow:0 -6px 18px -8px rgba(0,0,0,.55);}
+.shq-bar-txt{flex:1;min-width:0;font-size:12.5px;font-weight:800;color:var(--muted);}
+.shq-send{flex:0 0 auto;border:0;border-radius:12px;padding:11px 16px;font-family:inherit;font-size:13px;font-weight:900;color:#fff;background:linear-gradient(135deg,#2A7BE8,#0B3D91);cursor:pointer;box-shadow:0 4px 12px rgba(30,91,216,.3);}
+html[data-theme="dark"] .shq-bar{background:#0F2140;border-color:#24406B;}
 html[data-theme="dark"] .shq-row{background:#0F2140;border-color:#24406B;}
 html[data-theme="dark"] .shq-row.on{background:#123059;border-inline-start-color:#6CBFFF;}
 html[data-theme="dark"] .shq-nm,html[data-theme="dark"] .shq-meta b,html[data-theme="dark"] .shq-tots b{color:#EAF2FF;}
@@ -2711,7 +2715,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v429';
+const APP_BUILD = 'v431';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -2940,6 +2944,7 @@ const state = {
   shortageImgBusy:null,
   // v427: شاشة طلب النواقص
   shortage:{ group:'all', color:0, only:false, qty:{}, unit:{} },
+  shqSending:false, shqConfirm:false, shqSentNo:'', shqErr:'',
 
   catalogLoading:true,
   catalogReviewRequired:false,
@@ -10326,6 +10331,19 @@ function renderShortageRow_(it){
 }
 // v429: الشريط الثابت بينزل تحت الهيدر وتحت بانر «فيه تحديث» لو ظاهر،
 // ولو البانر اتقفل بيرجع لفوق مكانه.
+// v431: الشريط السفلي بيقف فوق شريط التنقل والزرار العايم بالظبط
+function shqBottomOffset_(){
+  try{
+    const nav = document.querySelector('.bottomnav');
+    const nh = nav ? nav.offsetHeight : 0;
+    const fab = document.querySelector('.fab-btn');
+    const fh = fab ? Math.max(0, -fab.getBoundingClientRect().top + 0) : 0;
+    // ارتفاع الشريط + اللي الزرار العايم بيطلع فوقه + هامش صغير
+    const extra = 10;
+    document.documentElement.style.setProperty('--shq-bottom', (nh + extra) + 'px');
+    document.documentElement.style.setProperty('--shq-listpad', (nh + 78) + 'px');
+  }catch(e){}
+}
 function shqStickyTop_(){
   try{
     const head = (document.querySelector('.fixedhead-outer')||{}).offsetHeight || 0;
@@ -10333,6 +10351,87 @@ function shqStickyTop_(){
     const bh = (bar && bar.offsetHeight) ? bar.offsetHeight : 0;
     document.documentElement.style.setProperty('--shq-top', (head + (bh ? bh + 12 : 0)) + 'px');
   }catch(e){}
+}
+// v430: إرسال طلب النواقص — نفس مسار الطلب العادي (saveOrderRemote) من غير أي تغيير فيه
+function shqOrderItems_(){
+  return shqRows_().filter(it=>shqSticks_(it)>0).map(it=>{
+    const info = shqInfo_(it);
+    const st = shqSticks_(it);
+    const whole = info.content>1 && Math.abs(st % info.content) < 1e-9;
+    const unitType = whole ? info.primary : (info.content>1 ? info.alt : info.primary);
+    const qty = whole ? st/info.content : st;
+    let unitPrice = null;
+    try{ unitPrice = liveUnitPrice_({ main:it.main, product:it.product, color:it.color }); }catch(e){}
+    if(unitPrice == null){ try{ unitPrice = storedUnitPrice_({ main:it.main, product:it.product, color:it.color }); }catch(e){} }
+    return { main:it.main, product:it.product, name: it.name || it.product, color: it.color || '', unitType, qty, unitPrice };
+  });
+}
+async function shqSubmit_(){
+  if(state.shqSending) return;
+  const items = shqOrderItems_();
+  if(!items.length){ showToast('مفيش أصناف مكتوبة'); return; }
+  const distName = asText(state.distName).trim();
+  const distRegion = asText(state.distRegion).trim();
+  const distPhone = asText(state.distPhone).trim();
+  const warehouse = asText(state.warehouse).trim();
+  if(!distName || !distRegion || !distPhone){ state.shqErr = 'بيانات الموزع ناقصة — سجّلها في شاشة الطلب الأول'; render(); return; }
+  if(!warehouse){ state.shqErr = 'اختار المخزن الأول'; render(); return; }
+  state.shqErr = ''; state.shqSending = true; render();
+  const id = (Date.now().toString(36) + Math.random().toString(36).slice(2,6));
+  const order = {
+    id, ts: Date.now(),
+    username: state.currentUser ? state.currentUser.username : '',
+    distName, distRegion, distPhone, warehouse,
+    note: 'طلب نواقص',
+    items,
+    status: STATUS_RECEIVED
+  };
+  try{
+    const resp = await saveOrderRemote(order, false);
+    if(resp && resp.localPending){ state.shqErr = 'الطلب محفوظ عندك وهيتحول لما النت يرجع'; state.shqSending=false; render(); return; }
+    state.shqSentNo = (resp && resp.orderNo) ? String(resp.orderNo) : id.toUpperCase();
+    state.shqConfirm = true;
+  }catch(e){
+    if(e && e.message === 'unauthorized'){ state.shqErr = 'الجلسة خلصت — افتح شاشة الطلب وسجّل الدخول تاني'; }
+    else { state.shqErr = 'ماحصلش تأكيد إن الطلب اتحفظ — جرّب تاني'; console.error('shqSubmit_ failed:', e); }
+  }
+  state.shqSending = false; render();
+}
+function renderShqConfirm_(){
+  if(!state.shqConfirm) return '';
+  const t = shqTotals_();
+  const rows = shqOrderItems_();
+  const sent = !!state.shqSentNo;
+  return `<div class="modalbg" data-act="shq-close-confirm">
+    <div class="previewmodal" data-act="noop" style="max-width:460px;">
+      <div class="previewhead"><span>${sent ? 'تم إرسال الطلب' : 'تأكيد إرسال النواقص'}</span>
+        <button class="previewclose" data-act="shq-close-confirm">✕</button></div>
+      <div class="previewbody" style="padding:12px 14px;">
+        ${sent ? `<div style="text-align:center;padding:10px 0 4px;">
+            <div style="font-size:34px;line-height:1;">✓</div>
+            <div style="font-size:15px;font-weight:900;color:var(--navy);margin-top:6px;">تم إرسال الطلب رقم ${esc(state.shqSentNo)}</div>
+            <div style="font-size:12.5px;color:var(--muted);font-weight:700;margin-top:4px;">${[t.count+' صنف', t.rolls>0?shqFmt_(t.rolls)+' لفة':'', t.sticks>0?shqFmt_(t.sticks)+' عود':'', t.cartons>0?shqFmt_(t.cartons)+' كرتونة':''].filter(Boolean).join(' · ')}</div>
+          </div>` : `
+          <div style="font-size:12.8px;font-weight:800;color:var(--navy);margin-bottom:8px;">ملخص الطلب</div>
+          <div style="display:flex;flex-direction:column;gap:6px;font-size:12.8px;font-weight:800;color:var(--muted);">
+            <div style="display:flex;justify-content:space-between;"><span>عدد الأصناف</span><b style="color:var(--navy);">${t.count}</b></div>
+            ${t.rolls>0?`<div style="display:flex;justify-content:space-between;"><span>لفة</span><b style="color:var(--navy);">${shqFmt_(t.rolls)}</b></div>`:''}
+            ${t.sticks>0?`<div style="display:flex;justify-content:space-between;"><span>عود</span><b style="color:var(--navy);">${shqFmt_(t.sticks)}</b></div>`:''}
+            ${t.cartons>0?`<div style="display:flex;justify-content:space-between;"><span>كرتونة</span><b style="color:var(--navy);">${shqFmt_(t.cartons)}</b></div>`:''}
+            <div style="display:flex;justify-content:space-between;border-top:1px dashed var(--line);padding-top:6px;"><span>المخزن</span><b style="color:var(--navy);">${esc(asText(state.warehouse)||'—')}</b></div>
+            <div style="display:flex;justify-content:space-between;"><span>الموزع</span><b style="color:var(--navy);">${esc(asText(state.distName)||'—')}</b></div>
+          </div>
+          ${state.shqErr?`<div style="margin-top:10px;padding:8px 10px;border-radius:10px;background:#FDECEC;border:1px solid #E3A0A0;color:#8A1F1F;font-size:12.5px;font-weight:800;">${esc(state.shqErr)}</div>`:''}
+          <div style="margin-top:10px;font-size:11.5px;color:var(--muted);font-weight:700;">${rows.length} سطر هيتسجل في الطلب</div>`}
+      </div>
+      <div class="previewfoot" style="display:flex;gap:8px;">
+        ${sent
+          ? `<button class="submitbtn" style="flex:1;min-height:52px;" data-act="shq-done">رجوع للشاشة</button>`
+          : `<button class="savebtn" style="flex:1;min-height:52px;" data-act="shq-close-confirm">رجوع</button>
+             <button class="submitbtn" style="flex:1;min-height:52px;" data-act="shq-send" ${state.shqSending?'disabled':''}>${state.shqSending?'جارٍ الإرسال...':'إرسال الطلب'}</button>`}
+      </div>
+    </div>
+  </div>`;
 }
 function renderShortageView(){
   if(!state.adminUnlocked) return renderAdminView();
@@ -10369,6 +10468,11 @@ function renderShortageView(){
     <div class="shq-list">
       ${shown.length ? shown.map(renderShortageRow_).join('') : '<div class="shq-empty">مفيش أصناف بالفلتر ده</div>'}
     </div>
+    ${t.count ? `<div class="shq-bar">
+      <span class="shq-bar-txt">${[t.count+' صنف', t.rolls>0?shqFmt_(t.rolls)+' لفة':'', t.sticks>0?shqFmt_(t.sticks)+' عود':'', t.cartons>0?shqFmt_(t.cartons)+' كرتونة':''].filter(Boolean).join(' · ')}</span>
+      <button type="button" class="shq-send" data-act="shq-open-confirm">إرسال الطلب</button>
+    </div>` : ''}
+    ${renderShqConfirm_()}
   </main>`;
 }
 
@@ -11546,7 +11650,7 @@ function render(){
     const banner = _showInst ? renderInstallBanner() : '';
     document.documentElement.setAttribute('data-view', state.view);   // للـCSS: عرض الشاشة حسب نوعها
     app.innerHTML = renderHeader() + banner + view + renderBottomNav_() + renderDiagModal() + renderWarehouseModal() + renderStockModal() + renderPwRequestsModal() + renderCatalogUploadModal() + renderCartReviewModal() + renderOrderPreviewModal_() + renderAdminOrderPreview_() + renderMergeAskModal() + renderNewOrdersPopup() + renderPreviewModal() + renderSheetPicker_() + renderFilesPanel_() + renderPriceAskModal_() + renderReauthModal() + renderPhoneFixModal() + renderHideConfirmModal_() + renderGlobalError();
-    if(state.view==='shortage'){ requestAnimationFrame(shqStickyTop_); if(!window.__shqScrollHook){ window.__shqScrollHook=true; window.addEventListener('scroll', function(){ if(state.view==='shortage') shqStickyTop_(); }, {passive:true}); } }
+    if(state.view==='shortage'){ requestAnimationFrame(function(){ shqStickyTop_(); shqBottomOffset_(); }); if(!window.__shqScrollHook){ window.__shqScrollHook=true; window.addEventListener('scroll', function(){ if(state.view==='shortage') shqStickyTop_(); }, {passive:true}); window.addEventListener('resize', function(){ if(state.view==='shortage') shqBottomOffset_(); }); } }
     bindEvents();
     applyFixedHeaderSpacing_();
     applyFixedFooterSpacing_();
@@ -12353,6 +12457,13 @@ async function onActionInner(act, el){
       if(s) setStagedQty(s.key, c, (Number(s.qtys[c])||0)+(parseInt(el.getAttribute('data-n'))||1));
       break;
     }
+    case 'shq-open-confirm': state.shqErr=''; state.shqSentNo=''; state.shqConfirm=true; render(); break;
+    case 'shq-close-confirm': state.shqConfirm=false; state.shqErr=''; render(); break;
+    case 'shq-send': await shqSubmit_(); break;
+    case 'shq-done':
+      state.shqConfirm=false; state.shqSentNo=''; state.shqErr='';
+      state.shortage.qty = {}; state.shortage.unit = {}; shqSave_(); render();
+      break;
     case 'open-shortage':
       state.shortage = state.shortage || { group:'all', color:0, only:false, qty:{}, unit:{} };
       shqLoad_();
