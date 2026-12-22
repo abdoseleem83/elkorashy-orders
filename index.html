@@ -2623,7 +2623,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v394';
+const APP_BUILD = 'v395';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -7317,7 +7317,7 @@ async function buildShortageImageGroup(order, groupKey, opts){
   };
 
   // ═══ تقسيم الصفحات: ٢٢ صنف في الصفحة ═══
-  const ROWS_PER_PAGE_ = variant === 4 ? 24 : 22;
+  const ROWS_PER_PAGE_ = variant === 4 ? 24 : (withPrice ? 22 : 26);   // v395: بدون سعر = ٢٦ صنف في الورقة (نصين × ١٣)
   const pages = [];
   let cur = [], curItems = 0, curMain = null, curColor = null;
   orderedMains.forEach(main=>{
@@ -7460,16 +7460,29 @@ async function buildShortageImageGroup(order, groupKey, opts){
     const page = pages[p];
     const isLast = (p === pages.length - 1);
 
-    let body = '';
+    // v395: ورقة «بدون سعر» بقت نصين جانب بعض بفاصل (٦ أعمدة بدل ٣) وعرض أضيق.
+    const twoUp = !withPrice;
+    let body = '', body2 = '';
+    let seenItems = 0;
+    const splitAt = twoUp ? Math.ceil(page.filter(e=>e.t==='item').length / 2) : 0;
     page.forEach(e=>{
-      if(e.t === 'main') body += sectionRow_(e.v);
-      else if(e.t === 'color') body += colorRow_(e.v);
-      else { body += itemRow_(e.v, seqNo, !!e.hideColor); seqNo++; }
+      const line = e.t === 'main' ? sectionRow_(e.v)
+        : e.t === 'color' ? colorRow_(e.v)
+        : itemRow_(e.v, seqNo, !!e.hideColor);
+      if(e.t === 'item') seqNo++;
+      if(twoUp && seenItems >= splitAt && splitAt > 0) body2 += line; else body += line;
+      if(e.t === 'item') seenItems++;
     });
+    const tableFor_ = function(b, cw){
+      return '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">'
+        + '<colgroup>' + cw.map(w=>'<col style="width:'+w+';">').join('') + '</colgroup>'
+        + '<thead><tr><th style="' + th + '">م</th><th style="' + th + 'text-align:right;">الصنف</th><th style="' + th + '">الكمية</th></tr></thead>'
+        + '<tbody>' + b + '</tbody></table>';
+    };
 
     const wrap = document.createElement('div');
     wrap.style.position='fixed'; wrap.style.top='-9999px'; wrap.style.left='-9999px';
-    wrap.style.width = '1180px';
+    wrap.style.width = withPrice ? '1180px' : '900px';
     wrap.style.fontFamily = "'Cairo', sans-serif";
     wrap.style.direction='rtl';
     wrap.style.background='#FFFFFF';
@@ -7481,18 +7494,22 @@ async function buildShortageImageGroup(order, groupKey, opts){
     <div style="padding:${variant===3?22:26}px ${variant===3?22:30}px 24px;">
       ${variant===4?'<div style="border:1px solid #DDE3EA;padding:16px;">':''}
       ${headHtml_(p)}
-      <table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:${variant===3?12:12}px;">
+      ${twoUp ? `<div style="display:flex;align-items:flex-start;margin-top:12px;">
+        <div style="flex:1 1 0;min-width:0;">${tableFor_(body, ['34px','auto','116px'])}</div>
+        <div style="flex:0 0 3px;align-self:stretch;background:#94A3B8;margin:0 9px;border-radius:2px;"></div>
+        <div style="flex:1 1 0;min-width:0;">${tableFor_(body2, ['34px','auto','116px'])}</div>
+      </div>` : `<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:12px;">
         <colgroup>${colW.map(w=>`<col style="width:${w};">`).join('')}</colgroup>
         <thead>
           <tr>
             <th style="${th}">م</th>
             <th style="${th}text-align:right;">الصنف</th>
             <th style="${th}">الكمية</th>
-            ${withPrice ? `<th style="${th}">سعر الوحدة</th><th style="${th}">الإجمالي</th>` : ''}
+            <th style="${th}">سعر الوحدة</th><th style="${th}">الإجمالي</th>
           </tr>
         </thead>
         <tbody>${body}</tbody>
-      </table>
+      </table>`}
       ${(variant === 4 && rows.some(r=>String(r.unitType||'').trim()==='عود')) ? `<div style="margin-top:8px;font-size:12.6px;color:#5A4A16;font-weight:800;"><span style="display:inline-block;width:16px;height:11px;background:#FFF0C2;border:1px solid #E5CD85;border-radius:2px;margin-left:6px;vertical-align:middle;"></span>الصفوف الملوّنة = مطلوبة بالعود</div>` : ''}
       ${isLast ? footHtml_() : ''}
       ${(isLast && unCount_) ? (variant === 4
