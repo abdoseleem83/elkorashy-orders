@@ -2638,7 +2638,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v409';
+const APP_BUILD = 'v410';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -3149,6 +3149,9 @@ const ACC_FAMILIES_ = [
   {key:'sealants',label:'سيليكون وفوم',sub:''},
   {key:'mesh',label:'سلك وستاير',sub:''},
   {key:'plastics',label:'بلاستيكات',sub:''},
+  {key:'folding',label:'فولدنج وتراكات',sub:'تراك · عربيات · ألومنيوم'},
+  {key:'machines',label:'ماكينات',sub:''},
+  {key:'steel',label:'حديد وتدعيم',sub:''},
   {key:'rest',label:'باقي الأصناف',sub:''}
 ];
 function accFamilyKey_(name){
@@ -3161,6 +3164,9 @@ function accFamilyKey_(name){
   if(/^مفصل[ه ]/.test(n)) return 'hinges';
   if(/^مقبض/.test(n)) return 'handles';
   if(/^نهايه بوكلير/.test(n)) return 'ends';
+  if(/فولدنج|فولندج|تراك|عربيه|عربيات/.test(n)) return 'folding';
+  if(/ماكين/.test(n)) return 'machines';
+  if(/^(حديد|تدعيم|زاويه|مواسير|مربع حديد|شريط حديد|صاج)/.test(n)) return 'steel';
   return 'rest';
 }
 // Illustrative navigation images, not supplier product photographs.
@@ -3173,8 +3179,23 @@ const ACC_PHOTO_ = {
   locks:    'img/acc/cylinder.jpg',     // 10 الكوالين (المجموعة = كوالين وتسكيكات)
   hinges:   'img/acc/hinge.jpg',        // 04 المفصلات والعجل
   sealants: 'img/acc/silicone.jpg',     // 14 سيليكون وفوم
-  mesh:     'img/acc/fiberglass.jpg'    // 13 سلك فايبر
+  mesh:     'img/acc/fiberglass.jpg',   // 13 سلك فايبر
+  folding:  'img/acc/folding_track.jpg',// 06 فولدنج تراك
+  machines: 'img/acc/machine.jpg',      // 12 ماكينات
+  steel:    'img/acc/steel.jpg',        // 11 حديد/تدعيم
+  plastics: 'img/acc/gasket.jpg'        // 09 كاوتش/مكملات قطاعات
 };
+// مجموعات مش أساسية (بتتضاف بالاسم من الإدارة) — الصورة بتتحدد بالاسم
+const ACC_PHOTO_BY_LABEL_ = {
+  'عجل ومسامير': 'img/acc/screw.jpg',   // 15 مسامير
+  'بلاستيكات':   'img/acc/gasket.jpg'   // 09 كاوتش
+};
+// صور أصناف معيّنة جوه مجموعة (أول ما يتوفر صور لكل صنف على حدة)
+const ACC_ITEM_PHOTO_ = [
+  {re:/aksa|اكسا/i,                group:'handles', src:'img/acc/handle_aksa.jpg'},   // 02 مقابض AKSA
+  {re:/تسكيك|وش كالون|سكاك/,       group:'locks',   src:'img/acc/lockcover.jpg'},    // 03 وش كالون
+  {re:/مقص/,                       group:'hinges',  src:'img/acc/hinge_scissor.jpg'} // 05 مفصلي مقص
+];
 
 // 📷 صورة الصنف: بنستخدم صورة المجموعة لحد ما يبقى فيه صورة لكل صنف على حدة.
 // شغالة على أصناف الإكسسوارات بس، والمجموعات اللي ليها صورة حقيقية.
@@ -3182,14 +3203,17 @@ function accItemPhoto_(main,n){
   try{
     if(!isAccMain_(main)) return '';
     const k = accProductGroup_(main,n);
+    const nm = String(n||'');
+    for(const it of ACC_ITEM_PHOTO_){ if(it.group===k && it.re.test(nm)) return it.src; }
     return ACC_PHOTO_[k] || '';
   }catch(e){ return ''; }
 }
 function accGroupVisual_(f,entries){
   const builtin={esp:18,hinges:205,handles:155,ends:280,locks:350,sealants:35,mesh:185,plastics:235,rest:65};
   // صورة حقيقية للمجموعة لو متوفرة
-  if(Object.prototype.hasOwnProperty.call(ACC_PHOTO_, f.key)){
-    return {hue:(builtin[f.key] ?? 200), src:ACC_PHOTO_[f.key], alt:'صورة مجموعة '+f.label};
+  const ph = ACC_PHOTO_[f.key] || ACC_PHOTO_BY_LABEL_[f.label];
+  if(ph){
+    return {hue:(builtin[f.key] ?? 200), src:ph, alt:'صورة مجموعة '+f.label};
   }
   const names=entries.filter(e=>accProductGroup_(e.main,e.name)===f.key).map(e=>String(e.name||'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه'));
   let art=Object.prototype.hasOwnProperty.call(ACC_GROUP_ART_,f.key)?f.key:'';
