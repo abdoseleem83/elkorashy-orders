@@ -2648,7 +2648,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v420';
+const APP_BUILD = 'v422';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -5271,23 +5271,32 @@ function stagedKey(main, product){ return main + '||' + product; }
 function toggleStagedProduct(main, product){
   const key = stagedKey(main, product);
   const idx = state.staged.findIndex(s=>s.key===key);
-  if(idx>=0){
-    const s = state.staged[idx];
-    if(s.extractedCartItems && s.extractedCartItems.length){
-      s.extractedCartItems.forEach(cartAdd_);
+  // v422: 🐞 صنفين مفتوحين في نفس الوقت = صنف بيضيع. لو فيه صنف مفتوح ولسه
+  // فيه كمية مكتوبة وما اتدفعش للسلة، مش بنسمح بفتح صنف تاني عليه — كنا
+  // بنفتح شيت تاني فوقه، والموزع كان بيأكد التاني بس، والأول كان بيفضل
+  // معلّق بره السلة ويختفي. دلوقتي بنوقفه برسالة واضحة. والشيتات الفاضية
+  // (من غير كمية) بتتقفل لوحدها عشان ما تزحمش.
+  if(idx < 0){
+    const pendingQty = state.staged.filter(x=> x.selectedColors.some(c=> Number(x.qtys[c])>0));
+    if(pendingQty.length){
+      showToast('عندك صنف مفتوح لسه ما اتضافش للسلة — اضغط «ضيف للسلة» أو اقفله (✕) الأول', 5000);
+      return;
     }
+    if(state.staged.length) state.staged = [];
+  }
+  if(idx>=0){
+    // v422: الأصناف بقت تفضل في السلة طول ما الشيت مفتوح — مفيش حاجة نرجّعها
     state.staged.splice(idx,1);
   }else{
     const colorRequired = hasRealColors(main, product);
     const units = unitOptionsForGroup(main, product);
     const defaultUnit = units[0];
 
-    // لو الصنف ده موجود بالفعل في السلة، نسحبه للتعديل بدل ما نضيف نسخة جديدة
-    const existing = [];
-    state.cart = state.cart.filter(it=>{
-      if(it.main===main && it.product===product && !it.autoBundled){ existing.push(it); return false; }
-      return true;
-    });
+    // v422: بنقرا سطور السلة بتاعة الصنف ده للتعديل من غير ما نشيلها من السلة.
+    // قبل كده كانت بتتشال أول ما الشيت يفتح، فلو الموزع ساب الشيت مفتوح وفتح
+    // «مراجعة الطلب» كانت الأصناف دي مش ظاهرة في السلة (وكانت بتضيع خالص لو
+    // الشيت اتقفل من غير تأكيد أو إلغاء).
+    const existing = state.cart.filter(it=> it.main===main && it.product===product && !it.autoBundled);
 
     const selectedColors = existing.length ? existing.map(it=>it.color) : (colorRequired ? [] : ['']);
     const qtys = {}, unitsMap = {};
@@ -5398,6 +5407,11 @@ function confirmStaged(key){
   // خالص حتى لو المحتوى اللي إنت شايفه اتزحلق. بنمسك الصنف نفسه بدل الشبكة.
   const productSel = `[data-act="toggle-product"][data-val="${CSS.escape(s.product)}"]`;
   const doConfirm = ()=>{
+  // v422: لو كنا بنعدّل أصناف موجودة في السلة، بنشيل سطور الصنف ده لحظة التأكيد
+  // (مش قبلها) وبعدين نضيف الجديد — عشان السلة تفضل كاملة طول وقت التعديل.
+  if(s.isEditingExisting){
+    state.cart = state.cart.filter(it=> !(it.main===s.main && it.product===s.product && !it.autoBundled));
+  }
   s.selectedColors.forEach(color=>{
     const unitType = s.units[color] || s.unitOptions[0];
     const qty = s.qtys[color];
@@ -5440,9 +5454,6 @@ function cancelStaged(key){
   const productSel = `[data-act="toggle-product"][data-val="${CSS.escape(s.product)}"]`;
   setTimeout(()=>{
     withPositionAnchor_(productSel, ()=>{
-      if(s.extractedCartItems && s.extractedCartItems.length){
-        s.extractedCartItems.forEach(cartAdd_);
-      }
       state.staged = state.staged.filter(x=>x.key!==key);
       autoSaveDraft();
       render();
