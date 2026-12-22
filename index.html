@@ -2446,6 +2446,19 @@ html[data-theme="dark"] .pt-price .pp{background:#FFFFFF;border-color:#D8DEE8;}
 html[data-theme="dark"] .pt-price .pp i{color:#6B5548;}
 html[data-theme="dark"] .pt-price .pp b{color:#C62828;}
 html[data-theme="dark"] .pt-price .pp.on{border-color:#C62828;}
+/* v387: شكل الكارت المختار (كارت كبير) — رسمة في النص، الاسم تحتها، وشريط سفلي بسطرين سعر + كبسولة المتاح */
+.productgrid .pcard.pt{padding:10px 8px 0!important;border-radius:16px!important;justify-content:flex-start!important;gap:0!important;overflow:hidden;}
+.productgrid .pcard.pt .pcshape{height:64px!important;width:auto!important;max-width:100%!important;margin:0 auto 2px!important;border:0!important;background:transparent!important;padding:0!important;}
+.productgrid .pcard.pt .pclogo{max-width:74px;}
+.productgrid .pcard.pt .pt-name{margin:4px 0 6px!important;min-height:36px!important;text-align:center;}
+.productgrid .pcard.pt .pt-av{margin:0 0 8px;}
+.pt-price{flex-direction:column!important;align-items:stretch!important;gap:3px!important;margin-top:auto!important;border-top:1px dashed #C7D6EC!important;padding:6px 2px 0!important;width:100%!important;}
+.pt-price .pp{flex-direction:row!important;align-items:baseline!important;justify-content:space-between!important;gap:6px!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;min-height:0!important;border-radius:0!important;}
+.pt-price .pp i{font-size:10px!important;color:#6B5548!important;white-space:nowrap!important;}
+.pt-price .pp b{font-size:14px!important;line-height:1.35!important;}
+.pt-price .pp.on{background:transparent!important;border:0!important;box-shadow:none!important;}
+.pt-price .pp.on b{color:#B71C1C!important;}
+html[data-theme="dark"] .pt-price .pp{background:transparent!important;border:0!important;}
 /* شريط السعر في الورقة: عرض بس، والاختيار بقى تحت جنب الكمية */
 .sh-salah{text-align:center;font-size:11.5px;font-weight:800;color:#8A6D1F;margin:0 0 6px;letter-spacing:.2px;}
 .sh-price{display:flex;gap:8px;align-items:stretch;margin:2px 0 8px;}
@@ -2568,7 +2581,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v386';
+const APP_BUILD = 'v388';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -5822,7 +5835,7 @@ function cartTotalsHtml_(cart){
 function defaultUnitLabel_(main, product){
   try{ const u = unitOptionsForGroup(main, product); return (u && u[0]) || ''; }catch(e){ return ''; }
 }
-function priceRowsCard_(main, product){
+function priceRowsCard_(main, product, lenHint){
   const pi = itemPriceInfo_(main, product, '');
   if(!pi) return '';
   const def = defaultUnitLabel_(main, product);
@@ -5830,11 +5843,13 @@ function priceRowsCard_(main, product){
   const bigOn = !smallOn;
   // v382: السعرين بنفس الحجم بالظبط — بناخد طول أطول رقم فيهم ونطبق نفس الكلاس على الاتنين
   const lenOf_ = v => fmtMoney_(v).length;
-  const bothLen_ = Math.max(lenOf_(pi.small), pi.big!=null ? lenOf_(pi.big) : 0);
-  const clsBoth_ = bothLen_ >= 10 ? 'xlng' : (bothLen_ >= 8 ? 'lng' : '');
-  const small = `<span class="pp ${smallOn?'on':''}"><i>${esc(pi.smallLabel)}</i><b class="${clsBoth_}">${fmtMoney_(pi.small)}</b></span>`;
+  // v387: سطر لكل سعر — الوحدة يمين والرقم شمال (شكل الكارت المختار)
+  const clsOf_ = v => lenOf_(v) >= 10 ? 'xlng' : (lenOf_(v) >= 8 ? 'lng' : '');
+  // v387: لو الصنف ليه أكتر من طول، خانة العود بتقول الطول اللي السعر بتاعه
+  const uSmall = esc(pi.smallLabel) + (lenHint ? ' · ' + esc(lenHint) : '');
+  const small = `<span class="pp ${smallOn?'on':''}"><i>${uSmall}</i><b class="${clsOf_(pi.small)}">${fmtMoney_(pi.small)}</b></span>`;
   const big = pi.big!=null
-    ? `<span class="pp ${bigOn?'on':''}"><i>${esc(pi.bigLabel)} · ${pi.content}</i><b class="${clsBoth_}">${fmtMoney_(pi.big)}</b></span>`
+    ? `<span class="pp ${bigOn?'on':''}"><i>${esc(pi.bigLabel)} · ${pi.content}</i><b class="${clsOf_(pi.big)}">${fmtMoney_(pi.big)}</b></span>`
     : '';
   return `<div class="pt-price">${small}${big}</div>`;
 }
@@ -8684,17 +8699,44 @@ function grpAvailTag_(g){
     return '<em class="pt-av">متوفر: ' + esc(names.join(' و')) + '</em>';
   }catch(e){ return ''; }
 }
+// v387: كارت الصنف اللي ليه أكتر من نسخة (أطوال / بكاوتش / كود) كان بيطلع من غير
+// سعر خالص — الشاشة كانت بتعرض الاسم والمتاح بس، فأي صنف مجمَّع كان شكله «من غير سعر»
+// حتى لو سعره موجود في الشيت (شكوى المستخدم 2026-12-22 عن ضلفة جرار كبيرة وحلق مقلوب).
+// بنعرض سعر النسخة القياسية: الطول ٦ م لو موجود، وإلا أقصر طول متاح (والكارت بيقول الطول).
+// السعر نفسه لسه من الشيت عن طريق itemPriceInfo_ — مفيش أي رقم بيتكتب هنا.
+function groupItemLen_(it){
+  const n = parseFloat(it && it.parts && it.parts.len);
+  return isFinite(n) ? n : 6;   // من غير رقم طول = الطول الأساسي ٦ م
+}
+function groupPriceItem_(g){
+  const items = (g && g.items) || [];
+  if(!items.length) return null;
+  const plain6 = items.find(it=> groupItemLen_(it) === 6 && !(it.parts && it.parts.rubber));
+  if(plain6) return plain6;
+  const six = items.find(it=> groupItemLen_(it) === 6);
+  if(six) return six;
+  return items.slice().sort((a,b)=> groupItemLen_(a) - groupItemLen_(b)
+    || (Number(a.tokens)||0) - (Number(b.tokens)||0))[0] || null;
+}
+// هل المجموعة فيها أكتر من طول؟ (عشان الكارت يقول السعر لطول إيه)
+function groupHasLengths_(g){
+  const items = (g && g.items) || [];
+  return new Set(items.map(groupItemLen_)).size > 1;
+}
 function renderGroupCard_(g){
   GRP_REG_[g.key] = g.items;
   const open = state.openGroup === g.key;
   const inCart = g.items.some(it=>state.cart.some(c=>c.main===it.e.main && c.product===it.e.name));
   const lvl = groupLevel_(g.items);
   if(!open){
+    const pit = groupPriceItem_(g);
+    const lenTxt = (pit && groupHasLengths_(g)) ? (String(groupItemLen_(pit)) + ' م') : '';
     return `
     <button type="button" class="pcard pt grp ${inCart?'incart':''}" data-act="grp-open" data-val="${esc(g.key)}">
       ${lvl ? `<i class="pt-dot ${lvl}"></i>` : ''}
       ${groupShape_(g)}
       <span class="pc-name pt-name">${nameHtml_(g.items[0].e.main, g.base)}</span>
+      ${pit ? priceRowsCard_(pit.e.main, pit.e.name, lenTxt) : ''}
       ${grpAvailTag_(g)}
     </button>`;
   }
