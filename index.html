@@ -2623,7 +2623,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v399';
+const APP_BUILD = 'v400';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -7373,13 +7373,22 @@ async function buildShortageImageGroup(order, groupKey, opts){
           + '<br><span style="font-weight:700;color:#33475B;">' + esc(val || '—') + '</span></td>';
       };
       return '<div style="border:1px solid #DDE3EA;">'
-        + '<div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid #DDE3EA;">'
-        + '<img src="' + logoSrc_() + '" style="width:52px;height:52px;border-radius:8px;object-fit:contain;background:#fff;border:1px solid #DCE4EC;padding:3px;flex:none;">'
-        + '<div style="flex:1;"><div style="font-size:22px;font-weight:900;color:' + T.accent + ';line-height:1.25;">طلب شراء</div>'
-        + '<div style="font-size:12.8px;color:#5A6B7D;margin-top:2px;font-weight:800;">رقم #' + esc(orderNoDisplay_(order)) + ' <span style="color:#1080C0;">· ' + esc(group.label) + '</span></div></div>'
-        + '<div style="text-align:left;font-size:12.2px;color:#5A6B7D;font-weight:800;line-height:1.6;">' + (pages.length>1 ? ('صفحة ' + (p+1) + ' من ' + pages.length) : '') + '</div>'
+        // v400: اللوجو في وسط الصفحة و«طلب شراء» تحته، ورقم الطلب والتاريخ على الشمال،
+        // وسطر بيانات الموزع بخلفية رمادية (بطلب المستخدم).
+        + '<div style="position:relative;padding:14px 14px 10px;border-bottom:1px solid #DDE3EA;">'
+        + '<div style="position:absolute;left:14px;top:12px;text-align:left;font-size:12.2px;color:#33475B;font-weight:900;line-height:1.75;">'
+        +   '<div>رقم #' + esc(orderNoDisplay_(order)) + '</div>'
+        +   '<div style="font-weight:800;">' + esc(dateStr) + '</div>'
+        +   '<div style="font-weight:800;">' + esc(timeStr) + '</div>'
+        +   (pages.length>1 ? ('<div style="font-weight:800;color:#1080C0;">صفحة ' + (p+1) + ' من ' + pages.length + '</div>') : '')
         + '</div>'
-        + '<table style="width:100%;border-collapse:collapse;font-size:12.6px;color:' + T.accent + ';font-weight:800;">'
+        + '<div style="text-align:center;">'
+        +   '<img src="' + logoSrc_() + '" style="width:62px;height:62px;border-radius:8px;object-fit:contain;background:#fff;border:1px solid #DCE4EC;padding:3px;display:inline-block;">'
+        +   '<div style="font-size:23px;font-weight:900;color:' + T.accent + ';line-height:1.25;margin-top:4px;">طلب شراء</div>'
+        +   '<div style="font-size:12.4px;color:#5A6B7D;margin-top:2px;font-weight:800;">' + esc(group.label) + '</div>'
+        + '</div>'
+        + '</div>'
+        + '<table style="width:100%;border-collapse:collapse;font-size:12.6px;color:' + T.accent + ';font-weight:800;background:#F1F5F9;">'
         + '<tr>'
         + cell('الموزع', distName_)
         + cell('المنطقة', distRegion_)
