@@ -982,6 +982,24 @@ button.mini2027{cursor:pointer;}
 .sh-x{flex:0 0 auto;border:0;background:var(--shs);color:var(--shi);width:38px;height:38px;border-radius:50%;font-size:16px;cursor:pointer}
 .sh-scroll{overflow-y:auto;padding-bottom:4px;flex:1 1 auto;min-height:0}
 .sh-lbl{font-size:12.5px;font-weight:800;color:var(--shm);margin:6px 0 2px}
+.sh-colorpanel{background:linear-gradient(180deg,#F8FBFF 0%,#EEF4FC 100%);border:1px solid #E2EAF6;border-radius:18px;padding:8px;margin-top:4px;box-shadow:inset 0 1px 0 #FFFFFF,0 1px 2px rgba(15,31,56,.04)}
+.sh-row{display:flex;align-items:center;gap:4px;background:#FFFFFF;border:1px solid #E6EDF7;border-radius:14px;padding:5px 6px;box-shadow:0 1px 1px rgba(15,31,56,.03)}
+.sh-row+.sh-row{margin-top:6px}
+.sh-row.off{opacity:.62}
+.sh-cdot{flex:none;width:16px;height:16px;border-radius:50%;background:var(--dc,#E3E9F2);border:2px solid rgba(0,0,0,.12);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:var(--ck,#fff);box-shadow:inset 0 2px 4px rgba(255,255,255,.45)}
+.sh-cname{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;justify-content:center;line-height:1.1;overflow:hidden}
+.sh-cname b{font-size:13px;font-weight:900;color:#0F1F38;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-cname small{font-size:9.5px;font-weight:700;color:#6B7A99;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-row .sh-pm{flex:0 0 32px;width:32px;height:36px;font-size:19px;border-radius:10px;background:#EFF3FA;box-shadow:none}
+.sh-row .sh-pm.plus{background:linear-gradient(135deg,#2A7BE8,#0B3D91);color:#fff}
+.sh-row .sh-qin{flex:0 0 38px;width:38px;min-width:0;height:36px;border-radius:10px;font-size:15px;font-weight:800;border-width:1px!important}
+.sh-row .sh-units{gap:3px}
+.sh-row .sh-unit{flex:0 0 auto;min-width:0;height:36px;padding:0 6px;font-size:10.5px;border-radius:10px;border-width:1px}
+.sh-add{flex:0 0 auto;height:36px;padding:0 8px;border:0;border-radius:10px;background:linear-gradient(135deg,#2A7BE8,#0B3D91);color:#fff;font-size:10.5px;font-weight:900;font-family:inherit;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(30,91,216,.18)}
+.sh-add.incart{background:#E8F0FE;color:#1E5BD8;border:1px solid #BFD4F5}
+.sh-add.ghost{flex:0 0 auto;background:#F1F5FB;color:#1E5BD8;border:1px solid #D7E3F4;box-shadow:none}
+.sh-off{flex:0 0 auto;text-align:center;font-size:10px;font-weight:800;color:#8A1F1F;background:#FDECEC;border:1px solid #E3A0A0;border-radius:10px;padding:0 6px;height:36px;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+html[data-theme="dark"] .sh-colorpanel{background:linear-gradient(180deg,#F6FAFF 0%,#EAF1FB 100%);border-color:#DCE6F4}
 .sh-dots{padding:2px 2px 0;display:flex;flex-wrap:nowrap;gap:6px;justify-content:flex-start}
 .sh-dot{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:transparent;font-family:inherit;cursor:pointer;flex:1 1 0;min-width:0;padding:0;color:var(--shi)}
 .sh-dot i{width:44px;height:44px;border-radius:50%;background:var(--dc);border:2px solid rgba(0,0,0,.14);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;font-size:21px;color:var(--ck,#fff);box-shadow:inset 0 3px 6px rgba(255,255,255,.4)}
@@ -2648,7 +2666,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v422';
+const APP_BUILD = 'v423';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -5444,6 +5462,27 @@ function confirmStaged(key){
     render();
   };
   withPositionAnchor_(productSel, doConfirm);
+}
+
+// v421: «ضيف للسلة» على مستوى الصف — بيضيف اللون ده بس، وبيسيب باقي الصفوف اللي فيها كمية زي ما هي
+function shAddColor_(key, color){
+  const s = state.staged.find(x=>x.key===key);
+  if(!s) return;
+  const q = Number(s.qtys[color]) || 0;
+  if(!(q>0)){ showToast('اكتب كمية ' + (color || 'الصنف') + ' الأول'); return; }
+  const keep = Object.keys(s.qtys || {}).filter(c=> c!==color && Number(s.qtys[c])>0).map(c=>({ c, qty:s.qtys[c], unit:s.units[c] || s.unitOptions[0] }));
+  const meta = { main:s.main, product:s.product, colorRequired:s.colorRequired, availableColors:s.availableColors, unitOptions:s.unitOptions };
+  s.selectedColors = [color];
+  s.units[color] = s.units[color] || s.unitOptions[0];
+  confirmStaged(key);
+  if(keep.length && !state.staged.some(x=>x.key===key)){
+    const st = { key, main:meta.main, product:meta.product, colorRequired:meta.colorRequired,
+      availableColors:meta.availableColors, selectedColors:[], qtys:{}, units:{},
+      unitOptions:meta.unitOptions, cancelling:false, isEditingExisting:false, extractedCartItems:[] };
+    keep.forEach(o=>{ st.selectedColors.push(o.c); st.qtys[o.c] = o.qty; st.units[o.c] = o.unit; });
+    state.staged.push(st);
+    render();
+  }
 }
 
 function cancelStaged(key){
@@ -9108,48 +9147,42 @@ function grpMergedColors_(main, product){
   }catch(e){ return null; }
 }
 function renderProductSheet_(s, moveChip=''){
-  const main = s.main, n = s.product, k = esc(s.key), sc = s.selectedColors;
+  const main = s.main, n = s.product, k = esc(s.key);
   const av = productAvail_(main, n);
   const rows = uniqueColorRows_(main, n).filter(r=>r.color);
   const mg = grpMergedColors_(main, n);   // v336: ألوان كل الأطوال في قايمة واحدة (null لو الصنف مش جزء من مجموعة)
   const dotsList = mg ? mg.list : rows.map(r=>({ r, item:null, item_name:n, len:'' }));
-  const dots = dotsList.length ? `<div class="sh-lbl">اللون</div><div class="sh-dots" role="group" aria-label="الألوان">${dotsList.map(d=>{
-    const r = d.r, pn = d.item_name || n, own = pn===n, avp = own ? av : productAvail_(main, pn);
-    const c = r.color, on = own && sc.includes(c), off = r.available===false, lvl = colorStockLevel(r);
-    const cls = off ? 'off' : (avp.tracked ? (lvl==='out'?'out':lvl==='ok'?'ok':'low') : 'ok');
-    const hx = colorHex_(c);
-    const act = off ? 'noop-unavailable' : (own ? 'tile-color' : 'grp-switch');
-    const st = sheetStockTxt_(r, avp);
-    const sm = [st, d.len].filter(Boolean).join(' · ');
-    return `<button type="button" class="sh-dot ${cls} ${on?'on':''}" style="--dc:${hx};--ck:${inkOn_(hx)}" data-act="${act}" data-prod="${esc(pn)}" data-main="${esc(main)}" data-val="${esc(c)}"><i>${on?'✓':''}</i><b>${esc(c)}</b><small>${esc(sm)}</small></button>`;
-  }).join('')}</div>${pavailHtml_(av)&&!mg?`<div class="pavail">${pavailHtml_(av)}</div>`:''}` : '';
-  const rowsHtml = sc.map(c=>{
+  // v421: صف أفقي واحد لكل لون — اسم اللون · ناقص · العدد · زائد · الوحدة · «ضيف للسلة»
+  const list = dotsList.length ? dotsList : [{ r:{ color:'', available:true }, item:null, item_name:n, len:'' }];
+  const rowsHtml = list.map(d=>{
+    const r = d.r || {}, pn = d.item_name || n, own = pn===n, avp = own ? av : productAvail_(main, pn);
+    const c = r.color || '';
+    const hx = colorHex_(c), ck = inkOn_(hx);
+    const off = r.available===false;
+    const inCart = state.cart.some(it=>it.main===main && it.product===n && String(it.color||'')===String(c));
+    const kv = `data-key="${k}" data-val="${esc(c)}"`;
+    const dot = `<span class="sh-cdot" style="--dc:${hx};--ck:${ck}">${inCart?'✓':''}</span>`;
+    // صنف من مجموعة أطوال تانية: الصف بيفتحه بدل ما يعدّل كميته
+    if(!own){
+      return `<div class="sh-row grp">${dot}<span class="sh-cname"><b>${esc(c||pn)}</b>${d.len?`<small>${esc(d.len)}</small>`:''}</span>
+        <button type="button" class="sh-add ghost" data-act="grp-switch" data-prod="${esc(pn)}" data-main="${esc(main)}" data-val="${esc(c)}">اختار</button></div>`;
+    }
     const unitType = s.units[c] || s.unitOptions[0];
     const q = Number(s.qtys[c]) || 0;
     const item = findCatalogItem(main, n, c);
     const content = item ? (Number(item.unit)||1) : 1;
-    const eq = (q>0 && ['لفة','كرتونة'].includes(unitType) && content>1) ? `<span class="sh-eq">${q} ${esc(unitType)} = ${q*content} عود</span>` : '';
-    const warn = q>0 ? stockShortageWarning_(main, n, c, unitType, q) : '';
-    const kv = `data-key="${k}" data-val="${esc(c)}"`;
-    const hx = colorHex_(c);
+    const eq = (q>0 && ['لفة','كرتونة'].includes(unitType) && content>1) ? `<small>${q*content} عود</small>` : '';
+    const stTxt = off ? 'موقوف' : sheetStockTxt_(r, avp);
     const units = s.unitOptions.length>1 ? `<span class="sh-units" role="group" aria-label="الوحدة">${s.unitOptions.map(u=>`<button type="button" class="sh-unit ${unitType===u?'on':''}" data-act="set-color-unit-btn" ${kv} data-unit="${esc(u)}">${esc(u)}</button>`).join('')}</span>` : '';
-    const qline = `<div class="sh-qline">
-        <button type="button" class="sh-pm" data-act="staged-qty-dec" ${kv} aria-label="نقّص">−</button>
-        <input class="sh-qin" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${q>0?q:''}" data-act="staged-qty-input" ${kv} aria-label="الكمية ${esc(c)}">
-        <button type="button" class="sh-pm plus" data-act="staged-qty-inc" ${kv} aria-label="زوّد">+</button>
-        ${units}
-      </div>`;
-    return `<div class="sh-q">
-      <div class="sh-qtop"><span class="sh-qname"><i class="sh-qdot" style="background:${hx}"></i>${esc(c||'الكمية')}${(mg && mg.lenOf[n]) ? ' · ' + esc(mg.lenOf[n]) : ''}</span>${eq}</div>
-      ${qline}
-      ${warn?`<div class="sh-warn">${esc(warn)}</div>`:''}
-    </div>`;
+    const tail = off ? `<span class="sh-off">غير متوفر</span>`
+      : `<button type="button" class="sh-add ${inCart?'incart':''}" data-act="sh-add-color" ${kv} aria-label="ضيف ${esc(c||n)} للسلة">${inCart?'✓ في السلة':'ضيف'}</button>`;
+    return `<div class="sh-row ${off?'off':''}">${dot}
+      <span class="sh-cname"><b title="${esc(c||n)}">${esc(c||n)}</b>${stTxt?`<small>${esc(stTxt)}</small>`:''}${eq}</span>
+      <button type="button" class="sh-pm" data-act="staged-qty-dec" ${kv} aria-label="نقّص">−</button>
+      <input class="sh-qin" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${q>0?q:''}" data-act="staged-qty-input" ${kv} aria-label="الكمية ${esc(c||n)}">
+      <button type="button" class="sh-pm plus" data-act="staged-qty-inc" ${kv} aria-label="زوّد">+</button>
+      ${units}${tail}</div>`;
   }).join('');
-  const qtys = sc.length ? `<div class="sh-rows">${rowsHtml}</div>` : '<div class="sh-hint">اختار لون أو أكتر</div>';
-  const lowNote = (()=>{ const outs = sc.filter(c=>c && colorStockLevel(findCatalogItem(main,n,c))==='out'); return outs.length ? `<div class="sh-warn">🚫 مفيش رصيد في: ${outs.map(esc).join(' · ')} — لسه ينفع تطلبه</div>` : ''; })();
-  const total = sc.reduce((t,c)=>t+(Number(s.qtys[c])||0),0);
-  const ready = sc.length && sc.every(c=>Number(s.qtys[c])>0);
-  const label = (s.isEditingExisting?'حفظ التعديل':'ضيف للسلة') + (ready && sc.length===1 ? ' · ' + total + ' ' + (s.units[sc[0]]||s.unitOptions[0]) : '');
   const nan_ = sheetPrevKeys_.has(s.key); sheetCurKeys_.add(s.key);
   return `<div class="sh-wrap ${nan_?'nan':''}" data-stagedkey="${k}">
     <button type="button" class="sh-back" data-act="cancel-staged" data-key="${k}" aria-label="إغلاق"></button>
@@ -9160,8 +9193,7 @@ function renderProductSheet_(s, moveChip=''){
         <div class="sh-ttl"><div class="sh-title">${esc(n)}${s.isEditingExisting?' <span class="edittag">تعديل</span>':''}</div><div class="sh-sub">${pcLogo_(main)}${esc(main)}</div></div>
         <button type="button" class="sh-x" data-act="cancel-staged" data-key="${k}" aria-label="إغلاق">✕</button>
       </div>
-      <div class="sh-scroll">${moveChip}${dots}<div class="sh-lbl">الكمية</div>${qtys}${lowNote}</div>
-      ${sc.length?`<button type="button" class="sh-go ${ready?'':'dim'}" data-act="confirm-staged" data-key="${k}">${label}</button>`:''}
+      <div class="sh-scroll">${moveChip}<div class="sh-colorpanel"><div class="sh-rows">${rowsHtml}</div></div></div>
     </div></div>`;
 }
 
@@ -12064,6 +12096,7 @@ async function onActionInner(act, el){
       break;
     }
     case 'set-color-unit-btn': setStagedColorUnit(el.getAttribute('data-key'), el.getAttribute('data-val'), el.getAttribute('data-unit')); break;
+    case 'sh-add-color': shAddColor_(el.getAttribute('data-key'), el.getAttribute('data-val') || ''); break;
     case 'confirm-staged': confirmStaged(el.getAttribute('data-key')); break;
     case 'cancel-staged': cancelStaged(el.getAttribute('data-key')); break;
     case 'del-cart': removeFromCart(parseInt(el.getAttribute('data-idx'))); break;
