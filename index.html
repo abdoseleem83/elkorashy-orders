@@ -2623,7 +2623,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v393';
+const APP_BUILD = 'v394';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -5525,6 +5525,8 @@ function finalizeOrderSuccess_(order, isUpdate, oldId, id, orderNo, toastMsg){
   // v393: بعد ما الطلب يتسجّل، بنسأله الأول: يشاركه بسعر ولا بدون سعر؟
   state.priceAsk = true;
   state.lastShareMode = null;
+  // v394: لو فيه تحديث مستني، بينفّذ دلوقتي إن كان آمن (الطلب خلص واتسجّل)
+  setTimeout(function(){ try{ if(navigator.serviceWorker && navigator.serviceWorker.controller) autoUpdate394_('after-order'); }catch(e){} }, 1200);
 }
 
 async function actuallySubmit(){
@@ -12211,12 +12213,15 @@ if('serviceWorker' in navigator){
   // بنستخدم sessionStorage عشان الحماية تفضل شغالة عبر الـreload نفسه،
   // وبنسمح بإعادة تحميل واحدة بس لكل نسخة (APP_BUILD).
   navigator.serviceWorker.addEventListener('controllerchange', ()=>{
-    let last = '';
-    try{ last = sessionStorage.getItem('elk_sw_reloaded') || ''; }catch(e){}
-    if(last === APP_BUILD) return;
-    // v360: مفيش تحديث لوحده خلاص — شريط بيظهر والموزّع هو اللي يضغط
-    showUpdateBar360_();
+    // v394: التحديث بقى إجباري وتلقائي — بينفّذ لوحده، ومابيستناش ضغطة،
+    // بس بشرط إن مفيش طلب مفتوح في النص (شوف openWorkGuard_). لو فيه طلب
+    // مفتوح، الشريط بيظهر ويستنى لحد ما الطلب يتسجّل أو يتحفظ.
+    autoUpdate394_('controllerchange');
   });
+
+  // v394: فحص دوري — أول ما الشغل المفتوح يخلص (الطلب اتسجّل أو اتحفظ)
+  // التحديث بينفّذ لوحده في خلال ثواني من غير أي تدخّل.
+  setInterval(function(){ if(swReg && swReg.waiting) autoUpdate394_('tick'); }, 5000);
 }
 
 // ⚠️ بيتأكد إن نسخة السيرفر تطابق نسخة التطبيق.
@@ -12224,7 +12229,32 @@ if('serviceWorker' in navigator){
 // الجديدة)، بس محرر Apps Script مااتعملوش Deploy — فالسيرفر يفضل على الكود
 // القديم. النتيجة أعطال غامضة (الدخول بيفشل، الأرشيف مايشتغلش) من غير أي
 // رسالة مفهومة. دلوقتي بنكشفها ونقولها صريحة.
-// ===== v360: شريط «فيه تحديث — اضغط» بدل التحديث اللوحداني =====
+// ===== v394: التحديث التلقائي =====
+// بيرجّع سبب يمنع التحديث دلوقتي (نص) أو '' لو آمن.
+function openWorkGuard_(){
+  try{
+    if(state && state.submitting) return 'جاري تسجيل الطلب…';
+    if(state && state.cart && state.cart.length) return 'فيه أصناف في السلة لسه ما اتسجلتش';
+    if(state && state.staged && state.staged.length) return 'فيه أصناف لسه بتتحدد';
+    if(state && (state.showCartReview || state.orderPreview)) return 'فيه معاينة طلب مفتوحة';
+    if(document.querySelector('.modalbg,.modalcard,.sheet,.toolpanel')) return 'فيه نافذة مفتوحة';
+  }catch(e){}
+  return '';
+}
+function autoUpdate394_(why){
+  try{
+    const guard = openWorkGuard_();
+    if(guard){ showUpdateBar360_(guard); return; }
+    let last = '';
+    try{ last = sessionStorage.getItem('elk_sw_reloaded') || ''; }catch(e){}
+    if(last === APP_BUILD) return;
+    try{ sessionStorage.setItem('elk_sw_reloaded', APP_BUILD); }catch(e){}
+    try{ showToast('بيتم تحديث التطبيق تلقائيًا…', 2500); }catch(e){}
+    setTimeout(function(){ window.location.reload(); }, 400);
+  }catch(e){}
+}
+
+// ===== v360: شريط «فيه تحديث» — بقى احتياطي بس (لو فيه طلب مفتوح) =====
 function updateBlocked360_(){
   try{
     if(document.querySelector('.modalbg,.modalcard,.sheet,.toolpanel,.toolscrim')) return 'فيه نافذة مفتوحة. اقفلها وبعدين اضغط تحديث';
@@ -12261,10 +12291,17 @@ function wireUpdateBar371_(reg){
     });
   }catch(e){}
 }
-function showUpdateBar360_(){
+function showUpdateBar360_(reason){
   try{
     let el=document.getElementById('updBar360');
-    if(el){ el.style.display='flex'; try{ applyFixedHeaderSpacing_(); }catch(e){} return; }
+    if(el){
+      el.style.display='flex';
+      try{
+        const t=el.querySelector('#updMsg394');
+        if(t) t.textContent = reason ? ('تحديث جاهز — ' + reason + '. هيتنفّذ لوحده أول ما تخلّص') : 'فيه تحديث جديد للتطبيق';
+      }catch(e){}
+      try{ applyFixedHeaderSpacing_(); }catch(e){} return;
+    }
     el=document.createElement('div');
     el.id='updBar360';
     el.setAttribute('dir','rtl');
@@ -12278,7 +12315,7 @@ function showUpdateBar360_(){
       document.head.appendChild(st);
     }
     el.style.cssText='position:fixed;left:8px;right:8px;top:'+(_hh360+6)+'px;z-index:999999;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:11px;background:linear-gradient(135deg,#1d4ed8,#2563eb 60%,#3b82f6);color:#fff;font-size:12.5px;font-weight:900;line-height:1.5;border:0;box-shadow:0 4px 16px rgba(29,78,216,.42)';
-    el.innerHTML='<span style="flex:1;min-width:0">فيه تحديث جديد للتطبيق</span><button type="button" id="updBtn360" style="flex:0 0 auto;background:#fff;border:0;color:#1d4ed8;border-radius:9px;font:inherit;font-weight:900;padding:5px 11px;cursor:pointer">حدّث دلوقتي</button><button type="button" id="updClose360" aria-label="إغلاق" style="flex:0 0 auto;background:transparent;border:0;color:#fff;font-size:18px;line-height:1;padding:0 4px;cursor:pointer">×</button>';
+    el.innerHTML='<span id="updMsg394" style="flex:1;min-width:0">'+(reason ? ('تحديث جاهز — ' + esc(reason) + '. هيتنفّذ لوحده أول ما تخلّص') : 'فيه تحديث جديد للتطبيق')+'</span><button type="button" id="updBtn360" style="flex:0 0 auto;background:#fff;border:0;color:#1d4ed8;border-radius:9px;font:inherit;font-weight:900;padding:5px 11px;cursor:pointer">حدّث دلوقتي</button><button type="button" id="updClose360" aria-label="إغلاق" style="flex:0 0 auto;background:transparent;border:0;color:#fff;font-size:18px;line-height:1;padding:0 4px;cursor:pointer">×</button>';
     document.body.appendChild(el);
     el.querySelector('#updBtn360').onclick=function(){
       const why=updateBlocked360_();
