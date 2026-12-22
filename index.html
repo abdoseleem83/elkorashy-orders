@@ -2666,7 +2666,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v423';
+const APP_BUILD = 'v426';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -5914,9 +5914,10 @@ function loadSummary_(order){
     const isNewLine = m.indexOf('نيو لاين') >= 0;
     const isKraft = m.indexOf('كرافت') >= 0;
     const isCombin = m.indexOf('كومبن') >= 0;
-    if(r != null && isNewLine) newline += r;
-    else if(r != null && isKraft) kraft += r;
-    else if(r != null && isCombin) combin += r;
+    const isProfile = isNewLine || isKraft || isCombin;
+    if(r != null && r > 0 && isNewLine) newline += r;
+    else if(r != null && r > 0 && isKraft) kraft += r;
+    else if(r != null && r > 0 && isCombin) combin += r;
     else { otherCount++; otherUnits += q; }
   });
   return {
@@ -6355,11 +6356,10 @@ async function downloadSuccessOrderFiles_(){
 
     // صور النواقص كمان — عشان على الكمبيوتر يبقى عنده كل ملفات الطلب في مكان واحد
     try{
-      for(const groupKey of Object.keys(SHORTAGE_IMG_GROUPS_)){
-        const group = SHORTAGE_IMG_GROUPS_[groupKey];
-        if(!order.items.some(it=>group.mains.includes(it.main))) continue;
-        const blobs = await buildShortageImageGroup(order, groupKey, { withPrice: true });
-        if(!blobs || !blobs.length) continue;
+      {
+        const group = SHORTAGE_IMG_GROUPS_.all;
+        const blobs = await buildShortageImageGroup(order, 'all', { withPrice: true });
+        if(!blobs || !blobs.length) throw new Error('NO_SHORTAGE_FILES');
         const sbase = 'نواقص_' + group.label.replace(/\s+/g,'_') + '_' + orderNo;
         blobs.forEach((b,i)=> files.push(new File([b], sbase + (blobs.length>1 ? '_'+(i+1) : '') + '.png', {type:'image/png'})));
       }
@@ -7076,11 +7076,10 @@ async function shareShortage_(order, busyStateKey, prepareOnly, withPrice){
     const files = [];
     const orderNo = orderNoDisplay_(order);
 
-    for(const groupKey of Object.keys(SHORTAGE_IMG_GROUPS_)){
-      const group = SHORTAGE_IMG_GROUPS_[groupKey];
-      if(!order.items.some(it=>group.mains.includes(it.main))) continue;   // المجموعة دي مالهاش أصناف في الطلب ده أصلاً
-      const blobs = await buildShortageImageGroup(order, groupKey, { withPrice: !!withPrice });
-      if(!blobs || !blobs.length) continue;
+    {
+      const group = SHORTAGE_IMG_GROUPS_.all;
+      const blobs = await buildShortageImageGroup(order, 'all', { withPrice: !!withPrice });
+      if(!blobs || !blobs.length){ showToast('مفيش نواقص لهذا الطلب'); releaseWaWindow(); return; }
       const base = 'نواقص_' + group.label.replace(/\s+/g,'_') + '_' + orderNo;
       blobs.forEach((b,i)=> files.push(new File([b], base + (blobs.length>1 ? '_'+(i+1) : '') + '.png', {type:'image/png'})));
     }
@@ -7211,7 +7210,9 @@ async function shareShortageGroupOnly_(order, groupKey){
 // جنب بعض؛ لو الأصناف زادت عن نص الصفحة الأولى بتكمل في العمود التاني تلقائيًا.
 const SHORTAGE_IMG_GROUPS_ = {
   kraft_new: { label: 'كرافت ونيو', mains: ['قطاعات كرافت لاين', 'نيو لاين'] },
-  combin_acc: { label: 'كومبن واكسسوارات', mains: ['قطاعات PVC كومبن', 'اكسسوارات pvc اكسا'] }
+  combin_acc: { label: 'كومبن واكسسوارات', mains: ['قطاعات PVC كومبن', 'اكسسوارات pvc اكسا'] },
+  // v426: ورقة واحدة للطلب كله — الأصناف بتتقسم على صفحات بس لما تعدّي ١٦ صنف
+  all: { label: 'الطلب', mains: ['قطاعات كرافت لاين', 'نيو لاين', 'قطاعات PVC كومبن', 'اكسسوارات pvc اكسا'] }
 };
 // القطاعات اللي إجماليها باللفة بيتحسب في الفوتر (اكسسوارات وحداتها مختلطة
 // كرتونة/قطعة فمفيش إجمالي واحد يبقى له معنى ليها).
@@ -7267,6 +7268,13 @@ async function buildShortageImageGroup(order, groupKey, opts){
   });
   const orderedMains = group.mains.filter(m=>groupsMap.has(m));
   const logoOf_ = m => sectorLogo_(groupOfMain_(m));
+  // v426: عنوان الورقة بيوصف قطاعات الأوردر نفسه (كرافت · نيو لاين · كومبن · اكسسوارات)
+  const sheetLabel_ = (function(){
+    const w = { 'قطاعات كرافت لاين':'كرافت', 'نيو لاين':'نيو لاين', 'قطاعات PVC كومبن':'كومبن', 'اكسسوارات pvc اكسا':'اكسسوارات' };
+    const seen = [];
+    (rows||[]).forEach(r=>{ const t = w[r.main] || r.main; if(t && !seen.includes(t)) seen.push(t); });
+    return seen.length ? seen.join(' · ') : (group.label||'');
+  })();
   await preloadLogos_(orderedMains.map(logoOf_));
 
   const secInfo_ = new Map();
@@ -7460,7 +7468,7 @@ async function buildShortageImageGroup(order, groupKey, opts){
   };
 
   // ═══ تقسيم الصفحات: ٢٢ صنف في الصفحة ═══
-  const ROWS_PER_PAGE_ = withPrice ? (variant === 4 ? 24 : 22) : 16;   // v399: ورقة A4 — ١٦ صنف في الصفحة (٨ في كل نص)
+  const ROWS_PER_PAGE_ = 16;   // v426: ١٦ صنف في الصفحة (٨ + ٨ في العمودين) — نسخة السعر وبدون سعر
   const pages = [];
   let cur = [], curItems = 0, curMain = null, curColor = null;
   orderedMains.forEach(main=>{
@@ -7504,7 +7512,7 @@ async function buildShortageImageGroup(order, groupKey, opts){
       return '<div style="background:' + T.accent + ';border-radius:12px;padding:16px 18px;display:flex;align-items:center;gap:14px;">'
         + '<img src="' + logoSrc_() + '" style="width:54px;height:54px;border-radius:10px;object-fit:contain;background:#fff;padding:4px;flex:none;">'
         + '<div style="flex:1;min-width:0;">'
-        + '<div style="font-size:21px;font-weight:900;color:#fff;line-height:1.3;">طلب شراء <span style="font-size:15px;font-weight:800;color:#9FC4E8;">· اوردر #' + esc(orderNoDisplay_(order)) + ' · ' + esc(group.label) + '</span></div>'
+        + '<div style="font-size:21px;font-weight:900;color:#fff;line-height:1.3;">طلب شراء <span style="font-size:15px;font-weight:800;color:#9FC4E8;">· اوردر #' + esc(orderNoDisplay_(order)) + ' · ' + esc(sheetLabel_) + '</span></div>'
         + '<div style="font-size:12.6px;color:#B9CBDD;margin-top:4px;">' + esc(metaLine) + '</div>'
         + '</div>'
         + distBlock('#FFFFFF', '#B9CBDD')
@@ -7528,7 +7536,7 @@ async function buildShortageImageGroup(order, groupKey, opts){
         + '<div style="text-align:center;">'
         +   '<img src="' + (LOGO_HDR_DATA_URI || logoSrc_()) + '" style="height:88px;width:auto;max-width:100%;object-fit:contain;background:#fff;border-radius:8px;display:inline-block;">'
         +   '<div style="font-size:23px;font-weight:900;color:#000000;line-height:1.25;margin-top:4px;">طلب شراء</div>'
-        +   '<div style="font-size:12.4px;color:#000000;margin-top:2px;font-weight:800;">' + esc(group.label) + '</div>'
+        +   '<div style="font-size:12.4px;color:#000000;margin-top:2px;font-weight:800;">' + esc(sheetLabel_) + '</div>'
         + '</div>'
         + '</div>'
         + '<table style="width:100%;border-collapse:collapse;font-size:12.6px;color:#000000;font-weight:800;background:#F1F5F9;">'
@@ -7574,7 +7582,7 @@ async function buildShortageImageGroup(order, groupKey, opts){
         + '<div style="display:flex;gap:22px;flex:1;color:#FFFFFF;">'
         + '<div><div style="font-size:11.6px;color:#9FC4E8;font-weight:800;">عدد الأصناف</div><div style="font-size:17px;font-weight:900;' + num + '">' + rows.length + '</div></div>'
         + '<div><div style="font-size:11.6px;color:#9FC4E8;font-weight:800;">إجمالي الوحدات</div><div style="font-size:17px;font-weight:900;' + num + '">' + fmtQty_(unitsTotal_) + '</div></div>'
-        + '<div><div style="font-size:11.6px;color:#9FC4E8;font-weight:800;">إجمالي اللفات</div><div style="font-size:17px;font-weight:900;' + num + '">' + fmtQty_(Math.round(rollsTotal_*10)/10) + '</div></div>'
+        + (_hasRolls ? '<div><div style="font-size:11.6px;color:#9FC4E8;font-weight:800;">إجمالي اللفات</div><div style="font-size:17px;font-weight:900;' + num + '">' + fmtQty_(Math.round(rollsTotal_*10)/10) + '</div></div>' : '')
         + '</div>'
         + (withPrice ? '<div style="text-align:left;"><div style="font-size:11.6px;color:#9FC4E8;font-weight:800;">إجمالي الطلب</div><div style="font-size:24px;font-weight:900;color:#fff;' + num + '">' + fmtMoney_(invoiceTotal_) + ' <span style="font-size:14px;">ج.م</span></div></div>' : '')
         + '</div>';
@@ -7585,7 +7593,7 @@ async function buildShortageImageGroup(order, groupKey, opts){
         + '<tr>'
         + '<td style="padding:9px 12px;border-left:1px solid ' + T.secBorder + ';font-weight:800;">عدد الأصناف<br><span style="font-size:17px;' + num + '">' + rows.length + '</span></td>'
         + '<td style="padding:9px 12px;border-left:1px solid ' + T.secBorder + ';font-weight:800;">إجمالي الوحدات<br><span style="font-size:17px;' + num + '">' + fmtQty_(unitsTotal_) + '</span></td>'
-        + '<td style="padding:9px 12px;border-left:1px solid ' + T.secBorder + ';font-weight:800;">إجمالي اللفات<br><span style="font-size:17px;' + num + '">' + fmtQty_(Math.round(rollsTotal_*10)/10) + '</span></td>'
+        + (_hasRolls ? '<td style="padding:9px 12px;border-left:1px solid ' + T.secBorder + ';font-weight:800;">إجمالي اللفات<br><span style="font-size:17px;' + num + '">' + fmtQty_(Math.round(rollsTotal_*10)/10) + '</span></td>' : '')
         + (withPrice ? '<td style="padding:9px 12px;font-weight:900;background:#EEF3F8;">إجمالي الطلب<br><span style="font-size:19px;' + num + '">' + fmtMoney_(invoiceTotal_) + ' ج.م</span></td>' : '')
         + '</tr></table>'
         + '<div style="display:flex;justify-content:space-between;padding:10px 12px;border-top:1px solid ' + T.secBorder + ';font-size:12.4px;color:#5A6B7D;font-weight:800;">'
@@ -7594,7 +7602,22 @@ async function buildShortageImageGroup(order, groupKey, opts){
     }
     // v415: تفصيل اللفات بالقطاع (كرافت / نيو لاين / كومبن) زي الشكل القديم المتفق عليه،
     // و«إجمالي اللفات» يظهر لوحده بس لو مختلف عن إجمالي الوحدات (عشان الأرقام ما تتكررش).
-    const _ls = (function(){ try{ return loadSummary_(order) || {}; }catch(e){ return {}; } })();
+    // v425: تفصيل اللفات بيتكوّن من صفوف الورقة نفسها (نفس الأوردر اللي بيطبعه)
+    // — مش من أي حالة قديمة ولا مسودة. ومجموعه = إجمالي اللفات بالظبط.
+    const _ls = (function(){
+      const o = { kraft:0, newline:0, combin:0, total:0 };
+      (rows||[]).forEach(it=>{
+        const r = Number(it.rollQty)||0;
+        if(!(r>0)) return;
+        const m = String(it.main||'');
+        if(m.indexOf('نيو') >= 0) o.newline += r;
+        else if(m.indexOf('كرافت') >= 0) o.kraft += r;
+        else if(m.indexOf('كومبن') >= 0) o.combin += r;
+      });
+      o.kraft = Math.round(o.kraft*10)/10; o.newline = Math.round(o.newline*10)/10; o.combin = Math.round(o.combin*10)/10;
+      o.total = Math.round((o.kraft+o.newline+o.combin)*10)/10;
+      return o;
+    })();
     const _chip = function(label, val, logo){
       return '<span style="display:inline-flex;align-items:center;gap:6px;border:1px solid #DCE4EC;background:#F7FAFD;border-radius:999px;padding:5px 12px;font-size:13.4px;font-weight:900;color:#000000;">'
         + (logo ? '<img src="' + logo + '" alt="" style="height:16px;width:auto;max-width:60px;object-fit:contain;border-radius:3px;flex:none;">' : '')
@@ -7603,7 +7626,8 @@ async function buildShortageImageGroup(order, groupKey, opts){
     const _secChips = (_ls.kraft > 0 ? _chip('كرافت', fmtQty_(_ls.kraft) + ' لفة', 'img/kraft.png') : '')
       + (_ls.newline > 0 ? _chip('نيو لاين', fmtQty_(_ls.newline) + ' لفة', 'img/newline.png') : '')
       + (_ls.combin > 0 ? _chip('كومبن', fmtQty_(_ls.combin) + ' لفة', 'img/kompen.png') : '');
-    const _rollsDiff = (_ls.total > 0) && (Math.round(Number(_ls.total)) !== Math.round(Number(unitsTotal_)));
+    const _hasRolls = _ls.total > 0;
+    const _rollsDiff = _hasRolls && (Math.round(Number(_ls.total)) !== Math.round(Number(unitsTotal_)));
     const _secRow = _secChips
       ? '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">'
         + '<span style="font-size:13px;font-weight:900;color:#000000;">تفصيل اللفات بالقطاع:</span>' + _secChips + '</div>'
@@ -7707,6 +7731,8 @@ async function buildShortageImageGroup(order, groupKey, opts){
       ${variant===4?'</div>':''}
     </div>
   `;
+    // v426: سلم خطوط واحد للورقة كلها (اسم/كمية/سعر/إجمالي/ملاحظات)
+    wrap.innerHTML = sheetScaleFonts_(wrap.innerHTML);
     document.body.appendChild(wrap);
 
     try{
@@ -10511,6 +10537,15 @@ function orderSheetHTML_(order, opts){
   if(k === 1) return html;
   return html.replace(/font-size:\s*([0-9.]+)px/g, function(m, n){ return 'font-size:' + (Math.round(parseFloat(n) * k * 10) / 10) + 'px'; });
 }
+// v426: سلم خطوط موحّد للورقة — كل المقاسات بتقع على ٦ درجات بس،
+// والفرق بينها بسيط (11 · 12.5 · 14 · 15.5 · 17 · 19) بدل القفزات.
+function sheetScaleFonts_(html){
+  const SCALE = [[11.6,11],[14.1,12.5],[16.1,14],[19.1,15.5],[21.6,17],[999,19]];
+  const pick = v => { for(let i=0;i<SCALE.length;i++){ if(v<=SCALE[i][0]) return SCALE[i][1]; } return 19; };
+  return String(html)
+    .replace(/font-size:\s*([0-9.]+)px/g, function(m,n){ return 'font-size:' + pick(parseFloat(n)) + 'px'; })
+    .replace(/font-weight:\s*(900|950|bolder|bold)/g, 'font-weight:800');
+}
 function loadSummaryHtml_(order){
   const ls = loadSummary_(order);
   const chip = function(label, val, strong, logo){
@@ -10727,7 +10762,7 @@ async function adminOrderSheet_(id, kind){
       // ⚠️ واتساب بيصغّر أي صورة طرفها الأطول أكبر من ~1600px. صورة واحدة لـ26 صنف
       // كانت 1360×4990 فبتتصغّر لـ436×1600 والبنود تبقى غير مقروءة. الحل: صفحة
       // لكل ٨ أصناف → 1360×~1540، واتساب ما يصغّرهاش، والخط يفضل واضح.
-      const IMG_ROWS_PER_PAGE_ = 8;
+      const IMG_ROWS_PER_PAGE_ = 16;   // v426: نفس تقسيم الورقة
       for(const g of groups){
         const pages = [];
         for(let pi0 = 0; pi0 < g.items.length; pi0 += IMG_ROWS_PER_PAGE_) pages.push(g.items.slice(pi0, pi0 + IMG_ROWS_PER_PAGE_));
