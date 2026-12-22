@@ -2648,7 +2648,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v413';
+const APP_BUILD = 'v420';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -7241,18 +7241,18 @@ async function buildShortageImageGroup(order, groupKey, opts){
   const phTxt = ph ? (ph.local || ph.intl || '') : '';
   const COLS = withPrice ? 5 : 3;
   const colW = variant === 4
-    ? (withPrice ? ['38px','auto','124px','158px','184px'] : ['38px','auto','190px'])
+    ? (withPrice ? ['44px','auto','116px','170px','188px'] : ['44px','auto','190px'])
     : (withPrice ? ['48px','auto','128px','138px','160px'] : ['48px','auto','190px']);
 
   // ══════════════════ ثيم كل تصميم ══════════════════
   const T = variant === 4 ? {
     wrapBg:'#FFFFFF', accent:'#0F2B46',
     thBg:'#F4F6F8', thBorder:'#DDE3EA', thColor:'#33475B', thWeight:'900',
-    rowBorder:'#E8EDF2', zebra:'#FFFFFF', nameColor:'#0F1F38', qtyColor:'#33475B',
+    rowBorder:'#C9D8E6', zebra:'#FFFFFF', nameColor:'#000000', qtyColor:'#000000',
     secBg:'#F2F5F8', secFg:'#0F2B46', secBorder:'#DDE3EA',
     colorBg:'transparent', colorFg:'#8A97A6',
-    priceColor:'#33475B', totalColor:'#0F1F38',
-    footBg:'#F7F9FB', footFg:'#0F1F38'
+    priceColor:'#000000', totalColor:'#000000',
+    footBg:'#F7F9FB', footFg:'#000000'
   } : variant === 2 ? {
     wrapBg:'#FFFFFF', accent:'#0F2B46',
     thBg:'#FFFFFF', thBorder:'#DDE3EA', thColor:'#5A6B7D', thWeight:'800',
@@ -7337,7 +7337,7 @@ async function buildShortageImageGroup(order, groupKey, opts){
   const colorRow_ = function(label){
     if(variant === 4){
       return '<tr><td colspan="' + COLS + '" style="padding:0;border:none;">'
-        + '<div style="padding:7px 10px 3px;font-size:13.4px;font-weight:800;color:#8A97A6;">' + esc(label) + '</div>'
+        + '<div style="padding:7px 10px 3px;font-size:13.4px;font-weight:800;color:#000000;">' + esc(label) + '</div>'
         + '</td></tr>';
     }
     if(variant === 2){
@@ -7357,8 +7357,9 @@ async function buildShortageImageGroup(order, groupKey, opts){
     // سطر العود مظلل أصفر زي ورقة الطلب — وبيتحول رمادي فاتح في الطباعة أبيض وأسود
     const isRod_ = String(it.unitType || '').trim() === 'عود';
     // التصميم ٤: اللون الوحيد هو أصفر سطور العود — غير المتاح بيتعلّم بأيقونة صغيرة
+    // v416: الورقة تتقري كجدول — صف أبيض وصف لون فاتح، وخط فاصل واضح تحت كل سطر
     const bg = (variant === 4)
-      ? (isRod_ ? '#FFF0C2' : '#FFFFFF')
+      ? (isRod_ ? '#FFF0C2' : (idx%2===0 ? '#FFFFFF' : '#EEF4FA'))
       : (it._un ? (variant===2 ? '#FEF6F6' : '#FDECEC') : (idx%2===0 ? '#FFFFFF' : T.zebra));
     const nameClr = (it._un && variant !== 4) ? '#B91C1C' : T.nameColor;
     const qtyClr  = (it._un && variant !== 4) ? '#B91C1C' : T.qtyColor;
@@ -7390,14 +7391,20 @@ async function buildShortageImageGroup(order, groupKey, opts){
     const prSize = variant === 4 ? '19px' : '14.2px';
     const ttSize = variant === 4 ? '20px' : '14.8px';
     return '<tr style="background:' + bg + ';">'
-      + '<td style="' + tdi + 'text-align:center;color:#8A8470;font-weight:900;font-size:' + (variant===4?'13.4px':'12.4px') + ';' + (it._un && variant!==2 && variant!==4 ? 'border-right:4px solid #DC2626;' : '') + '">' + (idx+1) + '</td>'
+      + '<td style="' + tdi + 'text-align:center;color:' + (variant===4?'#000000':'#8A8470') + ';font-weight:900;font-size:' + (variant===4?'14px':'12.4px') + ';' + (it._un && variant!==2 && variant!==4 ? 'border-right:4px solid #DC2626;' : '') + '">' + (idx+1) + '</td>'
       + '<td style="' + tdi + '"><div style="display:flex;align-items:center;gap:' + (variant===4?'2px':'8px') + ';">' + shapeHtml
       + '<span style="flex:1;' + (variant===4?'width:100%;':'') + 'font-weight:' + (variant===4?'900':'800') + ';font-size:' + nmSize + ';color:' + nameClr + ';line-height:1.3;">' + esc(it.name || it.product)
       + ((it.color && !hideColor) ? ' <span style="color:#6B7A8C;font-size:' + (variant===4?'13px':'12.4px') + ';font-weight:800;">- ' + esc(it.color) + '</span>' : '') + unNote + '</span>'
       + badge + '</div></td>'
       + '<td style="' + tdi + 'text-align:center;font-weight:' + (variant===4?'900':'800') + ';font-size:' + qtSize + ';color:' + qtyClr + ';white-space:nowrap;">' + esc(it.dispLabel || '') + '</td>'
       + (withPrice ? '<td style="' + tdi + 'text-align:center;font-weight:900;font-size:' + prSize + ';color:' + T.priceColor + ';' + num + '">' + (up != null ? fmtMoney_(up) : '—')
-          + (unitLbl ? '<div style="font-size:' + (variant===4?'11.6px':'11px') + ';color:#8A97A6;font-weight:800;direction:rtl;">لكل ' + esc(unitLbl) + '</div>' : '') + '</td>' : '')
+          + (function(){
+              // v419: الكلمة تتبع وحدة الكمية المعروضة نفسها (عود/لفة/قطعة) مش وحدة السعر
+              const uRaw = String(it.dispLabel || it.unitType || '').trim();
+              const uWord = /عود/.test(uRaw) ? 'العود' : (/لفة/.test(uRaw) ? 'اللفة' : (/كرتون/.test(uRaw) ? 'الكرتونة' : (/قطعة|عدد/.test(uRaw) ? 'القطعة' : (unitLbl ? unitLbl : ''))));
+              if(!uWord) return '';
+              return '<div style="font-size:' + (variant===4?'12px':'11px') + ';color:' + (variant===4?'#000000':'#8A97A6') + ';font-weight:900;direction:rtl;margin-top:2px;">سعر ' + esc(uWord) + '</div>';
+            })() + '</td>' : '')
       + (withPrice ? '<td style="' + tdi + 'text-align:center;font-weight:900;font-size:' + ttSize + ';color:' + ((it._un && variant!==4) ? '#B91C1C' : T.totalColor) + ';' + num + '">' + (lt != null ? fmtMoney_(lt) + ' ج.م' : '—') + '</td>' : '')
       + '</tr>';
   };
@@ -7462,7 +7469,7 @@ async function buildShortageImageGroup(order, groupKey, opts){
         // v400: اللوجو في وسط الصفحة و«طلب شراء» تحته، ورقم الطلب والتاريخ على الشمال،
         // وسطر بيانات الموزع بخلفية رمادية (بطلب المستخدم).
         + '<div style="position:relative;padding:14px 14px 10px;border-bottom:1px solid #DDE3EA;">'
-        + '<div style="position:absolute;left:14px;top:12px;text-align:left;font-size:12.2px;color:#33475B;font-weight:900;line-height:1.75;">'
+        + '<div style="position:absolute;left:12px;top:12px;text-align:left;font-size:13.2px;color:#000000;font-weight:900;line-height:1.7;background:#F5F8FB;border:1px solid #DDE3EA;border-radius:8px;padding:7px 11px;">'
         +   '<div>رقم #' + esc(orderNoDisplay_(order)) + '</div>'
         +   '<div style="font-weight:800;">' + esc(dateStr) + '</div>'
         +   '<div style="font-weight:800;">' + esc(timeStr) + '</div>'
@@ -7470,11 +7477,11 @@ async function buildShortageImageGroup(order, groupKey, opts){
         + '</div>'
         + '<div style="text-align:center;">'
         +   '<img src="' + (LOGO_HDR_DATA_URI || logoSrc_()) + '" style="height:88px;width:auto;max-width:100%;object-fit:contain;background:#fff;border-radius:8px;display:inline-block;">'
-        +   '<div style="font-size:23px;font-weight:900;color:' + T.accent + ';line-height:1.25;margin-top:4px;">طلب شراء</div>'
-        +   '<div style="font-size:12.4px;color:#5A6B7D;margin-top:2px;font-weight:800;">' + esc(group.label) + '</div>'
+        +   '<div style="font-size:23px;font-weight:900;color:#000000;line-height:1.25;margin-top:4px;">طلب شراء</div>'
+        +   '<div style="font-size:12.4px;color:#000000;margin-top:2px;font-weight:800;">' + esc(group.label) + '</div>'
         + '</div>'
         + '</div>'
-        + '<table style="width:100%;border-collapse:collapse;font-size:12.6px;color:' + T.accent + ';font-weight:800;background:#F1F5F9;">'
+        + '<table style="width:100%;border-collapse:collapse;font-size:12.6px;color:#000000;font-weight:800;background:#F1F5F9;">'
         + '<tr>'
         + cell('الموزع', distName_)
         + cell('المنطقة', distRegion_)
@@ -7535,13 +7542,29 @@ async function buildShortageImageGroup(order, groupKey, opts){
         + '<span>توقيع المستلم: ..................................</span><span>توقيع أمين المخزن: ..................................</span>'
         + '</div></div>';
     }
-    return '<div style="margin-top:14px;display:flex;gap:10px;align-items:stretch;flex-wrap:nowrap;">'
+    // v415: تفصيل اللفات بالقطاع (كرافت / نيو لاين / كومبن) زي الشكل القديم المتفق عليه،
+    // و«إجمالي اللفات» يظهر لوحده بس لو مختلف عن إجمالي الوحدات (عشان الأرقام ما تتكررش).
+    const _ls = (function(){ try{ return loadSummary_(order) || {}; }catch(e){ return {}; } })();
+    const _chip = function(label, val, logo){
+      return '<span style="display:inline-flex;align-items:center;gap:6px;border:1px solid #DCE4EC;background:#F7FAFD;border-radius:999px;padding:5px 12px;font-size:13.4px;font-weight:900;color:#000000;">'
+        + (logo ? '<img src="' + logo + '" alt="" style="height:16px;width:auto;max-width:60px;object-fit:contain;border-radius:3px;flex:none;">' : '')
+        + label + ': <span style="' + num + '">' + val + '</span></span>';
+    };
+    const _secChips = (_ls.kraft > 0 ? _chip('كرافت', fmtQty_(_ls.kraft) + ' لفة', 'img/kraft.png') : '')
+      + (_ls.newline > 0 ? _chip('نيو لاين', fmtQty_(_ls.newline) + ' لفة', 'img/newline.png') : '')
+      + (_ls.combin > 0 ? _chip('كومبن', fmtQty_(_ls.combin) + ' لفة', 'img/kompen.png') : '');
+    const _rollsDiff = (_ls.total > 0) && (Math.round(Number(_ls.total)) !== Math.round(Number(unitsTotal_)));
+    const _secRow = _secChips
+      ? '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">'
+        + '<span style="font-size:13px;font-weight:900;color:#000000;">تفصيل اللفات بالقطاع:</span>' + _secChips + '</div>'
+      : '';
+    return _secRow + '<div style="margin-top:14px;display:flex;gap:10px;align-items:stretch;flex-wrap:nowrap;">'
       + '<div style="flex:1;border:1px solid #DCE4EC;border-radius:10px;background:' + T.footBg + ';padding:10px 14px;display:flex;flex-direction:column;justify-content:center;">'
-      + '<span style="font-size:12.4px;color:#6B7A8C;font-weight:800;">عدد الأصناف</span><b style="font-size:18px;color:' + T.footFg + ';' + num + '">' + rows.length + '</b></div>'
+      + '<span style="font-size:12.4px;color:#000000;font-weight:800;">عدد الأصناف</span><b style="font-size:18px;color:' + T.footFg + ';' + num + '">' + rows.length + '</b></div>'
       + '<div style="flex:1;border:1px solid #DCE4EC;border-radius:10px;background:' + T.footBg + ';padding:10px 14px;display:flex;flex-direction:column;justify-content:center;">'
-      + '<span style="font-size:12.4px;color:#6B7A8C;font-weight:800;">إجمالي الوحدات</span><b style="font-size:18px;color:' + T.footFg + ';' + num + '">' + fmtQty_(unitsTotal_) + '</b></div>'
-      + '<div style="flex:1;border:1px solid #DCE4EC;border-radius:10px;background:' + T.footBg + ';padding:10px 14px;display:flex;flex-direction:column;justify-content:center;">'
-      + '<span style="font-size:12.4px;color:#6B7A8C;font-weight:800;">إجمالي اللفات</span><b style="font-size:18px;color:' + T.footFg + ';' + num + '">' + fmtQty_(Math.round(rollsTotal_*10)/10) + '</b></div>'
+      + '<span style="font-size:12.4px;color:#000000;font-weight:800;">إجمالي الوحدات</span><b style="font-size:18px;color:' + T.footFg + ';' + num + '">' + fmtQty_(unitsTotal_) + '</b></div>'
+      + (_rollsDiff ? '<div style="flex:1;border:1px solid #DCE4EC;border-radius:10px;background:' + T.footBg + ';padding:10px 14px;display:flex;flex-direction:column;justify-content:center;">'
+      + '<span style="font-size:12.4px;color:#000000;font-weight:800;">إجمالي اللفات</span><b style="font-size:18px;color:' + T.footFg + ';' + num + '">' + fmtQty_(Math.round(rollsTotal_*10)/10) + '</b></div>' : '')
       + (withPrice ? '<div style="flex:0 0 320px;border:' + (variant===4?'1.5px solid #C9D8E6':'1.5px solid #1080C0') + ';border-radius:10px;background:' + (variant===4?'#FFFFFF':'#F2F9FF') + ';padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;">'
         + '<span style="font-size:14.6px;font-weight:900;color:#002050;">إجمالي الطلب</span>'
         + '<b style="font-size:19px;font-weight:900;color:#002050;' + num + '">' + fmtMoney_(invoiceTotal_) + ' ج.م</b></div>' : '')
@@ -7560,14 +7583,29 @@ async function buildShortageImageGroup(order, groupKey, opts){
     let body = '', body2 = '';
     let seenItems = 0;
     const splitAt = twoUp ? Math.ceil(page.filter(e=>e.t==='item').length / 2) : 0;
+    let firstMain2 = null, lastMainSeen = null;
     page.forEach(e=>{
+      if(e.t === 'main') lastMainSeen = e.v;
       const line = e.t === 'main' ? sectionRow_(e.v)
         : e.t === 'color' ? colorRow_(e.v)
         : itemRow_(e.v, seqNo, !!e.hideColor);
       if(e.t === 'item') seqNo++;
-      if(twoUp && seenItems >= splitAt && splitAt > 0) body2 += line; else body += line;
+      const toBody2 = twoUp && seenItems >= splitAt && splitAt > 0;
+      if(toBody2 && !firstMain2 && e.t === 'item') firstMain2 = lastMainSeen;
+      if(toBody2) body2 += line; else body += line;
       if(e.t === 'item') seenItems++;
     });
+    // v417: العمود التاني بيبدأ بشريط قطاع «تابع» عشان ما يبقاش فيه لبس في القطاع
+    if(twoUp && firstMain2 && body2){
+      const c = secColor_(firstMain2);
+      const si = secInfo_.get(firstMain2) || {};
+      body2 = '<tr><td colspan="3" style="padding:0;border:none;">'
+        + '<div style="display:flex;align-items:center;gap:8px;background:' + c + ';color:#FFFFFF;font-weight:900;font-size:15px;padding:6px 10px;margin-top:2px;border-radius:4px;">'
+        + (logoOf_(firstMain2) ? '<img src="' + logoOf_(firstMain2) + '" style="height:22px;width:auto;background:#fff;border-radius:4px;padding:2px 6px;object-fit:contain;">' : '')
+        + '<span style="flex:1;margin:0 4px;white-space:nowrap;">' + esc(firstMain2) + ' — تابع</span>'
+        + (si.qtyText ? '<span style="font-size:12px;font-weight:800;color:#EAF2FB;">' + esc(si.qtyText) + '</span>' : '')
+        + '</div></td></tr>' + body2;
+    }
     const tableFor_ = function(b, cw){
       return '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">'
         + '<colgroup>' + cw.map(w=>'<col style="width:'+w+';">').join('') + '</colgroup>'
@@ -7586,8 +7624,8 @@ async function buildShortageImageGroup(order, groupKey, opts){
     wrap.style.color='#0F1F38';
 
     wrap.innerHTML = `
-    <div style="padding:${variant===3?22:26}px ${variant===3?22:30}px 24px;">
-      ${variant===4?'<div style="border:1px solid #DDE3EA;padding:16px;">':''}
+    <div style="padding:${variant===3?22:(variant===4?16:26)}px ${variant===3?22:(variant===4?18:30)}px ${variant===4?16:24}px;">
+      ${variant===4?'<div style="border:1px solid #DDE3EA;padding:14px;">':''}
       ${headHtml_(p)}
       ${twoUp ? `<div style="display:flex;align-items:flex-start;margin-top:12px;">
         <div style="flex:1 1 0;min-width:0;">${tableFor_(body, ['34px','auto','116px'])}</div>
@@ -7608,14 +7646,14 @@ async function buildShortageImageGroup(order, groupKey, opts){
       ${(variant === 4 && rows.some(r=>String(r.unitType||'').trim()==='عود')) ? `<div style="margin-top:8px;font-size:12.6px;color:#5A4A16;font-weight:800;"><span style="display:inline-block;width:16px;height:11px;background:#FFF0C2;border:1px solid #E5CD85;border-radius:2px;margin-left:6px;vertical-align:middle;"></span>الصفوف الملوّنة = مطلوبة بالعود</div>` : ''}
       ${isLast ? footHtml_() : ''}
       ${(isLast && unCount_) ? (variant === 4
-        ? `<div style="margin-top:10px;padding:7px 12px;background:#F7F8FA;border:1px solid #E4E8EE;border-radius:8px;color:#5A6B7D;font-weight:800;font-size:12.8px;">${unCount_} صنف غير متوفر حاليًا — هيتجهّز لما يتوفر</div>`
+        ? `<div style="margin-top:10px;padding:7px 12px;background:#F7F8FA;border:1px solid #E4E8EE;border-radius:8px;color:#000000;font-weight:800;font-size:12.8px;">${unCount_} صنف غير متوفر حاليًا — هيتجهّز لما يتوفر</div>`
         : `<div style="margin-top:10px;padding:8px 12px;background:#FDECEC;border:1px solid #F6C9C9;border-radius:8px;color:#B91C1C;font-weight:800;font-size:13.4px;">⚠ ${unCount_} صنف غير متاح حاليًا (معلَّم بالأحمر) — هيتجهّز لما يتوفر</div>`) : ''}
       ${(isLast && !withPrice) ? (variant === 4
-        ? `<div style="margin-top:10px;padding:6px 12px;border:1px solid #E1E7EE;border-radius:9px;background:#FAFBFC;font-size:12.4px;font-weight:800;color:#6B7A8C;text-align:center;">نسخة بدون أسعار</div>`
+        ? `<div style="margin-top:10px;padding:6px 12px;border:1px solid #E1E7EE;border-radius:9px;background:#FAFBFC;font-size:12.4px;font-weight:800;color:#000000;text-align:center;">نسخة بدون أسعار</div>`
         : `<div style="margin-top:10px;padding:7px 12px;border:1.5px solid #E5CD85;border-radius:9px;background:#FFF9E8;font-size:12.6px;font-weight:800;color:#5A4A16;text-align:center;">نسخة بدون أسعار</div>`) : ''}
       ${PREPARED_BY_LINE ? `<div style="margin-top:8px;text-align:center;color:#A8A498;font-size:9.6px;">${esc(PREPARED_BY_LINE)}</div>` : ''}
       ${CREDIT_LINE ? `<div style="margin-top:4px;text-align:center;color:#A8A498;font-size:10.1px;">${esc(CREDIT_LINE)}</div>` : ''}
-      ${(isLast && variant===4) ? '<div style="margin-top:14px;display:flex;justify-content:space-between;gap:20px;padding:10px 4px 2px;border-top:1px solid #C9D8E6;font-size:12.4px;color:#5A6B7D;font-weight:800;"><span>توقيع المستلم: ..................................</span><span>توقيع أمين المخزن: ..................................</span></div>' : ''}
+      ${(isLast && variant===4) ? '<div style="margin-top:14px;display:flex;justify-content:space-between;gap:20px;padding:10px 4px 2px;border-top:1px solid #C9D8E6;font-size:12.4px;color:#000000;font-weight:800;"><span>توقيع المستلم: ..................................</span><span>توقيع أمين المخزن: ..................................</span></div>' : ''}
       ${variant===4?'</div>':''}
     </div>
   `;
@@ -9111,7 +9149,7 @@ function renderProductSheet_(s, moveChip=''){
         <div class="sh-ttl"><div class="sh-title">${esc(n)}${s.isEditingExisting?' <span class="edittag">تعديل</span>':''}</div><div class="sh-sub">${pcLogo_(main)}${esc(main)}</div></div>
         <button type="button" class="sh-x" data-act="cancel-staged" data-key="${k}" aria-label="إغلاق">✕</button>
       </div>
-      <div class="sh-scroll">${moveChip}${shPriceStrip_(main,n,k,(sc[0]||''),(sc[0]?s.units[sc[0]]:s.unitOptions[0]))}${dots}<div class="sh-lbl">الكمية</div>${qtys}${lowNote}</div>
+      <div class="sh-scroll">${moveChip}${dots}<div class="sh-lbl">الكمية</div>${qtys}${lowNote}</div>
       ${sc.length?`<button type="button" class="sh-go ${ready?'':'dim'}" data-act="confirm-staged" data-key="${k}">${label}</button>`:''}
     </div></div>`;
 }
