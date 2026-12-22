@@ -1073,6 +1073,11 @@ button.mini2027{cursor:pointer;}
 .sh-add{flex:0 0 auto;height:36px;padding:0 8px;border:0;border-radius:10px;background:linear-gradient(135deg,#2A7BE8,#0B3D91);color:#fff;font-size:10.5px;font-weight:900;font-family:inherit;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(30,91,216,.18)}
 .sh-add.incart{background:#E8F0FE;color:#1E5BD8;border:1px solid #BFD4F5}
 .sh-add.ghost{flex:0 0 auto;background:#F1F5FB;color:#1E5BD8;border:1px solid #D7E3F4;box-shadow:none}
+.sh-row.unav .sh-cname b{color:#C02626!important;}
+.sh-row.unav .sh-cname small{color:#C02626!important;font-weight:900;}
+.sh-row.unav .sh-cdot{background:#E11D48!important;border-color:#B91C1C!important;box-shadow:none!important;}
+.sh-row.pick{box-shadow:inset 0 0 0 2px #BFD4F5}
+.sh-pick{flex:0 0 auto;height:36px;padding:0 10px;border:1px solid #BFD4F5;border-radius:10px;background:#EAF1FE;color:#1E5BD8;font-size:10.5px;font-weight:900;font-family:inherit;cursor:pointer;white-space:nowrap}
 .sh-off{flex:0 0 auto;text-align:center;font-size:10px;font-weight:800;color:#8A1F1F;background:#FDECEC;border:1px solid #E3A0A0;border-radius:10px;padding:0 6px;height:36px;display:flex;align-items:center;justify-content:center;white-space:nowrap}
 html[data-theme="dark"] .sh-colorpanel{background:linear-gradient(180deg,#F6FAFF 0%,#EAF1FB 100%);border-color:#DCE6F4}
 .sh-dots{padding:2px 2px 0;display:flex;flex-wrap:nowrap;gap:6px;justify-content:flex-start}
@@ -2609,6 +2614,18 @@ html[data-theme="dark"] .pc-circ b,html[data-theme="dark"] .pc-circ .pc-circ-lbl
 .pc-circ i{font-style:normal;font-size:9px;font-weight:800;color:#6B5548;margin-top:1px;}
 .productgrid .pcard.pt .pt-name{color:#fff!important;margin:7px 2px 7px!important;min-height:36px!important;text-align:center;font-size:12.5px!important;line-height:1.4!important;display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important;}
 .productgrid .pcard.pt .pt-price{display:none!important;}
+/* ===== v438: كروت الإكسسوارات ٤ في السطر على الموبايل — كارت صغير: الاسم سطرين بالكتير والسعر تحته ===== */
+@media (max-width:900px){
+  .acc-order .acc-results .productgrid.listmode{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important;}
+  .acc-order .acc-results .productgrid .pcard.pt.acc-nosq{min-height:0!important;height:auto!important;padding:7px 4px 8px!important;gap:5px!important;border-radius:11px!important;justify-content:flex-start!important;}
+  .productgrid .pcard.pt.acc-nosq .pt-name{order:1;width:100%!important;min-height:0!important;margin:0!important;font-size:10.5px!important;line-height:1.3!important;text-align:center!important;display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important;font-weight:800!important;}
+  .productgrid .pcard.pt.acc-nosq .pc-sq{order:2;width:auto!important;height:auto!important;min-height:0!important;margin:0!important;background:transparent!important;overflow:visible!important;display:flex!important;align-items:center!important;justify-content:center!important;}
+  .productgrid .pcard.pt.acc-nosq .pc-circ{position:static!important;margin:0 auto!important;min-width:38px!important;width:38px!important;height:38px!important;border-width:1.5px!important;box-shadow:0 1px 3px rgba(0,0,0,.18)!important;padding:0 2px!important;}
+  .productgrid .pcard.pt.acc-nosq .pc-circ b{font-size:10px!important;line-height:1!important;}
+  .productgrid .pcard.pt.acc-nosq .pc-circ .pc-circ-lbl{font-size:6px!important;margin-top:1px!important;letter-spacing:0!important;line-height:1!important;}
+  .productgrid .pcard.pt.acc-nosq .pc-circ i{font-size:6px!important;margin-top:0!important;}
+  .productgrid .pcard.pt.acc-nosq .pt-av{width:calc(100% + 8px)!important;margin:4px -4px 0!important;font-size:8px!important;padding:3px 1px!important;}
+}
 .productgrid .pcard.pt .pt-av{width:calc(100% + 16px);font-size:10px!important;margin:auto -8px 0!important;flex:0 0 auto!important;white-space:nowrap!important;letter-spacing:-.1px;border-radius:0!important;background:#16A34A;color:#fff!important;padding:4px 2px!important;font-size:9px;text-align:center;}
 .productgrid .pcard.pt .pt-av.out{background:#DC2626;}
 .productgrid .pcard.pt .pt-tag{background:#fff!important;color:#0B3D91!important;margin:2px 0 6px;}
@@ -2751,7 +2768,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v437';
+const APP_BUILD = 'v439';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -5642,6 +5659,12 @@ function shAddColor_(key, color){
   if(!s) return;
   const q = Number(s.qtys[color]) || 0;
   if(!(q>0)){ showToast('اكتب كمية ' + (color || 'الصنف') + ' الأول'); return; }
+  // v439: اللون اللي مفيش رصيده خالص مينفعش يتحوّل لسطر في السلة
+  try{
+    const avp = productAvail_(s.main, s.product);
+    const row = uniqueColorRows_(s.main, s.product).find(x=>x.color===color);
+    if(color && avp && avp.tracked && row && colorStockLevel(row)==='out'){ showToast('اللون ده غير متوفر حاليًا'); return; }
+  }catch(e){}
   const keep = Object.keys(s.qtys || {}).filter(c=> c!==color && Number(s.qtys[c])>0).map(c=>({ c, qty:s.qtys[c], unit:s.units[c] || s.unitOptions[0] }));
   const meta = { main:s.main, product:s.product, colorRequired:s.colorRequired, availableColors:s.availableColors, unitOptions:s.unitOptions };
   s.selectedColors = [color];
@@ -9386,15 +9409,22 @@ function renderProductSheet_(s, moveChip=''){
     const content = item ? (Number(item.unit)||1) : 1;
     const eq = (q>0 && ['لفة','كرتونة'].includes(unitType) && content>1) ? `<small>${q*content} عود</small>` : '';
     const stTxt = off ? 'موقوف' : sheetStockTxt_(r, avp);
-    const units = s.unitOptions.length>1 ? `<span class="sh-units" role="group" aria-label="الوحدة">${s.unitOptions.map(u=>`<button type="button" class="sh-unit ${unitType===u?'on':''}" data-act="set-color-unit-btn" ${kv} data-unit="${esc(u)}">${esc(u)}</button>`).join('')}</span>` : '';
-    const tail = off ? `<span class="sh-off">غير متوفر</span>`
-      : `<button type="button" class="sh-add ${inCart?'incart':''}" data-act="sh-add-color" ${kv} aria-label="ضيف ${esc(c||n)} للسلة">${inCart?'✓ في السلة':'ضيف'}</button>`;
-    return `<div class="sh-row ${off?'off':''}">${dot}
-      <span class="sh-cname"><b title="${esc(c||n)}">${esc(c||n)}</b>${stTxt?`<small>${esc(stTxt)}</small>`:''}${eq}</span>
+    // v439: اللون اللي مفيش رصيده خالص — أحمر، ومن غير كمية ولا وحدة ولا «ضيف»،
+    // والضغط عليه بيتساب من غير ما يعمل حاجة (قبل كده كان بيقفل الورقة).
+    const outOfStock = !!off || !!(avp && avp.tracked && c && colorStockLevel(r)==='out');
+    const picked = !outOfStock && (s.sheetPick===c || q>0);
+    const units = (picked && s.unitOptions.length>1) ? `<span class="sh-units" role="group" aria-label="الوحدة">${s.unitOptions.map(u=>`<button type="button" class="sh-unit ${unitType===u?'on':''}" data-act="set-color-unit-btn" ${kv} data-unit="${esc(u)}">${esc(u)}</button>`).join('')}</span>` : '';
+    const stepper = picked ? `
       <button type="button" class="sh-pm" data-act="staged-qty-dec" ${kv} aria-label="نقّص">−</button>
       <input class="sh-qin" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${q>0?q:''}" data-act="staged-qty-input" ${kv} aria-label="الكمية ${esc(c||n)}">
-      <button type="button" class="sh-pm plus" data-act="staged-qty-inc" ${kv} aria-label="زوّد">+</button>
-      ${units}${tail}</div>`;
+      <button type="button" class="sh-pm plus" data-act="staged-qty-inc" ${kv} aria-label="زوّد">+</button>` : '';
+    const tail = outOfStock ? `<span class="sh-off">غير متوفر</span>`
+      : (picked
+          ? `<button type="button" class="sh-add ${inCart?'incart':''}" data-act="sh-add-color" ${kv} aria-label="ضيف ${esc(c||n)} للسلة">${inCart?'✓ في السلة':'ضيف'}</button>`
+          : `<button type="button" class="sh-pick" data-act="sh-pick-color" ${kv}>اختار اللون</button>`);
+    const rowAct = outOfStock ? `data-act="noop-unavailable"` : (picked ? '' : `data-act="sh-pick-color" ${kv}`);
+    return `<div class="sh-row ${outOfStock?'off unav':''} ${picked?'pick':''}" ${rowAct}>${dot}
+      <span class="sh-cname"><b title="${esc(c||n)}">${esc(c||n)}</b>${stTxt?`<small>${esc(stTxt)}</small>`:''}${eq}</span>${stepper}${units}${tail}</div>`;
   }).join('');
   const nan_ = sheetPrevKeys_.has(s.key); sheetCurKeys_.add(s.key);
   return `<div class="sh-wrap ${nan_?'nan':''}" data-stagedkey="${k}">
@@ -12641,6 +12671,11 @@ async function onActionInner(act, el){
     }
     case 'set-color-unit-btn': setStagedColorUnit(el.getAttribute('data-key'), el.getAttribute('data-val'), el.getAttribute('data-unit')); break;
     case 'sh-add-color': shAddColor_(el.getAttribute('data-key'), el.getAttribute('data-val') || ''); break;
+    case 'sh-pick-color': {
+      const s = state.staged.find(x=>x.key===el.getAttribute('data-key'));
+      if(s){ s.sheetPick = el.getAttribute('data-val') || ''; render(); }
+      break;
+    }
     case 'confirm-staged': confirmStaged(el.getAttribute('data-key')); break;
     case 'cancel-staged': cancelStaged(el.getAttribute('data-key')); break;
     case 'del-cart': removeFromCart(parseInt(el.getAttribute('data-idx'))); break;
