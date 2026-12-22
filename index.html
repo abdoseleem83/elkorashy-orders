@@ -884,7 +884,7 @@ html[data-theme="dark"] .hidebtn.auto{background:rgba(245,158,11,.2);color:#FCD3
 .shq-tots i{font-style:normal;color:var(--line);}
 .shq-reset{border:1px solid var(--line);background:transparent;border-radius:10px;padding:6px 10px;font-family:inherit;font-size:12px;font-weight:800;color:var(--danger);cursor:pointer;}
 .shq-chips{margin-bottom:8px;}
-.shq-orow{display:flex;align-items:center;gap:8px;margin:6px 0 8px;}
+.shq-orow{display:flex;align-items:center;gap:8px;margin:6px 0 8px;position:sticky;top:var(--shq-top,0px);z-index:6;background:var(--bg,#0B1B36);padding:7px 4px;border-radius:10px;box-shadow:0 6px 12px -8px rgba(0,0,0,.45);}
 .shq-orow .lbl{font-size:12.5px;font-weight:800;color:var(--muted);}
 .shq-sw{width:44px;height:26px;border-radius:999px;border:1px solid var(--line);background:var(--line);position:relative;cursor:pointer;flex:none;transition:background .15s;}
 .shq-sw i{position:absolute;top:2px;inset-inline-start:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s;}
@@ -906,19 +906,17 @@ html[data-theme="dark"] .hidebtn.auto{background:rgba(245,158,11,.2);color:#FCD3
 .shq-meta2 .rem.neg b{color:#DC2626;}
 .shq-conv{color:#1E5BD8;font-weight:800;}
 .shq-side{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:6px;}
-.shq-units{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;}
-.shq-units button{border:0;background:transparent;padding:5px 8px;font-family:inherit;font-size:11px;font-weight:800;color:var(--muted);cursor:pointer;}
-.shq-units button.on{background:#0B3D91;color:#fff;}
-.shq-step{display:flex;align-items:center;gap:4px;}
-.shq-step button{width:30px;height:32px;border:0;border-radius:9px;background:var(--line);color:var(--navy);font-size:18px;font-weight:900;font-family:inherit;cursor:pointer;}
-.shq-step input{width:44px;height:32px;text-align:center;border:1px solid var(--line)!important;border-radius:9px;font-size:14px;font-weight:800;font-family:inherit;background:#fff;color:#0F1F38;}
+.shq-qline{display:flex;align-items:center;gap:4px;}
+.shq-qlbl{font-size:10.5px;font-weight:800;color:var(--muted);width:26px;text-align:left;}
+.shq-qline button{width:28px;height:30px;border:0;border-radius:9px;background:var(--line);color:var(--navy);font-size:17px;font-weight:900;font-family:inherit;cursor:pointer;}
+.shq-qline input{width:40px;height:30px;text-align:center;border:1px solid var(--line)!important;border-radius:9px;font-size:13.5px;font-weight:800;font-family:inherit;background:#fff;color:#0F1F38;}
 .shq-rm{width:26px;height:26px;border:0;border-radius:8px;background:#FDECEC;color:#B32020;font-size:14px;font-weight:900;cursor:pointer;align-self:flex-end;}
 .shq-empty{padding:24px 0;text-align:center;color:var(--muted);font-weight:800;font-size:13px;}
 html[data-theme="dark"] .shq-row{background:#0F2140;border-color:#24406B;}
 html[data-theme="dark"] .shq-row.on{background:#123059;border-inline-start-color:#6CBFFF;}
 html[data-theme="dark"] .shq-nm,html[data-theme="dark"] .shq-meta b,html[data-theme="dark"] .shq-tots b{color:#EAF2FF;}
-html[data-theme="dark"] .shq-step input{background:#0B1B36;color:#EAF2FF;border-color:#24406B!important;}
-html[data-theme="dark"] .shq-step button{background:#1B3358;color:#EAF2FF;}
+html[data-theme="dark"] .shq-qline input{background:#0B1B36;color:#EAF2FF;border-color:#24406B!important;}
+html[data-theme="dark"] .shq-qline button{background:#1B3358;color:#EAF2FF;}
 html[data-theme="dark"] .shq-tot{background:#0F2140;border-color:#24406B;}
 .adminbar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;}
 .adminbar input{flex:1 1 100%;}
@@ -2713,7 +2711,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v427';
+const APP_BUILD = 'v429';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -10233,7 +10231,7 @@ const SHQ_GROUPS_ = [
   { id:'acc',      label:'اكسسوارات',  color:'#2E7D32', test:m=>String(m).includes('اكسسوار') }
 ];
 const SHQ_COLORS_ = ['كل الألوان','ابيض','بيج','خشبي','رمادي','اسود'];
-function shqStoreKey_(){ return 'elk_shortage_' + (asText(state.warehouse) || 'none'); }
+function shqStoreKey_(){ return 'elk_shortage2_' + (asText(state.warehouse) || 'none'); }
 function shqLoad_(){
   try{
     const raw = localStorage.getItem(shqStoreKey_());
@@ -10249,42 +10247,57 @@ function shqRows_(){
   const col = SHQ_COLORS_[S.color||0] || SHQ_COLORS_[0];
   return (CATALOG||[]).filter(it=>{
     if(!g.test(it.main)) return false;
+    // v428: نفس فلتر الكتالوج — المخفي يدويًا والصنف الموقوف مش بيظهروا خالص
+    if(it.hidden === true) return false;
+    try{ if(isProductHidden_(it.main, it.product)) return false; }catch(e){}
+    if(it.available === false) return false;
     if(col!=='كل الألوان' && String(it.color||'').trim()!==col) return false;
     return true;
   }).sort((a,b)=> String(a.main).localeCompare(String(b.main),'ar') || String(a.product).localeCompare(String(b.product),'ar') || String(a.color||'').localeCompare(String(b.color||''),'ar'));
 }
 function shqInfo_(it){
-  const res = Number(it.reserved_qty)||0;
-  const avail = Number(it.stock)||0;      // stock = المتبقي بعد الحجز
-  const bal = avail + res;                // الرصيد الخام
+  const resRaw = Number(it.reserved_qty)||0;
+  const availRaw = Number(it.stock)||0;      // stock = المتبقي بعد الحجز (بالعيدان/القطع)
+  const balRaw = availRaw + resRaw;          // الرصيد الخام
   const content = Number(it.unit)||1;
-  return { res, avail, bal, content, primary: content>1 ? 'لفة' : 'عدد', alt: content>1 ? 'عود' : 'كرتونة' };
+  // v428: الأرقام الأساسية بتتعرض بالوحدة الكبيرة (لفة/كرتونة) — بنقسم على محتوى اللفة
+  const d = content>1 ? content : 1;
+  return {
+    res: resRaw/d, avail: availRaw/d, bal: balRaw/d,
+    resRaw, availRaw, balRaw, content,
+    primary: content>1 ? 'لفة' : 'عدد', alt: content>1 ? 'عود' : 'كرتونة'
+  };
 }
-function shqQty_(it){ const S=state.shortage||{}; return Number((S.qty||{})[shqRowId_(it)])||0; }
-function shqUnit_(it){ const S=state.shortage||{}; return (S.unit||{})[shqRowId_(it)] || shqInfo_(it).primary; }
+// v429: الكمية بتتخزن بالوحدة الصغيرة (عود/قطعة) — سطر اللفة وسطر العود بيتجمعوا فيها
+function shqSticks_(it){ const S=state.shortage||{}; return Number((S.qty||{})[shqRowId_(it)])||0; }
+function shqQty_(it){ return shqSticks_(it); }
 function shqFmt_(n){ const v = Math.round((Number(n)||0)*100)/100; return String(v).replace(/\.0+$/,''); }
 function shqTotals_(){
-  let count=0, rolls=0, sticks=0, cartons=0;
+  let count=0, rolls=0, sticks=0, cartons=0, pieces=0;
   shqRows_().forEach(it=>{
-    const q = shqQty_(it); if(!q) return;
+    const st = shqSticks_(it); if(!st) return;
     count++;
-    const info = shqInfo_(it), u = shqUnit_(it);
-    if(u===info.primary){
-      if(info.primary==='لفة'){ rolls += q; sticks += q*info.content; } else { cartons += q; }
+    const info = shqInfo_(it);
+    if(info.primary==='لفة'){
+      const r = Math.floor(st/info.content + 1e-9);
+      rolls += r; sticks += Math.round((st - r*info.content)*100)/100;
     } else {
-      if(info.primary==='لفة'){ sticks += q; rolls += q/info.content; } else { cartons += q/info.content; }
+      cartons += st; pieces += 0;
     }
   });
   return { count, rolls: Math.round(rolls*100)/100, sticks: Math.round(sticks*100)/100, cartons: Math.round(cartons*100)/100 };
 }
 function renderShortageRow_(it){
   const info = shqInfo_(it);
-  const q = shqQty_(it), u = shqUnit_(it), filled = q>0;
+  const st = shqSticks_(it), filled = st>0;
   const id = shqRowId_(it);
-  const availInUnit = (u===info.primary) ? info.avail : info.avail*info.content;
-  const rem = filled ? Math.round((availInUnit - q)*100)/100 : 0;
+  const isRoll = info.primary === 'لفة';
+  const rolls = isRoll ? Math.floor(st/info.content + 1e-9) : st;
+  const sticks = isRoll ? Math.round((st - rolls*info.content)*100)/100 : 0;
+  // الباقي من المتاح (بالوحدة الصغيرة) بعد الكمية المكتوبة
+  const remRaw = Math.round((info.availRaw - st)*100)/100;
+  const rem = isRoll ? Math.round(remRaw/info.content*100)/100 : remRaw;
   const remCls = rem<0 ? 'neg' : (rem===0 ? 'done' : 'pos');
-  const conv = (filled && info.content>1) ? `<span class="shq-conv">= ${shqFmt_(Math.round(q*info.content*100)/100)} عود</span>` : '';
   const colorWord = String(it.color||'').trim();
   let nm = esc(it.product);
   if(colorWord && !nm.includes(esc(colorWord))){
@@ -10292,25 +10305,34 @@ function renderShortageRow_(it){
   } else if(colorWord){
     nm = nm.replace(esc(colorWord), `<b style="color:${colorHex_(colorWord)};font-weight:900;">${esc(colorWord)}</b>`);
   }
+  const line = (label, val, unitKey) => `<div class="shq-qline">
+      <span class="shq-qlbl">${esc(label)}</span>
+      <button type="button" data-act="shq-dec" data-row="${esc(id)}" data-unit="${unitKey}" aria-label="نقّص ${esc(label)}">−</button>
+      <input type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${val>0?shqFmt_(val):''}" data-act="shq-qty" data-row="${esc(id)}" data-unit="${unitKey}" aria-label="الكمية ${esc(label)}">
+      <button type="button" data-act="shq-inc" data-row="${esc(id)}" data-unit="${unitKey}" aria-label="زوّد ${esc(label)}">+</button>
+    </div>`;
   return `<div class="shq-row ${filled?'on':''}" data-row="${esc(id)}">
     <div class="shq-info">
       <div class="shq-nm">${nm}</div>
       <div class="shq-meta"><span class="${info.bal>0?'':'zero'}">رصيد <b>${shqFmt_(info.bal)}</b></span><i>·</i><span>محجوز <b>${shqFmt_(info.res)}</b></span></div>
-      <div class="shq-meta2"><span class="av">متاح <b>${shqFmt_(info.avail)}</b> ${esc(info.primary)}</span>${filled?`<span class="rem ${remCls}">الباقي <b>${shqFmt_(rem)}</b> ${esc(u)}</span>`:''}${conv}</div>
+      <div class="shq-meta2"><span class="av">متاح <b>${shqFmt_(info.avail)}</b> ${esc(info.primary)}</span>${filled?`<span class="rem ${remCls}">الباقي <b>${shqFmt_(rem)}</b> ${esc(info.primary)}</span>`:''}</div>
     </div>
     <div class="shq-side">
-      <div class="shq-units" role="group" aria-label="الوحدة">
-        <button type="button" class="${u===info.primary?'on':''}" data-act="shq-unit" data-row="${esc(id)}" data-val="${esc(info.primary)}">${esc(info.primary)}</button>
-        <button type="button" class="${u===info.alt?'on':''}" data-act="shq-unit" data-row="${esc(id)}" data-val="${esc(info.alt)}">${esc(info.alt)}</button>
-      </div>
-      <div class="shq-step">
-        <button type="button" data-act="shq-dec" data-row="${esc(id)}" aria-label="نقّص">−</button>
-        <input type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${filled?shqFmt_(q):''}" data-act="shq-qty" data-row="${esc(id)}" aria-label="الكمية">
-        <button type="button" data-act="shq-inc" data-row="${esc(id)}" aria-label="زوّد">+</button>
-      </div>
+      ${line(info.primary, rolls, 'primary')}
+      ${line(info.alt, sticks, 'alt')}
       ${filled?`<button type="button" class="shq-rm" data-act="shq-clear" data-row="${esc(id)}" aria-label="امسح">×</button>`:''}
     </div>
   </div>`;
+}
+// v429: الشريط الثابت بينزل تحت الهيدر وتحت بانر «فيه تحديث» لو ظاهر،
+// ولو البانر اتقفل بيرجع لفوق مكانه.
+function shqStickyTop_(){
+  try{
+    const head = (document.querySelector('.fixedhead-outer')||{}).offsetHeight || 0;
+    const bar = document.getElementById('updBar360');
+    const bh = (bar && bar.offsetHeight) ? bar.offsetHeight : 0;
+    document.documentElement.style.setProperty('--shq-top', (head + (bh ? bh + 12 : 0)) + 'px');
+  }catch(e){}
 }
 function renderShortageView(){
   if(!state.adminUnlocked) return renderAdminView();
@@ -11524,6 +11546,7 @@ function render(){
     const banner = _showInst ? renderInstallBanner() : '';
     document.documentElement.setAttribute('data-view', state.view);   // للـCSS: عرض الشاشة حسب نوعها
     app.innerHTML = renderHeader() + banner + view + renderBottomNav_() + renderDiagModal() + renderWarehouseModal() + renderStockModal() + renderPwRequestsModal() + renderCatalogUploadModal() + renderCartReviewModal() + renderOrderPreviewModal_() + renderAdminOrderPreview_() + renderMergeAskModal() + renderNewOrdersPopup() + renderPreviewModal() + renderSheetPicker_() + renderFilesPanel_() + renderPriceAskModal_() + renderReauthModal() + renderPhoneFixModal() + renderHideConfirmModal_() + renderGlobalError();
+    if(state.view==='shortage'){ requestAnimationFrame(shqStickyTop_); if(!window.__shqScrollHook){ window.__shqScrollHook=true; window.addEventListener('scroll', function(){ if(state.view==='shortage') shqStickyTop_(); }, {passive:true}); } }
     bindEvents();
     applyFixedHeaderSpacing_();
     applyFixedFooterSpacing_();
@@ -11912,12 +11935,19 @@ function onInputChange(act, el, val){
       const rid = el.getAttribute('data-row');
       const it = (CATALOG||[]).find(x=>shqRowId_(x)===rid);
       if(it){
-        const info = shqInfo_(it), u = shqUnit_(it);
+        const info = shqInfo_(it);
+        const onAlt = el.getAttribute('data-unit') === 'alt';
         const digits = latinDigits_(val).replace(/[^0-9.]/g,'');
         let v = parseFloat(digits); if(!isFinite(v)||v<0) v = 0;
-        const inPrimary = (u===info.alt && info.content>1) ? v/info.content : v;
+        const cur = shqSticks_(it);
+        const curRolls = info.content>1 ? Math.floor(cur/info.content + 1e-9) : cur;
+        const curSticks = info.content>1 ? Math.round((cur - curRolls*info.content)*100)/100 : 0;
+        let next;
+        if(onAlt) next = (info.content>1 ? curRolls*info.content : 0) + v;
+        else next = (info.content>1 ? v*info.content : v) + curSticks;
+        next = Math.round(next*100)/100;
         state.shortage.qty = state.shortage.qty || {};
-        if(inPrimary>0) state.shortage.qty[rid] = Math.round(inPrimary*1000)/1000; else delete state.shortage.qty[rid];
+        if(next>0) state.shortage.qty[rid] = next; else delete state.shortage.qty[rid];
         shqSave_();
       }
       break;
@@ -12349,10 +12379,13 @@ async function onActionInner(act, el){
       const rid = el.getAttribute('data-row');
       const it = (CATALOG||[]).find(x=>shqRowId_(x)===rid);
       if(!it) break;
-      const cur = shqQty_(it);
-      const next = (el.getAttribute('data-act')==='shq-inc') ? cur+1 : cur-1;
+      const info = shqInfo_(it);
+      const onAlt = el.getAttribute('data-unit') === 'alt';
+      const step = onAlt ? 1 : (info.content>1 ? info.content : 1);
+      const cur = shqSticks_(it);
+      const next = Math.max(0, Math.round(((el.getAttribute('data-act')==='shq-inc') ? cur+step : cur-step)*100)/100);
       state.shortage.qty = state.shortage.qty || {};
-      if(next>0) state.shortage.qty[rid] = Math.round(next*1000)/1000; else delete state.shortage.qty[rid];
+      if(next>0) state.shortage.qty[rid] = next; else delete state.shortage.qty[rid];
       shqSave_(); render();
       break;
     }
