@@ -612,6 +612,25 @@ html[data-theme="dark"] .cartrow .pline b{color:#EAF2FF;}
   font-size:30px;margin-top:6px;line-height:1;
   animation:waarrow 1s ease-in-out infinite;
 }
+/* v393: اختيار شكل المشاركة — «طلب بسعر» / «طلب بدون سعر».
+   زرين جانب بعض بمقاس لمس مريح على الموبايل (٥٢px+) ومقروضين في النور والدارك. */
+.pricerow{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.pricepick{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  min-height:74px;padding:12px 8px;border-radius:14px;cursor:pointer;
+  border:1.6px solid #25D366;background:#FFFFFF;color:#14532D;
+  font-family:'Cairo',sans-serif;box-shadow:0 4px 14px rgba(37,211,102,.18);
+}
+.pricepick .pp-ic{font-size:20px;line-height:1;}
+.pricepick .pp-t{font-size:15px;font-weight:900;line-height:1.2;}
+.pricepick .pp-s{font-size:11.5px;font-weight:700;opacity:.75;line-height:1.2;}
+.pricepick:active{transform:scale(.98);}
+.pricepick[disabled]{opacity:.55;box-shadow:none;}
+.pricepick.primary{background:#1E8E4E;border-color:#1E8E4E;color:#fff;}
+.pricepick.primary .pp-s{opacity:.9;}
+html.dark .pricepick{background:#14311F;border-color:#25D366;color:#D7F5E3;}
+html.dark .pricepick.primary{background:#1E8E4E;color:#fff;}
+@media (max-width:360px){.pricerow{grid-template-columns:1fr;}}
 /* v383: أيقونات «تنزيل» و«معاينة» جنب أزرار شاشة النجاح — نفس ستايل أيقونات التطبيق،
    وبتمشي على متغيّرات الثيم فبتظهر في النور والدارك. */
 .succacts{display:flex;gap:8px;justify-content:center;align-items:stretch;flex-wrap:wrap;}
@@ -2604,7 +2623,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v392';
+const APP_BUILD = 'v393';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -2783,6 +2802,10 @@ const state = {
   catalogUploadResult:null,       // {updated, added, notFound} أو {error}
   showCartReview:false,
   waSent:false,
+  // v393: اختيار شكل المشاركة — مودال «طلب بسعر / طلب بدون سعر» بعد تسجيل الطلب،
+  // وآخر اختيار اتعمل عشان نص شاشة النجاح يبقى مفهوم.
+  priceAsk:false,
+  lastShareMode:null,
   waImgPreparing:false,
   pwRequests:[],
   pwRequestsLoading:false,
@@ -5499,6 +5522,9 @@ function finalizeOrderSuccess_(order, isUpdate, oldId, id, orderNo, toastMsg){
   state.waSent = false;
   state.waImgPreparing = false;
   state.orderImages = null;
+  // v393: بعد ما الطلب يتسجّل، بنسأله الأول: يشاركه بسعر ولا بدون سعر؟
+  state.priceAsk = true;
+  state.lastShareMode = null;
 }
 
 async function actuallySubmit(){
@@ -5570,11 +5596,10 @@ async function actuallySubmit(){
   }
   state.submitting = false;
   render();
-  // Prepare only after confirmed save. Try native share while activation remains;
-  // otherwise keep ready files for one direct user gesture. Never resubmit the order.
-  if(savedOk_ && isMobileDevice_() && navigator.canShare){
-    shareShortage_(order, 'shareShortageBusy', 'auto');
-  }
+  // ⛔ v393: مابقناش بنفتح شاشة المشاركة تلقائيًا بعد الحفظ. المستخدم طلب اختيار
+  // واضح الأول: «طلب بسعر» ولا «طلب بدون سعر» — والمشاركة بتطلع بالنسخة اللي
+  // يختارها هو. المودال بيظهر فوق شاشة النجاح (شوف renderPriceAskModal_)،
+  // والملفات بتتجهّز عند اختياره — مش قبل كده. بيانات الطلب المحفوظة زي ما هي.
   // ⛔ مابقناش نولّد الـ PDF تلقائيًا هنا. html2canvas بيجمّد الشاشة وهو شغال،
   // فكانت شاشة النجاح متظهرش والمستخدم يفتكر إن الحفظ فشل — مع إنه نجح فعلاً.
   // دلوقتي شاشة النجاح بتظهر فورًا، والملفات بتتولّد بضغطة زرار وقت ما تحتاجها.
@@ -5668,6 +5693,8 @@ async function reauthSubmit_(){
 
 function resetOrderForm(){
   state.waSent = false;
+  state.priceAsk = false;
+  state.lastShareMode = null;
   state.waImgPreparing = false;
   state.orderImages = null;
   state.successOrderId = null;
@@ -5955,6 +5982,25 @@ function renderMergeAskModal(){
       <div class="modalbtns">
         <button class="modalbtn primary" data-act="merge-ask-yes">${ico_('editIcon',15)} ضيفه على القديم</button>
         <button class="modalbtn" data-act="merge-ask-no">🆕 لأ، طلب جديد منفصل</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// v393: مودال اختيار شكل المشاركة بعد تسجيل الطلب — «طلب بسعر» / «طلب بدون سعر».
+// بيظهر مرة واحدة بعد الحفظ، ونفس الاختيارين موجودين دايمًا في شاشة النجاح.
+function renderPriceAskModal_(){
+  if(!state.priceAsk) return '';
+  return `
+  <div class="modalbg" data-act="price-ask-close">
+    <div class="modalcard" data-act="noop">
+      <div class="modalic">📤</div>
+      <h3>تحب تشارك الطلب إزاي؟</h3>
+      <p>الطلب اتسجّل خلاص ومش هيتغيّر. الفرق بس في الملفات اللي هتتبعت: فيها الأسعار ولا لأ.</p>
+      <div class="modalbtns">
+        <button class="modalbtn primary" data-act="share-choice" data-mode="price" ${state.shareShortageBusy?'disabled':''}>💰 طلب بسعر</button>
+        <button class="modalbtn" data-act="share-choice" data-mode="noprice" ${state.shareShortageBusy?'disabled':''}>📄 طلب بدون سعر</button>
+        <button class="modalbtn" data-act="price-ask-close" style="color:var(--muted);">مش دلوقتي</button>
       </div>
     </div>
   </div>`;
@@ -7451,8 +7497,8 @@ async function buildShortageImageGroup(order, groupKey, opts){
         ? `<div style="margin-top:10px;padding:7px 12px;background:#F7F8FA;border:1px solid #E4E8EE;border-radius:8px;color:#5A6B7D;font-weight:800;font-size:12.8px;">${unCount_} صنف غير متوفر حاليًا — هيتجهّز لما يتوفر</div>`
         : `<div style="margin-top:10px;padding:8px 12px;background:#FDECEC;border:1px solid #F6C9C9;border-radius:8px;color:#B91C1C;font-weight:800;font-size:13.4px;">⚠ ${unCount_} صنف غير متاح حاليًا (معلَّم بالأحمر) — هيتجهّز لما يتوفر</div>`) : ''}
       ${(isLast && !withPrice) ? (variant === 4
-        ? `<div style="margin-top:10px;padding:6px 12px;border:1px solid #E1E7EE;border-radius:9px;background:#FAFBFC;font-size:12.4px;font-weight:800;color:#6B7A8C;text-align:center;">نسخة الإدارة — بدون أسعار</div>`
-        : `<div style="margin-top:10px;padding:7px 12px;border:1.5px solid #E5CD85;border-radius:9px;background:#FFF9E8;font-size:12.6px;font-weight:800;color:#5A4A16;text-align:center;">نسخة الإدارة — بدون أسعار</div>`) : ''}
+        ? `<div style="margin-top:10px;padding:6px 12px;border:1px solid #E1E7EE;border-radius:9px;background:#FAFBFC;font-size:12.4px;font-weight:800;color:#6B7A8C;text-align:center;">نسخة بدون أسعار</div>`
+        : `<div style="margin-top:10px;padding:7px 12px;border:1.5px solid #E5CD85;border-radius:9px;background:#FFF9E8;font-size:12.6px;font-weight:800;color:#5A4A16;text-align:center;">نسخة بدون أسعار</div>`) : ''}
       ${PREPARED_BY_LINE ? `<div style="margin-top:8px;text-align:center;color:#A8A498;font-size:9.6px;">${esc(PREPARED_BY_LINE)}</div>` : ''}
       ${CREDIT_LINE ? `<div style="margin-top:4px;text-align:center;color:#A8A498;font-size:10.1px;">${esc(CREDIT_LINE)}</div>` : ''}
       ${(isLast && variant===4) ? '<div style="margin-top:14px;display:flex;justify-content:space-between;gap:20px;padding:10px 4px 2px;border-top:1px solid #C9D8E6;font-size:12.4px;color:#5A6B7D;font-weight:800;"><span>توقيع المستلم: ..................................</span><span>توقيع أمين المخزن: ..................................</span></div>' : ''}
@@ -9064,16 +9110,29 @@ function renderOrderView(){
         <p>هيتم مراجعة طلبك والتواصل معاك لتأكيد التنفيذ</p>
         <div class="ordid">#${esc(state.successOrderId)}</div>
 
-        <!-- 📦 زرار «نواقص» — الزرار الوحيد هنا: بيجهّز صور النواقص ويفتح شاشة
-             المشاركة، والموزع يختار المخزن/الجروب. مفيش عرض سعر. -->
+        <!-- 📦 v393: اختيار شكل المشاركة — «طلب بسعر» ولا «طلب بدون سعر».
+             نفس ورقة الطلب بالظبط، الفرق بس هل الأسعار ظاهرة فيها ولا لأ.
+             مفيش أي تغيير في بيانات الطلب المحفوظة. -->
         <div class="wanote">
-          <p class="wanote-t">${isMobileDevice_()
-            ? (state.shareShortageBusy ? 'جاري تجهيز ملفات المشاركة…' : (state.shortageReady && state.lastOrder && state.shortageReady.orderId===state.lastOrder.id ? 'الطلب اتسجّل والملفات جاهزة. اضغط الزر واختار التطبيق اللي تحب تشارك عليه.' : 'لو قائمة المشاركة ما فتحتش، اضغط الزر لتجهيز الملفات ومشاركتها.'))
-            : '💻 اضغط <b>«نواقص»</b> — هتتحمّل صور النواقص ويفتح واتساب، ارفقها وابعتها للمخزن.'}</p>
-          <button class="wanote-btn ${state.waSent?'sent':''}" data-act="share-shortage" data-side="dist" ${state.shareShortageBusy?'disabled':''}>
-            <span class="wanote-ico">📲</span> <span class="wanote-lbl">${shortageBtnLabel_(state.lastOrder && state.lastOrder.id, state.waSent ? 'مشاركة تاني' : 'تجهيز المشاركة')}</span>
-          </button>
-          ${(state.waSent || state.shareShortageBusy) ? '' : '<div class="wanote-arrow">⬆️</div>'}
+          <p class="wanote-t">${state.shareShortageBusy
+            ? 'جاري تجهيز ملفات المشاركة…'
+            : (state.waSent
+                ? 'تم إرسال الملفات ✓ — لو عايز تشارك نسخة تانية بشكل مختلف، اختار من تحت.'
+                : (isMobileDevice_()
+                    ? 'الطلب اتسجّل ✓ — تحب تشاركه بسعر ولا بدون سعر؟'
+                    : '💻 اختار شكل ملفات الطلب: بسعر ولا بدون سعر — هتتنزّل وتفتح واتساب.'))}</p>
+          <div class="pricerow">
+            <button class="pricepick${state.lastShareMode==='price'?' primary':''}" data-act="share-choice" data-mode="price" ${state.shareShortageBusy?'disabled':''}>
+              <span class="pp-ic">💰</span>
+              <span class="pp-t">طلب بسعر</span>
+              <span class="pp-s">بالأسعار والإجمالي</span>
+            </button>
+            <button class="pricepick${state.lastShareMode==='noprice'?' primary':''}" data-act="share-choice" data-mode="noprice" ${state.shareShortageBusy?'disabled':''}>
+              <span class="pp-ic">📄</span>
+              <span class="pp-t">طلب بدون سعر</span>
+              <span class="pp-s">أصناف وكميات بس</span>
+            </button>
+          </div>
         </div>
         <br>
         <!-- ⬇️ v383: تنزيل ورقة الطلب (صورة + PDF بنسخة العميل بالأسعار) ومعاينتها
@@ -11017,7 +11076,7 @@ function render(){
     if(_showInst){ try{ sessionStorage.setItem('elk_inst_shown','1'); }catch(e){} }
     const banner = _showInst ? renderInstallBanner() : '';
     document.documentElement.setAttribute('data-view', state.view);   // للـCSS: عرض الشاشة حسب نوعها
-    app.innerHTML = renderHeader() + banner + view + renderBottomNav_() + renderDiagModal() + renderWarehouseModal() + renderStockModal() + renderPwRequestsModal() + renderCatalogUploadModal() + renderCartReviewModal() + renderOrderPreviewModal_() + renderAdminOrderPreview_() + renderMergeAskModal() + renderNewOrdersPopup() + renderPreviewModal() + renderSheetPicker_() + renderFilesPanel_() + renderReauthModal() + renderPhoneFixModal() + renderHideConfirmModal_() + renderGlobalError();
+    app.innerHTML = renderHeader() + banner + view + renderBottomNav_() + renderDiagModal() + renderWarehouseModal() + renderStockModal() + renderPwRequestsModal() + renderCatalogUploadModal() + renderCartReviewModal() + renderOrderPreviewModal_() + renderAdminOrderPreview_() + renderMergeAskModal() + renderNewOrdersPopup() + renderPreviewModal() + renderSheetPicker_() + renderFilesPanel_() + renderPriceAskModal_() + renderReauthModal() + renderPhoneFixModal() + renderHideConfirmModal_() + renderGlobalError();
     bindEvents();
     applyFixedHeaderSpacing_();
     applyFixedFooterSpacing_();
@@ -11886,6 +11945,18 @@ async function onActionInner(act, el){
     case 'success-download': await downloadSuccessOrderFiles_(); break;
     case 'success-preview': await openSentOrderPreview_(); break;
     case 'new-order': resetOrderForm(); break;
+    // v393: اختيار شكل المشاركة — نفس الملفات، بس بسعر أو بدون سعر حسب اختياره.
+    // (الملفات بتتجهّز هنا، بعد الاختيار، مش تلقائي بعد الحفظ.)
+    case 'price-ask-close': state.priceAsk = false; render(); break;
+    case 'share-choice': {
+      const mode_ = el.getAttribute('data-mode') === 'noprice' ? 'noprice' : 'price';
+      state.priceAsk = false;
+      state.lastShareMode = mode_;
+      if(!canNativeShareFiles_()) reserveWaWindow();   // احتياطي سطح المكتب — شوف trySendReadyFiles_
+      render();
+      await shareShortage_(findOrderForShortage_(el.getAttribute('data-id')), 'shareShortageBusy', false, mode_ === 'price');
+      break;
+    }
     case 'share-shortage': {
       if(!canNativeShareFiles_()) reserveWaWindow();   // احتياطي سطح المكتب — شوف trySendReadyFiles_
       // v383: نسخة الموزع (شاشة النجاح) فيها الأسعار، ونسخة الإدارة (المتابعة) من غيرها
