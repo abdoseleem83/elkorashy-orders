@@ -2616,13 +2616,13 @@ html[data-theme="dark"] .pc-circ b,html[data-theme="dark"] .pc-circ .pc-circ-lbl
 .productgrid .pcard.pt .pt-price{display:none!important;}
 /* ===== v438: كروت الإكسسوارات ٤ في السطر على الموبايل — كارت صغير: الاسم سطرين بالكتير والسعر تحته ===== */
 @media (max-width:900px){
-  .acc-order .acc-results .productgrid.listmode{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important;}
+  .acc-order .acc-results .productgrid.listmode{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;}
   .acc-order .acc-results .productgrid .pcard.pt.acc-nosq{display:flex!important;flex-direction:column!important;align-items:center!important;min-height:0!important;height:auto!important;padding:7px 4px 8px!important;gap:5px!important;border-radius:11px!important;justify-content:flex-start!important;}
-  .productgrid .pcard.pt.acc-nosq .pt-name{order:1;width:100%!important;min-height:0!important;margin:0!important;font-size:10.5px!important;line-height:1.3!important;text-align:center!important;display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important;font-weight:800!important;}
+  .productgrid .pcard.pt.acc-nosq .pt-name{order:1;width:100%!important;min-height:0!important;margin:0!important;font-size:11.5px!important;line-height:1.32!important;text-align:center!important;display:-webkit-box!important;-webkit-line-clamp:3!important;-webkit-box-orient:vertical!important;overflow:hidden!important;font-weight:800!important;}
   .productgrid .pcard.pt.acc-nosq .pc-sq{order:2;width:auto!important;height:auto!important;min-height:0!important;margin:0!important;background:transparent!important;overflow:visible!important;display:flex!important;align-items:center!important;justify-content:center!important;}
-  .productgrid .pcard.pt.acc-nosq .pc-circ{position:static!important;margin:0 auto!important;min-width:38px!important;width:38px!important;height:38px!important;border-width:1.5px!important;box-shadow:0 1px 3px rgba(0,0,0,.18)!important;padding:0 2px!important;}
-  .productgrid .pcard.pt.acc-nosq .pc-circ b{font-size:10px!important;line-height:1!important;}
-  .productgrid .pcard.pt.acc-nosq .pc-circ .pc-circ-lbl{font-size:6px!important;margin-top:1px!important;letter-spacing:0!important;line-height:1!important;}
+  .productgrid .pcard.pt.acc-nosq .pc-circ{position:static!important;margin:0 auto!important;min-width:42px!important;width:42px!important;height:42px!important;border-width:1.5px!important;box-shadow:0 1px 3px rgba(0,0,0,.18)!important;padding:0 2px!important;}
+  .productgrid .pcard.pt.acc-nosq .pc-circ b{font-size:11px!important;line-height:1!important;}
+  .productgrid .pcard.pt.acc-nosq .pc-circ .pc-circ-lbl{font-size:6.5px!important;margin-top:1px!important;letter-spacing:0!important;line-height:1!important;}
   .productgrid .pcard.pt.acc-nosq .pc-circ i{font-size:6px!important;margin-top:0!important;}
   .productgrid .pcard.pt.acc-nosq .pt-av{width:calc(100% + 8px)!important;margin:4px -4px 0!important;font-size:8px!important;padding:3px 1px!important;}
 }
@@ -2768,7 +2768,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v440';
+const APP_BUILD = 'v441';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
