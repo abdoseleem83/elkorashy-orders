@@ -2638,7 +2638,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v410';
+const APP_BUILD = 'v411';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -12371,15 +12371,38 @@ function openWorkGuard_(){
   return '';
 }
 function autoUpdate394_(why){
+  // v411: بقى مفيش تحديث تلقائي خالص — التحديث بيحصل بضغطة الموزّع بس.
+  // لو عدّى التحديث مرتين، بنجبره بشاشة مش بتتقفل.
   try{
     const guard = openWorkGuard_();
-    if(guard){ showUpdateBar360_(guard); return; }
-    let last = '';
-    try{ last = sessionStorage.getItem('elk_sw_reloaded') || ''; }catch(e){}
-    if(last === APP_BUILD) return;
-    try{ sessionStorage.setItem('elk_sw_reloaded', APP_BUILD); }catch(e){}
-    try{ showToast('بيتم تحديث التطبيق تلقائيًا…', 2500); }catch(e){}
-    setTimeout(function(){ window.location.reload(); }, 400);
+    if(updSkips411_() >= 2){ forceUpdate411_(); return; }
+    showUpdateBar360_(guard || '');
+  }catch(e){}
+}
+
+// ===== v411: عدّاد تجاهل التحديث + شاشة الإجبار =====
+const UPD_SKIP_KEY411 = 'elk_upd_skips411';
+function updSkips411_(){ try{ return parseInt(localStorage.getItem(UPD_SKIP_KEY411)||'0',10)||0; }catch(e){ return 0; } }
+function updBumpSkip411_(){ try{ const n=updSkips411_()+1; localStorage.setItem(UPD_SKIP_KEY411, String(n)); return n; }catch(e){ return 0; } }
+function updResetSkips411_(){ try{ localStorage.removeItem(UPD_SKIP_KEY411); }catch(e){} }
+function forceUpdate411_(){
+  try{
+    if(document.getElementById('updForce411')) return;
+    let el=document.createElement('div');
+    el.id='updForce411';
+    el.setAttribute('dir','rtl');
+    el.style.cssText='position:fixed;inset:0;z-index:2147483600;background:linear-gradient(160deg,#0B3D91,#153A6B);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:26px;text-align:center;color:#fff;font-family:inherit';
+    el.innerHTML='<div style="font-size:46px;line-height:1">⤓</div>'
+      +'<div style="font-size:20px;font-weight:900;line-height:1.6">لازم تحدّث التطبيق الأول</div>'
+      +'<div style="font-size:14px;line-height:1.9;max-width:320px;opacity:.95">انت عدّيت التحديث أكتر من مرة. مش هينفع تكمّل شغل على نسخة قديمة — دوس «حدّث دلوقتي» وكل حاجة هترجع زي ما هي.</div>'
+      +'<button type="button" id="updForceBtn411" style="background:#fff;color:#1d4ed8;border:0;border-radius:12px;font:inherit;font-weight:900;font-size:16px;padding:13px 28px;cursor:pointer">حدّث دلوقتي</button>';
+    document.body.appendChild(el);
+    el.querySelector('#updForceBtn411').onclick=function(){
+      updResetSkips411_();
+      try{ sessionStorage.setItem('elk_sw_reloaded', APP_BUILD); }catch(e){}
+      try{ showToast('بيتحدث التطبيق…',2500); }catch(e){}
+      setTimeout(function(){ window.location.reload(); },350);
+    };
   }catch(e){}
 }
 
@@ -12427,7 +12450,7 @@ function showUpdateBar360_(reason){
       el.style.display='flex';
       try{
         const t=el.querySelector('#updMsg394');
-        if(t) t.textContent = reason ? ('تحديث جاهز — ' + reason + '. هيتنفّذ لوحده أول ما تخلّص') : 'فيه تحديث جديد للتطبيق';
+        if(t) t.textContent = reason ? ('فيه تحديث جاهز — اقفل ' + reason + ' وبعدين دوس «حدّث دلوقتي»') : 'فيه تحديث جديد — دوس «حدّث دلوقتي»';
       }catch(e){}
       try{ applyFixedHeaderSpacing_(); }catch(e){} return;
     }
@@ -12444,16 +12467,23 @@ function showUpdateBar360_(reason){
       document.head.appendChild(st);
     }
     el.style.cssText='position:fixed;left:8px;right:8px;top:'+(_hh360+6)+'px;z-index:999999;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:11px;background:linear-gradient(135deg,#1d4ed8,#2563eb 60%,#3b82f6);color:#fff;font-size:12.5px;font-weight:900;line-height:1.5;border:0;box-shadow:0 4px 16px rgba(29,78,216,.42)';
-    el.innerHTML='<span id="updMsg394" style="flex:1;min-width:0">'+(reason ? ('تحديث جاهز — ' + esc(reason) + '. هيتنفّذ لوحده أول ما تخلّص') : 'فيه تحديث جديد للتطبيق')+'</span><button type="button" id="updBtn360" style="flex:0 0 auto;background:#fff;border:0;color:#1d4ed8;border-radius:9px;font:inherit;font-weight:900;padding:5px 11px;cursor:pointer">حدّث دلوقتي</button><button type="button" id="updClose360" aria-label="إغلاق" style="flex:0 0 auto;background:transparent;border:0;color:#fff;font-size:18px;line-height:1;padding:0 4px;cursor:pointer">×</button>';
+    el.innerHTML='<span id="updMsg394" style="flex:1;min-width:0">'+(reason ? ('فيه تحديث جاهز — اقفل ' + esc(reason) + ' وبعدين دوس «حدّث دلوقتي»') : 'فيه تحديث جديد — دوس «حدّث دلوقتي»')+'</span><button type="button" id="updBtn360" style="flex:0 0 auto;background:#fff;border:0;color:#1d4ed8;border-radius:9px;font:inherit;font-weight:900;padding:5px 11px;cursor:pointer">حدّث دلوقتي</button><button type="button" id="updClose360" aria-label="إغلاق" style="flex:0 0 auto;background:transparent;border:0;color:#fff;font-size:18px;line-height:1;padding:0 4px;cursor:pointer">×</button>';
     document.body.appendChild(el);
     el.querySelector('#updBtn360').onclick=function(){
       const why=updateBlocked360_();
       if(why){ showToast(why,6000); return; }
+      updResetSkips411_();
       try{ sessionStorage.setItem('elk_sw_reloaded', APP_BUILD); }catch(e){}
       showToast('بيتحدث التطبيق…',2500);
       setTimeout(function(){ window.location.reload(); },350);
     };
-    el.querySelector('#updClose360').onclick=function(){ el.style.display='none'; try{ const sp=document.getElementById('updSpacer360'); if(sp) sp.style.height='0px'; }catch(e){} };
+    el.querySelector('#updClose360').onclick=function(){
+      const n = updBumpSkip411_();
+      el.style.display='none';
+      try{ const sp=document.getElementById('updSpacer360'); if(sp) sp.style.height='0px'; }catch(e){}
+      if(n>=2){ forceUpdate411_(); }
+      else { try{ showToast('خد بالك: بعد تجاهل التحديث تاني، التطبيق هيطلب منك تحدّث قبل ما تكمّل', 6000); }catch(e){} }
+    };
   }catch(e){}
 }
 async function checkServerVersion_(){
