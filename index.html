@@ -2623,7 +2623,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v395';
+const APP_BUILD = 'v396';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -7317,7 +7317,7 @@ async function buildShortageImageGroup(order, groupKey, opts){
   };
 
   // ═══ تقسيم الصفحات: ٢٢ صنف في الصفحة ═══
-  const ROWS_PER_PAGE_ = variant === 4 ? 24 : (withPrice ? 22 : 26);   // v395: بدون سعر = ٢٦ صنف في الورقة (نصين × ١٣)
+  const ROWS_PER_PAGE_ = variant === 4 ? 24 : (withPrice ? 22 : 50);   // v396: بدون سعر = ٥٠ صنف في الورقة (٢٥ في كل نص)
   const pages = [];
   let cur = [], curItems = 0, curMain = null, curColor = null;
   orderedMains.forEach(main=>{
