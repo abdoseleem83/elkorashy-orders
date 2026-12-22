@@ -2545,6 +2545,8 @@ let FALLBACK_CATALOG = [];
 // قبل ما يخلص التحميل (أول لحظات بس) بنستخدم الملف عادي — العرض على الشاشة
 // مالوش مشكلة مع ده.
 let LOGO_DATA_URI = '';
+// v403: نسخة مقصوصة من اللوجو للهيدر بس (الهامش الأبيض اتشال) — الملف الأصلي زي ما هو.
+let LOGO_HDR_DATA_URI = '';
 function logoSrc_(){ return LOGO_DATA_URI || LOGO_SRC; }
 async function preloadLogo_(){
   try{
@@ -2558,6 +2560,19 @@ async function preloadLogo_(){
       fr.readAsDataURL(blob);
     });
   }catch(e){ /* الملف مش متاح — بنفضل على المسار العادي */ }
+  // v403: نسخة الهيدر المقصوصة (اختيارية — لو مش موجودة بنرجع للأصل)
+  try{
+    const r2 = await fetch('img/logo-hdr.png', { cache:'force-cache' });
+    if(r2.ok){
+      const b2 = await r2.blob();
+      LOGO_HDR_DATA_URI = await new Promise((resolve, reject)=>{
+        const fr = new FileReader();
+        fr.onload = ()=>resolve(fr.result);
+        fr.onerror = reject;
+        fr.readAsDataURL(b2);
+      });
+    }
+  }catch(e){}
 }
 // ===== constants =====
 // 🔒 رقم الأدمن مابقاش هنا خالص — بقى متخزن على السيرفر (Script Properties).
@@ -2623,7 +2638,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v402';
+const APP_BUILD = 'v403';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -2864,10 +2879,6 @@ const state = {
 
 let CATALOG = [];
 let HIDDEN_CACHE_ = new Map();   // v375: كاش «الصنف مخفي ولا لأ» — بيتفضّى مع كل تحميل كتالوج
-// ⛔ v402 — قرار المستخدم (٢٢/١٢): سعر الصنف واحد ثابت لكل الموزعين بلا استثناء،
-// ونِسَب الخصم الداخلية (كومبن ١٠٪ / كرافت ونيو ١٥٪ / إكسسوارات ٢٠٪) للمرجع الداخلي بس.
-// عشان كده التطبيق مابقاش يحتفظ ببيانات الخصم أصلًا: السعر بيتقري من عمود «السعر»
-// في تبويب الأصناف ومش بيتعدّل في أي مكان، ولو رجع خصم من السيرفر بيترمي.
 let DISCOUNTS = {};
 let MAIN_GROUPS = [];
 let SECTOR_CHIPS = [];
@@ -3521,7 +3532,7 @@ async function loadCatalog(){
       CATALOG = normalizeCatalogItems_(data.items);
       applyAccCustomGroups_(data.customGroups,data.displayGroupsVersion===2);
       applyAccDisplayGroups_(data.displayGroups,data.displayGroupsVersion>=1);
-      DISCOUNTS = {};   // v402: مفيش خصم موزع في التطبيق — السعر واحد للكل
+      DISCOUNTS = data.discounts || {};
       saveCatalogCache_(data.items, DISCOUNTS);
     } else {
       throw new Error('empty catalog');
@@ -3533,7 +3544,7 @@ async function loadCatalog(){
       CATALOG = normalizeCatalogItems_(cached.items);
       applyAccCustomGroups_(cached.customGroups,cached.displayGroupsVersion===2);
       applyAccDisplayGroups_(cached.displayGroups,cached.displayGroupsVersion>=1);
-      DISCOUNTS = {};   // v402: نفس السبب — كاش قديم ممكن يكون فيه خصومات، بتترمي
+      DISCOUNTS = cached.discounts || {};
       state.catalogStale = true;
       state.catalogAgeMin = Math.max(1, Math.round((Date.now() - (cached.ts||0)) / 60000));
     } else {
@@ -7387,7 +7398,7 @@ async function buildShortageImageGroup(order, groupKey, opts){
         +   (pages.length>1 ? ('<div style="font-weight:800;color:#1080C0;">صفحة ' + (p+1) + ' من ' + pages.length + '</div>') : '')
         + '</div>'
         + '<div style="text-align:center;">'
-        +   '<img src="' + logoSrc_() + '" style="width:150px;height:96px;border-radius:10px;object-fit:contain;background:#fff;border:1px solid #DCE4EC;padding:4px 6px;display:inline-block;">'
+        +   '<img src="' + (LOGO_HDR_DATA_URI || logoSrc_()) + '" style="height:88px;width:auto;max-width:100%;object-fit:contain;background:#fff;border-radius:8px;display:inline-block;">'
         +   '<div style="font-size:23px;font-weight:900;color:' + T.accent + ';line-height:1.25;margin-top:4px;">طلب شراء</div>'
         +   '<div style="font-size:12.4px;color:#5A6B7D;margin-top:2px;font-weight:800;">' + esc(group.label) + '</div>'
         + '</div>'
