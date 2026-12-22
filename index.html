@@ -2623,7 +2623,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v397';
+const APP_BUILD = 'v398';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -7317,7 +7317,7 @@ async function buildShortageImageGroup(order, groupKey, opts){
   };
 
   // ═══ تقسيم الصفحات: ٢٢ صنف في الصفحة ═══
-  const ROWS_PER_PAGE_ = withPrice ? (variant === 4 ? 24 : 22) : 50;   // v397: بدون سعر = ٥٠ صنف في الورقة (٢٥ في كل نص)
+  const ROWS_PER_PAGE_ = withPrice ? (variant === 4 ? 24 : 22) : 20;   // v398: ورقة A4 — ٢٠ صنف في الصفحة (١٠ في كل نص)
   const pages = [];
   let cur = [], curItems = 0, curMain = null, curColor = null;
   orderedMains.forEach(main=>{
@@ -7531,7 +7531,20 @@ async function buildShortageImageGroup(order, groupKey, opts){
         html2canvas(wrap, {scale: 2, backgroundColor:'#ffffff', useCORS:true, allowTaint:true}),
         20000, 'shortage-img-' + groupKey + '-v' + variant + '-p' + (p+1)
       );
-      const blob = await canvasToPngBlob_(canvas);
+      // v398: ورقة «بدون سعر» بتطلع بنسبة A4 بالظبط (1:1.414)
+      let outCanvas = canvas;
+      if(!withPrice){
+        try{
+          const W = canvas.width, H = Math.round(W * 1.4142);
+          const pad = document.createElement('canvas');
+          pad.width = W; pad.height = Math.max(H, canvas.height);
+          const cx = pad.getContext('2d');
+          cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, pad.width, pad.height);
+          cx.drawImage(canvas, 0, 0);
+          outCanvas = pad;
+        }catch(e){ outCanvas = canvas; }
+      }
+      const blob = await canvasToPngBlob_(outCanvas);
       if(blob) blobs.push(blob);
     }catch(e){ console.error('buildShortageImageGroup failed (v' + variant + ' page ' + (p+1) + '):', e); }
     try{ document.body.removeChild(wrap); }catch(e){}
