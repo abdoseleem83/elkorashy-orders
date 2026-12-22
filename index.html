@@ -2715,7 +2715,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v431';
+const APP_BUILD = 'v432';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -3277,6 +3277,87 @@ const ACC_ITEM_PHOTO_ = [
   {re:/تسكيك|وش كالون|سكاك/,       group:'locks',   src:'img/acc/lockcover.jpg'},    // 03 وش كالون
   {re:/مقص/,                       group:'hinges',  src:'img/acc/hinge_scissor.jpg'} // 05 مفصلي مقص
 ];
+// 📷 v432: صور الأصناف الحقيقية — كل صنف ليه صورته المطابقة لنوعه.
+// المصدر: تطبيق جيفيز بتاع المستخدم (صور منتجات حقيقية). الأصناف اللي ملهاش صورة
+// مطابقة متسابة على رسمة المجموعة زي ما هي.
+// المفتاح = اسم الصنف من غير مسافات (نفس accPhotoKey_).
+const ACC_PHOTO_NAME_ = {
+  'طقمعجلجرارسنجل50-70كجمaksa': 'img/acc/gev_single.jpg',
+  'طقمعجلجراردبل100كجمaksa': 'img/acc/gev_double.jpg',
+  'وشتسكيككالونفورناaksa': 'img/acc/gev_kik.jpg',
+  'وشتسكيككالونصغيرaksa': 'img/acc/gev_kik.jpg',
+  'وشتسكيككالونكبيرaksa': 'img/acc/gev_kik.jpg',
+  'سكاكمفصلي2ضلفهزاماaksa': 'img/acc/gev_ckk.jpg',
+  'سكاكجرارصاجaksa': 'img/acc/gev_isk.jpg',
+  'ترباسبوكليربالسكاكفورناكسaksa': 'img/acc/gev_akh.jpg',
+  'سكاكترباسعامبوكليربديلفورناaksa': 'img/acc/gev_akk.jpg',
+  'سكاكمفصليزاما1ضلفهجديدaksa': 'img/acc/gev_kk360.jpg',
+  'سكاكمفصليزاما2ضلفهجديدaksa': 'img/acc/gev_ckk.jpg',
+  'ترباسبالسكاكجديدaksa': 'img/acc/gev_akh.jpg',
+  'دراعقلابفورناثقيلaksa': 'img/acc/gev_vmk.jpg',
+  'دراعقلابفورناكسثقيلaksa': 'img/acc/gev_vmk.jpg',
+  'دراعقلابخفيفاقتصاديaksa': 'img/acc/gev_vmk.jpg',
+  'دراعقلابشاهينaksa': 'img/acc/gev_vmk.jpg',
+  'سكاكترباسفورناaksa': 'img/acc/gev_akk.jpg',
+  'سكاكمفصلي1ضلفهزاماaksa': 'img/acc/gev_kk360.jpg',
+  'سكاكمفصليزاما2ثقبaksa': 'img/acc/gev_ckk.jpg',
+  'طقمعجلجراردبل4عجله(فورنا)aksa': 'img/acc/gev_double.jpg',
+  'طقمعجلجرارسنجل4عجله(فورنا)aksaقديم': 'img/acc/gev_single.jpg',
+  'دراعقلابكبيرgevis': 'img/acc/gev_vmk.jpg',
+  'سبلونهجرار40سمgevisispm400-sur': 'img/acc/gev_ispsur.jpg',
+  'سبلونهجرار60سمgevisispm600-sur': 'img/acc/gev_ispsur.jpg',
+  'سبلونهجرار80سمgevisispm800-sur': 'img/acc/gev_ispsur.jpg',
+  'سبلونهجرار100سمgevisispm1000-sur': 'img/acc/gev_ispsur.jpg',
+  'سبلونهجرار120سمgevisispm1200-sur': 'img/acc/gev_ispsur.jpg',
+  'سبلونهجرار140سمgevisispm1400-sur': 'img/acc/gev_ispsur.jpg',
+  'سبلونهجرار160سمgevisispm1600-sur': 'img/acc/gev_ispsur.jpg',
+  'سبلونهجرار180سمgevisispm1800-sur': 'img/acc/gev_ispsur.jpg',
+  'سبلونهمفصلي30سمgevisisp-m300': 'img/acc/gev_ispm.jpg',
+  'سبلونهمفصلي40سمgevisisp-m400': 'img/acc/gev_ispm.jpg',
+  'سبلونهمفصلي60سمgevisisp-m600': 'img/acc/gev_ispm.jpg',
+  'سبلونهمفصلي80سمgevisisp-m800': 'img/acc/gev_ispm.jpg',
+  'سبلونهمفصلي100سمgevisisp-m1000': 'img/acc/gev_ispm.jpg',
+  'سبلونهمفصلي120سمgevisisp-m1200': 'img/acc/gev_ispm.jpg',
+  'سبلونهمفصلي140سمgevisisp-m1400': 'img/acc/gev_ispm.jpg',
+  'سبلونهمفصلي160سمgevisisp-m1600': 'img/acc/gev_ispm.jpg',
+  'سبلونهمفصلي180سمgevisisp-m1800': 'img/acc/gev_ispm.jpg',
+  'سكاكزاما1ضلفهgeviskk360': 'img/acc/gev_kk360.jpg',
+  'سكاكزاما2ضلفهgevisckk01': 'img/acc/gev_ckk.jpg',
+  'سكاكجرارصاجgevisisk01': 'img/acc/gev_isk.jpg',
+  'شبلونهمفصلهبلاستيككبيرهgevispmetmp': 'img/acc/gev_tmp.jpg',
+  'مقصمن35-60gevismks404-00': 'img/acc/gev_mks.jpg',
+  'مقصمن40-65gevismks404-01': 'img/acc/gev_mks.jpg',
+  'مقصمن60-85gevismks404-02': 'img/acc/gev_mks.jpg',
+  'مقصمن85-110gevismks404-03': 'img/acc/gev_mks.jpg',
+  'مقصمن110-135gevismks404-04': 'img/acc/gev_mks.jpg',
+  'سبلونهمفصليقلابمن45-70gevisi̇sp202-1': 'img/acc/gev_isp202.jpg',
+  'سبلونهمفصليقلابمن57-80gevisi̇sp202-1.5': 'img/acc/gev_isp202.jpg',
+  'سبلونهمفصليقلابمن70-120gevisi̇sp202-2': 'img/acc/gev_isp202.jpg',
+  'سبلونهمفصليقلابمن80-130gevisi̇sp202-2.5': 'img/acc/gev_isp202.jpg',
+  'سبلونهمفصليقلابمن90-140gevisi̇sp202-3': 'img/acc/gev_isp202.jpg',
+  'سبلونهمفصليقلابمن120-170gevisi̇sp202-4': 'img/acc/gev_isp202.jpg',
+  'سبلونهمفصليقلابمن170-220gevisi̇sp202-5': 'img/acc/gev_isp202.jpg',
+  'سبلونهمفصليقلابمن195-245gevisi̇sp202-6': 'img/acc/gev_isp202.jpg',
+  'زاويهمفصليقلابgeviskdh303': 'img/acc/gev_kdh.jpg',
+  'ترباسدبلتلت1ضلفهgevisakh101': 'img/acc/gev_akh.jpg',
+  'سكاكترباسدبلتلت1ضلفهgevisakk200-13': 'img/acc/gev_akk.jpg',
+  'مفصلهحلقعلويهبجناحgevisksm730': 'img/acc/gev_ksm.jpg',
+  'مفصلهضلفهعلويهgevisknm737-13': 'img/acc/gev_knm.jpg',
+  'مفصلهحلقسفليهبدليلgevissm606-1': 'img/acc/gev_sm606.jpg',
+  'مفصلهضلفهسفليهبدليلgevishm90-6': 'img/acc/gev_hm90.jpg',
+  'غطاءمفصليقلابابيضgeviskpt800-1': 'img/acc/gev_kpt.jpg',
+  'غطاءمفصليقلاببيجgeviskpt800-7': 'img/acc/gev_kpt.jpg',
+  'ترباسبوكليربيدطويلهgevissrg-pu2': 'img/acc/gev_srg_long.jpg',
+  'ترباسبوكليربيدقصيرهgevissrg-pk1': 'img/acc/gev_srg_short.jpg',
+  'دراعقلابصغيرgevisvmk404': 'img/acc/gev_vmk.jpg',
+  'دراعقلابوسطgevisvmk504': 'img/acc/gev_vmk.jpg',
+  'عجلسنجلgevisg.sts.iply': 'img/acc/gev_single.jpg',
+  'عجلدبلgevisg.bcs.prn': 'img/acc/gev_double.jpg',
+  'سكاكترباسgeviscsk-z06': 'img/acc/gev_sks.jpg',
+  'وشتسكيككالونكبيرgeviskik02-s': 'img/acc/gev_kik.jpg',
+  'مفصله10سمبلاستيكبيجgevispme90.08': 'img/acc/gev_pmebeige.jpg',
+};
+function accPhotoKey_(s){ return String(s==null?'':s).replace(/\s+/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').toLowerCase(); }
 
 // 📷 صورة الصنف: بنستخدم صورة المجموعة لحد ما يبقى فيه صورة لكل صنف على حدة.
 // شغالة على أصناف الإكسسوارات بس، والمجموعات اللي ليها صورة حقيقية.
@@ -3285,6 +3366,8 @@ function accItemPhoto_(main,n){
     if(!isAccMain_(main)) return '';
     const k = accProductGroup_(main,n);
     const nm = String(n||'');
+    const own = ACC_PHOTO_NAME_[accPhotoKey_(nm)];
+    if(own) return own;
     for(const it of ACC_ITEM_PHOTO_){ if(it.group===k && it.re.test(nm)) return it.src; }
     return ACC_PHOTO_[k] || '';
   }catch(e){ return ''; }
