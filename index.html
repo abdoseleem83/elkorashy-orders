@@ -2486,7 +2486,11 @@ html[data-theme="dark"] .productgrid .pcard.pt,html[data-theme="dark"] .productg
 .pc-sq .pcshape{height:78px!important;width:auto!important;max-width:92%!important;object-fit:contain!important;border:0!important;background:transparent!important;padding:0!important;margin:0!important;flex:0 0 auto!important;}
 .pc-sq .pclogo{display:none!important;}
 .pc-circ{position:absolute;left:5px;bottom:5px;min-width:54px;height:54px;border-radius:50%;background:#fff;border:2px solid var(--sc1,#0B3D91);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 2px 5px rgba(0,0,0,.22);padding:0 4px;z-index:2;}
-.pc-circ b{font-size:14px;font-weight:900;color:#0B1630;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;line-height:1;}
+.pc-circ{min-width:60px;height:60px;}
+.pc-circ b{font-size:13.5px;font-weight:900;color:#C2410C;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;line-height:1;}
+.pc-circ .pc-circ-lbl{font-style:normal;font-size:8.5px;font-weight:900;color:#C2410C;margin-top:2px;line-height:1;white-space:nowrap;letter-spacing:0;}
+html[data-theme="dark"] .pc-circ{background:#fff;}
+html[data-theme="dark"] .pc-circ b,html[data-theme="dark"] .pc-circ .pc-circ-lbl{color:#C2410C;}
 .pc-line{display:flex;align-items:stretch;justify-content:center;gap:0;width:100%;max-width:100%;margin:1px 0 5px;direction:rtl;flex:0 0 auto;}
 .pc-line .pl-o,.pc-line .pl-r{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-width:0;flex:1 1 0;padding:0 2px;}
 .pc-line .pl-o i,.pc-line .pl-r i{font-style:normal;font-size:7.5px;font-weight:800;color:rgba(255,255,255,.8);white-space:nowrap;line-height:1.2;}
@@ -2638,7 +2642,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v411';
+const APP_BUILD = 'v412';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -8930,7 +8934,18 @@ function sectorCardColor_(main){
 function cardPriceCircle_(main, product, lenTxt){
   const pi = itemPriceInfo_(main, product, '');
   if(!pi) return '';
-  return `<span class="pc-circ"><b>${fmtMoney_(pi.small)}</b>${lenTxt ? `<i>${esc(lenTxt)}</i>` : ''}</span>`;
+  // v412: تحت الرقم بنكتب الوحدة اللي السعر عليها — «سعر العود» للقطاعات،
+  // وللإكسسوارات «سعر القطعة» (أو الكرتونة/اللفة لو دي وحدتها الوحيدة).
+  let lbl = 'سعر العود';
+  try{
+    if(isAccMain_(main)){
+      let opts = [];
+      try{ opts = unitOptionsForGroup(main, product) || []; }catch(e){}
+      const only = (opts.length === 1) ? String(opts[0]) : '';
+      lbl = /كرتون/.test(only) ? 'سعر الكرتونة' : (/لفة/.test(only) ? 'سعر اللفة' : 'سعر القطعة');
+    }
+  }catch(e){}
+  return `<span class="pc-circ"><b>${fmtMoney_(pi.small)}</b><em class="pc-circ-lbl">${esc(lbl)}</em>${lenTxt ? `<i>${esc(lenTxt)}</i>` : ''}</span>`;
 }
 function renderGroupCard_(g){
   GRP_REG_[g.key] = g.items;
