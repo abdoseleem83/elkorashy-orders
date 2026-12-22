@@ -1970,6 +1970,12 @@ html[data-theme="light"]{
   --grad:linear-gradient(135deg,#3A64D0 0%,#1E48B8 55%,#13307F 100%);
 }
 html[data-theme="light"] h1,html[data-theme="light"] h2,html[data-theme="light"] h3,html[data-theme="light"] .card b,html[data-theme="light"] .cartgrouptitle{color:#0B1020 !important;}
+/* v413: قاعدة «.card b» فوق كانت بتغلب لون رقم السعر في دايرة الكارت (لأنها !important
+   وأعلى في الأولوية) فكان الرقم يفضل غامق في الوضع الفاتح. القاعدة دي أعلى أولوية. */
+html[data-theme] .card .pc-circ b,
+html[data-theme] .card .pc-circ .pc-circ-lbl,
+html[data-theme] .pc-circ b,
+html[data-theme] .pc-circ .pc-circ-lbl{color:#C2410C !important;-webkit-text-fill-color:#C2410C !important;}
 html[data-theme="light"] .qty,html[data-theme="light"] .backnav,html[data-theme="light"] .delbtn.pdf{color:#13307F !important;}
 html[data-theme="light"] .chip:not(.active),html[data-theme="light"] .tile:not(.active){border:1.5px solid #B7C4DE !important;color:#0B1020 !important;}
 html[data-theme="light"] .card{box-shadow:0 1px 3px rgba(20,40,90,.10);}
@@ -2642,7 +2648,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v412';
+const APP_BUILD = 'v413';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
