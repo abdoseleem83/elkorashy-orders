@@ -2526,6 +2526,15 @@ html .productgrid > .pcard.pt:nth-child(even){background:#E4EEFF!important;borde
 html[data-theme="dark"] .productgrid .pcard.pt{background:#17243b!important;border-color:#30415c!important;}
 html[data-theme="dark"] .productgrid > .pcard.pt:nth-child(even){background:#18284A!important;border-color:#2B4170!important;}
 
+/* ═══ v435: كروت الإكسسوارات من غير صور — الاسم والسعر بس (طلب المستخدم 2026-12-22) ═══
+   الصور اتشالت من كارت الصنف، والدايرة بقت فوق الاسم في مكانها الطبيعي بدل ما تكون
+   معلّقة جوه مربع الصورة، والكارت بقى أقصر والاسم أكبر. */
+.pcard.pt.acc-nosq{min-height:0;padding:11px 9px;gap:3px;justify-content:center;}
+.pcard.pt.acc-nosq .pc-sq{height:auto;min-height:0;background:transparent!important;margin:0;overflow:visible;}
+.pcard.pt.acc-nosq .pc-circ{position:static;margin:0 auto 4px;min-width:62px;height:62px;}
+.pcard.pt.acc-nosq .pt-name{font-size:14px;line-height:1.45;min-height:0;font-weight:900;}
+@media (max-width:520px){ .pcard.pt.acc-nosq .pt-name{font-size:13px;} .pcard.pt.acc-nosq .pc-circ{min-width:56px;height:56px;} }
+
 /* Revision: quiet background behind each available color name and circle. */
 
  .stock-unknown-note{font-size:10px;color:var(--muted);line-height:1.5}.cdot.unknown i{box-shadow:none!important;opacity:.7}
@@ -2741,7 +2750,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v434';
+const APP_BUILD = 'v435';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -9468,10 +9477,12 @@ function renderProductCard_(main, n, inlineKeys){
     const inlineMove=isAccMain_(main)&&state.manageUnlocked&&getManageToken()?renderAccInlineMove_(main,n,true):'';
     const pickTag=inlineMove?'div':'button';
     return `
-    <${pickTag} ${inlineMove?'':'type="button"'} class="pcard pt ${isStaged?'selected':''} ${inlineMove?'acc-move-card':''} ${inCart?'incart':''} ${unavailable?'unavailable':''}" style="--sc1:${sectorCardColor_(main)[0]};--sc2:${sectorCardColor_(main)[1]}" ${inlineMove?'':`data-act="${unavailable?'noop-unavailable':'toggle-product'}"`} data-val="${esc(n)}" data-main="${esc(main)}"${lvlTxt ? ` title="${lvlTxt}"` : ''}>
+    <${pickTag} ${inlineMove?'':'type="button"'} class="pcard pt ${isAccMain_(main)?'acc-nosq':''} ${isStaged?'selected':''} ${inlineMove?'acc-move-card':''} ${inCart?'incart':''} ${unavailable?'unavailable':''}" style="--sc1:${sectorCardColor_(main)[0]};--sc2:${sectorCardColor_(main)[1]}" ${inlineMove?'':`data-act="${unavailable?'noop-unavailable':'toggle-product'}"`} data-val="${esc(n)}" data-main="${esc(main)}"${lvlTxt ? ` title="${lvlTxt}"` : ''}>
       ${inlineMove?`<button type="button" class="acc-card-pick" data-act="${unavailable?'noop-unavailable':'toggle-product'}" data-val="${esc(n)}" data-main="${esc(main)}">`:''}
       ${lvl ? `<i class="pt-dot ${lvl}" aria-label="${lvlTxt}"></i>` : ''}
-      <div class="pc-sq">${pcShape_(main, n)}${cardPriceCircle_(main, n, '')}</div>
+      ${isAccMain_(main)
+        ? `<div class="pc-sq acc-nosq">${cardPriceCircle_(main, n, '')}</div>`
+        : `<div class="pc-sq">${pcShape_(main, n)}${cardPriceCircle_(main, n, '')}</div>`}
       <span class="pc-name pt-name">${nameHtml_(main, n)}</span>
       ${availNote_(main, uniqueColorRows_(main, n), av)}
       ${unavailable ? '<em class="pt-tag off">موقوف</em>' : (inCart ? '<em class="pt-tag">في السلة</em>' : '')}
