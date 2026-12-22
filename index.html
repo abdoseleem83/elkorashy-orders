@@ -922,6 +922,32 @@ html[data-theme="dark"] .shq-nm,html[data-theme="dark"] .shq-meta b,html[data-th
 html[data-theme="dark"] .shq-qline input{background:#0B1B36;color:#EAF2FF;border-color:#24406B!important;}
 html[data-theme="dark"] .shq-qline button{background:#1B3358;color:#EAF2FF;}
 html[data-theme="dark"] .shq-tot{background:#0F2140;border-color:#24406B;}
+
+/* ═══ v433: شاشة «طلب النواقص» — عدادات ثابتة + شاشة أهدى (طلب 2026-12-22) ═══
+   ١) صف العدادات (أصناف/لفة/عود) وزرار «تصفير» وشريط «المكتوب فقط» بقوا في
+      بلوك واحد ثابت تحت الهيدر، والأصناف هي اللي بتتحرك تحته.
+   ٢) نفس العناصر كلها موجودة، بس فلاتر أقصر ومسافات وخطوط أصغر. */
+.shq-stick{position:sticky;top:var(--shq-top,0px);z-index:9;isolation:isolate;background:#EEF3FA;padding:2px 0 5px;box-shadow:0 12px 14px -12px rgba(0,20,60,.5);}
+html[data-theme="dark"] .shq-stick{background:#0B1220;}
+.shq-stick .shq-tot{margin-bottom:0;padding:7px 10px;border-radius:12px;}
+.shq-stick .shq-orow{position:static;margin:6px 0 0;padding:0 2px;background:transparent;box-shadow:none;border-radius:0;}
+.shq-titlerow{margin:0 0 8px;}
+.shq-titlerow h2{font-size:16.5px;}
+.shq-wh button{padding:6px 11px;font-size:12px;}
+.shq-tots{font-size:12px;gap:6px;}
+.shq-tots b{font-size:13.5px;}
+.shq-reset{padding:5px 9px;font-size:11.5px;border-radius:9px;}
+.shq-chipwrap{overflow:hidden;}
+.shq-chips{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin:0 0 7px;padding-bottom:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+.shq-chips::-webkit-scrollbar{display:none;}
+.shq-chips .chip{flex:0 0 auto;white-space:nowrap;margin:0;padding:6px 11px;font-size:11.8px;border-radius:11px;}
+.shq-orow .lbl{font-size:12px;}
+.shq-list{gap:7px;}
+.shq-row{padding:8px 10px;border-radius:12px;}
+.shq-nm{font-size:13.2px;}
+.shq-clr{display:inline-block;padding:0 6px;border-radius:7px;border:1px solid rgba(0,0,0,.22);font-weight:900;line-height:1.45;vertical-align:baseline;}
+html[data-theme="dark"] .shq-clr{border-color:rgba(255,255,255,.3);}
+.shq-meta,.shq-meta2{font-size:11.2px;}
 .adminbar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;}
 .adminbar input{flex:1 1 100%;}
 .adminbar .exportbtn{flex:1 1 auto;padding:7px 6px;}
@@ -8942,6 +8968,21 @@ function inkOn_(hex){
   const r = parseInt(h.slice(0,2),16), g = parseInt(h.slice(2,4),16), b = parseInt(h.slice(4,6),16);
   return (0.299*r + 0.587*g + 0.114*b) > 170 ? '#1F2937' : '#fff';
 }
+// v433: شيب لون الصنف — خلفية بلون الصنف نفسه وكتابة أبيض/غامق حسب سطوع اللون
+function shqColorChip_(w){
+  const hex = String(colorHex_(w)||'').trim();
+  let h = hex.replace('#','');
+  if(h.length===3) h = h.split('').map(x=>x+x).join('');
+  h = h.slice(0,6);
+  const n = /^[0-9a-fA-F]{6}$/.test(h) ? parseInt(h,16) : null;
+  let fg = '#0F1F38';
+  if(n!==null){
+    const r = ((n>>16)&255)/255, g = ((n>>8)&255)/255, b = (n&255)/255;
+    const lum = 0.2126*r + 0.7152*g + 0.0722*b;
+    fg = lum > 0.62 ? '#0F1F38' : '#FFFFFF';
+  }
+  return `<b class="shq-clr" style="background:${esc(hex||'#CBD5E1')};color:${fg};">${esc(w)}</b>`;
+}
 function colorHex_(c){
   const m = /background:\s*(#[0-9A-Fa-f]{3,8})/.exec(getColorStyle(c));
   return m ? m[1] : '#CBD5E1';
@@ -10388,10 +10429,11 @@ function renderShortageRow_(it){
   const remCls = rem<0 ? 'neg' : (rem===0 ? 'done' : 'pos');
   const colorWord = String(it.color||'').trim();
   let nm = esc(it.product);
-  if(colorWord && !nm.includes(esc(colorWord))){
-    nm = nm + ` <b style="color:${colorHex_(colorWord)};font-weight:900;">${esc(colorWord)}</b>`;
-  } else if(colorWord){
-    nm = nm.replace(esc(colorWord), `<b style="color:${colorHex_(colorWord)};font-weight:900;">${esc(colorWord)}</b>`);
+  // v433: كلمة اللون بقت شيب صغير بلون الصنف نفسه وكتابة بتباين عالي
+  // (قبل كده كانت كتابة بلون الصنف — الأبيض كان بيختفي على الكارت الفاتح)
+  if(colorWord){
+    const chip = shqColorChip_(colorWord);
+    nm = nm.includes(esc(colorWord)) ? nm.replace(esc(colorWord), chip) : nm + ' ' + chip;
   }
   const line = (label, val, unitKey) => `<div class="shq-qline">
       <span class="shq-qlbl">${esc(label)}</span>
@@ -10532,22 +10574,24 @@ function renderShortageView(){
         ${['طنطا','اكسا'].map(w=>`<button type="button" class="${asText(state.warehouse)===w?'on':''}" data-act="shq-warehouse" data-val="${w}">${w}</button>`).join('')}
       </div>
     </div>
-    <div class="shq-tot">
-      <div class="shq-tots">
-        <span>أصناف <b>${t.count}</b></span><i>·</i>
-        <span>لفة <b>${shqFmt_(t.rolls)}</b></span><i>·</i>
-        <span>عود <b>${shqFmt_(t.sticks)}</b></span>${t.cartons?`<i>·</i><span>كرتونة <b>${shqFmt_(t.cartons)}</b></span>`:''}
+    <div class="shq-stick">
+      <div class="shq-tot">
+        <div class="shq-tots">
+          <span>أصناف <b>${t.count}</b></span><i>·</i>
+          <span>لفة <b>${shqFmt_(t.rolls)}</b></span><i>·</i>
+          <span>عود <b>${shqFmt_(t.sticks)}</b></span>${t.cartons?`<i>·</i><span>كرتونة <b>${shqFmt_(t.cartons)}</b></span>`:''}
+        </div>
+        <button type="button" class="shq-reset" data-act="shq-reset">تصفير</button>
       </div>
-      <button type="button" class="shq-reset" data-act="shq-reset">تصفير</button>
+      <div class="shq-orow">
+        <button type="button" class="shq-sw ${S.only?'on':''}" data-act="shq-only" role="switch" aria-checked="${S.only?'true':'false'}"><i></i></button>
+        <span class="lbl">المكتوب فقط</span>
+        <span style="flex:1"></span>
+        <span class="lbl">${t.count} من ${rows.length} صنف</span>
+      </div>
     </div>
-    <div class="chips shq-chips">${groups}</div>
-    ${colorsHtml}
-    <div class="shq-orow">
-      <button type="button" class="shq-sw ${S.only?'on':''}" data-act="shq-only" role="switch" aria-checked="${S.only?'true':'false'}"><i></i></button>
-      <span class="lbl">المكتوب فقط</span>
-      <span style="flex:1"></span>
-      <span class="lbl">${t.count} من ${rows.length} صنف</span>
-    </div>
+    <div class="shq-chipwrap"><div class="chips shq-chips">${groups}</div></div>
+    <div class="shq-chipwrap">${colorsHtml}</div>
     <div class="shq-list">
       ${shown.length ? shown.map(renderShortageRow_).join('') : '<div class="shq-empty">مفيش أصناف بالفلتر ده</div>'}
     </div>
