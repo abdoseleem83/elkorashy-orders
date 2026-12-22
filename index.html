@@ -2864,6 +2864,10 @@ const state = {
 
 let CATALOG = [];
 let HIDDEN_CACHE_ = new Map();   // v375: كاش «الصنف مخفي ولا لأ» — بيتفضّى مع كل تحميل كتالوج
+// ⛔ v401 — قرار المستخدم (٢٢/١٢): سعر الصنف واحد ثابت لكل الموزعين بلا استثناء،
+// ونِسَب الخصم الداخلية (كومبن ١٠٪ / كرافت ونيو ١٥٪ / إكسسوارات ٢٠٪) للمرجع الداخلي بس.
+// عشان كده التطبيق مابقاش يحتفظ ببيانات الخصم أصلًا: السعر بيتقري من عمود «السعر»
+// في تبويب الأصناف ومش بيتعدّل في أي مكان، ولو رجع خصم من السيرفر بيترمي.
 let DISCOUNTS = {};
 let MAIN_GROUPS = [];
 let SECTOR_CHIPS = [];
@@ -3517,7 +3521,7 @@ async function loadCatalog(){
       CATALOG = normalizeCatalogItems_(data.items);
       applyAccCustomGroups_(data.customGroups,data.displayGroupsVersion===2);
       applyAccDisplayGroups_(data.displayGroups,data.displayGroupsVersion>=1);
-      DISCOUNTS = data.discounts || {};
+      DISCOUNTS = {};   // v401: مفيش خصم موزع في التطبيق — السعر واحد للكل
       saveCatalogCache_(data.items, DISCOUNTS);
     } else {
       throw new Error('empty catalog');
@@ -3529,7 +3533,7 @@ async function loadCatalog(){
       CATALOG = normalizeCatalogItems_(cached.items);
       applyAccCustomGroups_(cached.customGroups,cached.displayGroupsVersion===2);
       applyAccDisplayGroups_(cached.displayGroups,cached.displayGroupsVersion>=1);
-      DISCOUNTS = cached.discounts || {};
+      DISCOUNTS = {};   // v401: نفس السبب — كاش قديم ممكن يكون فيه خصومات، بتترمي
       state.catalogStale = true;
       state.catalogAgeMin = Math.max(1, Math.round((Date.now() - (cached.ts||0)) / 60000));
     } else {
@@ -7383,7 +7387,7 @@ async function buildShortageImageGroup(order, groupKey, opts){
         +   (pages.length>1 ? ('<div style="font-weight:800;color:#1080C0;">صفحة ' + (p+1) + ' من ' + pages.length + '</div>') : '')
         + '</div>'
         + '<div style="text-align:center;">'
-        +   '<img src="' + logoSrc_() + '" style="width:150px;height:96px;border-radius:10px;object-fit:contain;background:#fff;border:1px solid #DCE4EC;padding:4px 6px;display:inline-block;">'
+        +   '<img src="' + logoSrc_() + '" style="width:62px;height:62px;border-radius:8px;object-fit:contain;background:#fff;border:1px solid #DCE4EC;padding:3px;display:inline-block;">'
         +   '<div style="font-size:23px;font-weight:900;color:' + T.accent + ';line-height:1.25;margin-top:4px;">طلب شراء</div>'
         +   '<div style="font-size:12.4px;color:#5A6B7D;margin-top:2px;font-weight:800;">' + esc(group.label) + '</div>'
         + '</div>'
