@@ -1353,7 +1353,7 @@ html[data-theme="dark"] .card,html[data-theme="dark"] .panelbox{border:1px solid
 </style>
 </head>
 <body>
-<header><h1 onclick="goHome()"><button id="menuBtn" class="hdr-btn" title="القايمة" aria-label="القايمة" onclick="event.stopPropagation();toggleMenu()" style="margin-inline-end:10px;vertical-align:middle;width:34px;height:32px"></button><img id="hdrLogo" alt="ELKORASHI" style="height:26px;width:auto;background:#fff;border-radius:6px;padding:2px 5px;vertical-align:middle;margin-inline-end:8px"><span class="ttl"> تقارير القرشي</span></h1><span style="display:flex;align-items:center;gap:8px"><span class="ver">v16.55</span><span id="syncPill" role="button" tabindex="0" aria-label="حالة المزامنة" title="حالة المزامنة" onclick="syncPillClick()" style="font-size:11px;padding:3px 8px;border-radius:20px;background:rgba(255,255,255,.18);cursor:pointer">☁️</span><button id="hdrSearch" class="hdr-btn" title="بحث في كل حاجة" aria-label="بحث في كل حاجة" onclick="openSearch()"></button><button id="syncBtn" class="hdr-btn" title="إعدادات المزامنة" aria-label="إعدادات المزامنة" onclick="openSyncSheet()"></button><button id="refreshBtn" class="hdr-btn" title="تحديث" aria-label="تحديث"></button></span></header>
+<header><h1 onclick="goHome()"><button id="menuBtn" class="hdr-btn" title="القايمة" aria-label="القايمة" onclick="event.stopPropagation();toggleMenu()" style="margin-inline-end:10px;vertical-align:middle;width:34px;height:32px"></button><img id="hdrLogo" alt="ELKORASHI" style="height:26px;width:auto;background:#fff;border-radius:6px;padding:2px 5px;vertical-align:middle;margin-inline-end:8px"><span class="ttl"> تقارير القرشي</span></h1><span style="display:flex;align-items:center;gap:8px"><span class="ver">v16.64 · داخل القرشي</span><span id="syncPill" role="button" tabindex="0" aria-label="حالة المزامنة" title="حالة المزامنة" onclick="syncPillClick()" style="font-size:11px;padding:3px 8px;border-radius:20px;background:rgba(255,255,255,.18);cursor:pointer">☁️</span><button id="hdrSearch" class="hdr-btn" title="بحث في كل حاجة" aria-label="بحث في كل حاجة" onclick="openSearch()"></button><button id="syncBtn" class="hdr-btn" title="إعدادات المزامنة" aria-label="إعدادات المزامنة" onclick="openSyncSheet()"></button><button id="refreshBtn" class="hdr-btn" title="تحديث" aria-label="تحديث"></button></span></header>
 <div id="bnav"></div>
 <div class="menu-bd" onclick="toggleMenu(false)"></div><nav id="nav"></nav>
 <main id="main"></main>
@@ -6039,6 +6039,10 @@ const DOC_CSS=`<style>
 .dx tr.m td{background:#cfdcff;font-weight:700;text-align:right}
 .dx tr.s td{background:#e8eefc;font-weight:700}
 .dx tr.z:nth-child(even) td{background:#f6f8fd}
+/* v16.56 — رأس العيلة وإجماليها سطرين قصيرين عشان الورقة ما تطولش */
+.dx tr.gv-fam td{padding:4px 7px;font-size:15px}
+.dx tr.gv-gtot td{padding:2px 7px;font-size:13.5px;color:#1f2937}
+.dx tr.gv-gtot td:first-child{text-align:right}
 .dx .neg{color:#b91c1c;font-weight:700}.dx .pos{color:#15803d;font-weight:700}
 /* كشف الإرسال: الجدول أبيض من غير خلفيات — الأرقام نفسها هي اللي
    بتتلوّن: الخصومات والغياب أحمر، والإضافي والحوافز أخضر، وكلها بولد. */
@@ -6092,6 +6096,9 @@ function docHeader(){
    لو الجدول أعرض من الورقة، خط عمود الاسم بيصغر لحد ما يدخل، بدل ما الاسم
    الطويل يلتف على سطرين ويرفع ارتفاع الصف. */
 function fitDocTable_(el, pageW){
+  /* v16.62 — ورقة طلبية جيفز بتكبر بالعرض بدل ما الخط يتصغّر: المستند بيتوسّع
+     على عرض الجدول والـPDF بيصغّره مرة واحدة، فالنص بيطلع أكبر على الورقة. */
+  if(el.querySelector('.dx.nofit')) return;
   const tb=el.querySelector('.dx table'); if(!tb) return;
   const avail=(pageW||780)-36;                 /* 18px حشو من كل ناحية */
   if(tb.offsetWidth<=avail+1) return;
@@ -6947,14 +6954,31 @@ function gvShortName(name, code){
 }
 function buildGvCompare(){
   const rows = [];
+  /* v16.64 — كتالوج جيفز فيه أصناف مكررة بنفس الاسم (وبكود وبمن غير كود،
+     وأحيانًا بحرف İ تركي في الكود)، وكل نسخة كانت بتاخد نفس رصيد المخزن
+     فتطلع الصفوف مكررة والإجمالي مضاعف. بنلم النسخ دي في صف واحد:
+     المفتاح = اسم المخزن المطابق + نوع الصنف + قطع/كرتونة؛ واللي مش مطابق
+     لأي رصيد بيتلم باسمه. بنفضّل النسخة اللي عندها كود. */
+  const seen = {};
   gvcodes.forEach(g=>{
     const nm = gvStockName(g.name, g.id, g.code);
     const pc = nz(g.perCarton);
+    const key = nm ? ('S|'+ordNorm(nm)+'|'+gvKind(g.name)+'|'+pc)
+                   : ('N|'+ordNorm(g.name)+'|'+gvKind(g.name)+'|'+pc);
+    if(seen[key]){
+      const prev = seen[key];
+      prev.dups = (prev.dups||1) + 1;
+      if(!prev.code && g.code){ prev.code = g.code; prev.name = g.name; }
+      return;
+    }
     const pieces = warehouses.map(w=> nm ? qtyOf(w.id, nm) : 0);
     const total = pieces.reduce((a,b)=>a+b,0);
+    const row = {id:g.id, name:g.name, code:g.code||'', pc, pieces, stockName:nm,
+      cartons: pieces.map(q=> pc ? q/pc : 0), total, totalCartons: pc ? total/pc : 0,
+      matched: !!nm, dups:1};
+    seen[key] = row;
     if(!total && !gvcZero) return;
-    rows.push({id:g.id, name:g.name, code:g.code||'', pc, pieces, stockName:nm,
-      cartons: pieces.map(q=> pc ? q/pc : 0), total, totalCartons: pc ? total/pc : 0, matched: !!nm});
+    rows.push(row);
   });
   rows.sort(gvNameCmp);
   const tot = {pieces: warehouses.map((_,i)=> rows.reduce((a,r)=> a + r.pieces[i], 0))};
@@ -6966,6 +6990,9 @@ function buildGvCompare(){
 /* المجموعة الفرعية بتتاخد من قايمة الأصناف عن طريق اسم الصنف في
    الأرصدة. اللي ملوش مجموعة بيتجمّع تحت «بدون مجموعة». */
 function gvSubOf(r){
+  /* v16.64 — اللي مالوش رصيد أصلًا في المخازن ميتحطّش «بدون مجموعة» كأنه
+     صنف موجود من غير تصنيف؛ بنسميه «مش في الأرصدة» عشان يبان السبب. */
+  if(!r.stockName) return 'مش في الأرصدة';
   const it = itemsByName[r.stockName] || {};
   return (it.subGroup || it.mainGroup || '').trim() || 'بدون مجموعة';
 }
@@ -7913,13 +7940,16 @@ const DOC_NAME_COL=/^(اسم الصنف|الصنف|الموظف|العميل|ا�
 function docColClass(h){ return h==='م' ? 'ix' : (DOC_NAME_COL.test(String(h||'').trim()) ? 'nm' : ''); }
 function docTableHtml(model, extraCss){
   const n=model.header.length;
-  const cls={branch:'m',sub:'s',tot:'m',row:'z'};
+  const cls={branch:'m',sub:'s',tot:'m',gtot:'s',row:'z'};
   const cc=model.header.map(docColClass);
   let seq=0;                                   // v16.15 — عمود «م» في الـPDF والصورة كمان
-  return `<table><tr><th class="c">م</th>${model.header.map((h,i)=>`<th class="${cc[i]}">${esc(h)}</th>`).join('')}</tr>`+
+  /* v16.56 — لو الموديل فيه عمود «م» بتاعه (زي طلبية جيفز) بنمتنع عن
+     عمود المسلسل الزيادة، عشان الورقة ما تطلعش بعمود «م» مرتين. */
+  return `<table><tr>${model.noSeq? '' : '<th class="c">م</th>'}${model.header.map((h,i)=>`<th class="${cc[i]}">${esc(h)}</th>`).join('')}</tr>`+
     model.body.map((r,bi)=> r.type==='branch'
-      ? `<tr class="m"><td colspan="${n+1}">◆ ${esc(r.label)}</td></tr>`
-      : `<tr class="${cls[r.type]}"><td class="c">${r.type==='row'? (++seq) : ''}</td>${r.cells.map((c,i)=>{
+      ? `<tr class="m${r.color? ' gv-fam kn':''}"><td colspan="${model.noSeq? n : n+1}"${r.color? ` style="background:${r.color[0]};border-inline-start:5px solid ${r.color[1]}"`:''}>`+
+        (r.color? `<span style="color:${r.color[1]}">■</span> `:'◆ ')+`${r.idx? r.idx+'. ':''}${esc(r.label)}</td></tr>`
+      : `<tr class="${cls[r.type]}${r.type==='gtot'? ' gv-gtot':''}">${model.noSeq? '' : `<td class="c">${r.type==='row'? (++seq) : ''}</td>`}${r.cells.map((c,i)=>{
           const dir = ((model.arrows||[])[bi]||[])[i];
           const arw = dir ? `<span style="color:${dir==='up'?'#0a7d3c':'#c0202f'};font-size:.8em;margin-inline-end:4px">${dir==='up'?'▲':'▼'}</span>` : '';
           const sg = (model.sign||[])[i]==='auto' ? signOf(c) : '';
@@ -8015,13 +8045,14 @@ function styleSheet(ws, o){
            والصافي أخضر فاتح، وخانات الإدخال كريمي) بدل التخطيط العادي */
         const cf = (o.colFill || [])[c - R.s.c];
         /* أعلى رقم في العمود خلفية خضرا وأقل رقم خلفية حمرا — زي الشاشة */
+        const brf = (o.branchRows || {})[r];          // v16.56 — صف عيلة الطلبية بلونه
         const hl = (o.hiLo || {})[c - R.s.c];
         let hlFill = '';
         if(hl && numeric && cell.v !== 0 && !isTot)
           hlFill = cell.v === hl.mx ? 'D6F5DF' : (cell.v === hl.mn ? 'FDE0E3' : '');
-        cell.s = {font:{bold: isTot || !!paint, sz:10.5,
+        cell.s = {font:{bold: isTot || !!paint || !!brf, sz:10.5,
                         color: paint ? {rgb: sg === 'minus' ? XS_RED : XS_GREEN} : undefined},
-                  fill:{fgColor:{rgb: isTot ? XS_TOT : (hlFill || cf || (o.plain ? 'FFFFFF' : ((r - headRow) % 2 === 0 ? XS_BAND : 'FFFFFF')))}},
+                  fill:{fgColor:{rgb: brf || (isTot ? XS_TOT : (hlFill || cf || (o.plain ? 'FFFFFF' : ((r - headRow) % 2 === 0 ? XS_BAND : 'FFFFFF'))))}},
                   alignment:{horizontal: numeric ? 'center' : 'right', vertical:'center'},
                   border: xsAll()};
       }
@@ -8071,7 +8102,7 @@ function saveAoaXlsx(aoa, sheetName, fileName, widths, opt){
   // دمج سطري الرأس على عرض الجدول كله
   ws['!merges'] = [{s:{r:0,c:0}, e:{r:0,c:ncol-1}}, {s:{r:1,c:0}, e:{r:1,c:ncol-1}}];
   styleSheet(ws, {titleRows: 2, headRow: 2, sign: opt.sign || [], colFill: opt.colFill || [],
-                  plain: !!opt.plain, hiLo: opt.hiLo || {}});
+                  plain: !!opt.plain, hiLo: opt.hiLo || {}, branchRows: opt.branchRows || {}});
   /* أسهم الزيادة/النقص: الخانة تفضل رقم (تتجمع وتتفلتر) والسهم جاي من تنسيق الرقم */
   (opt.arrows||[]).forEach((row,bi)=>{ (row||[]).forEach((dir,c)=>{
     const cell = dir && ws[XLSX.utils.encode_cell({r: 3+bi, c})];
@@ -9228,7 +9259,7 @@ function renderGV(m){
   else if(gvTab===2) renderGvPricing(c);
   else renderGvShip(c);
 }
-/* ═══════════ ٤) حاوية مقترحة (v16.55) ═══════════
+/* ═══════════ ٤) حاوية مقترحة (v16.60) ═══════════
    طلبية جيفز على حاويتين (28,000 كجم للحاوية)، والأصناف مرتّبة بالعيلة
    جوه كل حاوية. الكميات: طلبيات جيفز اللي فاتت + معدل الصرف من مبيعات
    أغسطس–أكتوبر 2026 + الرصيد الحالي (طنطا + الإسكندرية) + اللي جاي في
@@ -9245,6 +9276,69 @@ const GV_SHIP_FAMS = [
   ['shablona','شبلونات بلاستيك'], ['ghata','غطاء قلاب'], ['kalon','كوالين'],
   ['kik','وش تسكيك كالون'], ['skak','سكاك'], ['maqs','مقصات'], ['agal','عجل'], ['other','أصناف تانية']
 ];
+/* v16.56 — ألوان عيلة الطلبية في التصدير: [خلفية فاتحة، لون غامق للعلامة].
+   فاتحة عشان تطبع أبيض وأسود من غير ما تبوّظ الورقة، والعلامة الغامقة
+   والرقم جنبها بيخلّوا المجموعة تبان حتى في الطباعة بالأسود. */
+const GV_FAM_COLORS = {
+  jarar:['#DCE9FB','#1D4ED8'],      mfasali:['#E4F3DE','#15803D'],
+  z:['#FDF0DC','#B45309'],          qallab202:['#FBE3E3','#B91C1C'],
+  dera:['#EDE6FA','#6D28D9'],       zawya:['#DDF0F2','#0F766E'],
+  trbas:['#FBF2D6','#A16207'],      skak_trbas:['#EFE9DC','#92400E'],
+  mefsala:['#E3E9F5','#334155'],    shablona:['#F5E6F0','#9D174D'],
+  ghata:['#E9F0DC','#4D7C0F'],      kalon:['#FCE7D9','#C2410C'],
+  kik:['#E1EFE8','#047857'],        skak:['#F3E2E2','#9F1239'],
+  maqs:['#E8E8F6','#4338CA'],       agal:['#E4EBE4','#3F6212'],
+  other:['#EDEDED','#374151']
+};
+function gvFamLabel(k){ const f=GV_SHIP_FAMS.find(x=>x[0]===k); return f? f[1] : 'أصناف تانية'; }
+/* المقاس من اسم الصنف (٤٠ · ٦٠ · ١٨٠ …) — الترتيب جوه العيلة من الصغير للكبير.
+   اللي مالوش رقم بيتحط في الآخر وبيرتّب بالاسم. */
+function gvSizeNum(r){
+  const m=String(gvShortName(r.name, r.code)||'').match(/\d+(?:[.,]\d+)?/);
+  return m ? parseFloat(m[0].replace(',','.')) : 1e9;
+}
+/* v16.59 — «مفصلي قلاب»: سبلونات قلاب + مقصات + زاوية قلاب + ترباس + سكاك
+   دبل تلت + غطاء قلاب بقوا مجموعة واحدة (طلب المستخدم ٢٠٢٣-١٢-٢٣)، والترتيب
+   جواها بالعيلة الصغيرة الأول وبعدها بالمقاس. الدراعات القلاب لوحدها. */
+const GV_MERGE = {qallab202:'mfqallab', maqs:'mfqallab', zawya:'mfqallab',
+                  trbas:'mfqallab', skak_trbas:'mfqallab', ghata:'mfqallab', mefsala:'mfqallab'};
+const GV_MERGE_RANK = {qallab202:1, maqs:2, zawya:3, trbas:4, skak_trbas:5, ghata:6, mefsala:7};
+const GV_GROUP_ORDER = ['jarar','mfasali','z','mfqallab','dera','tashkikat','kalon','skak','agal','shablona','mefpl','acc','other'];
+const GV_GROUP_LABEL = {mfqallab:'مفصلي قلاب', tashkikat:'تسكيكات', mefpl:'مفصلات بلاستيك', acc:'أكسسوارات'};
+const GV_GROUP_COLOR = {mfqallab:['#FBE3E3','#B91C1C'], tashkikat:['#E3E7F7','#3730A3'],
+                        mefpl:['#EDE9FE','#5B21B6'], acc:['#E8EEF7','#1E40AF']};
+/* v16.60 — تصنيف التصدير على تصنيف الأصناف في جيفز نفسه:
+   • المفصلات (حلق علوي/سفلي وضلفة علوي/سفلي) بقت جوه «مفصلي قلاب» زي تصنيف جيفز.
+   • «تسكيكات» = الزاما/الضلفة الواحدة والاتنين.
+   • ترباس بوكلير وسكاك ترباس العادي وأي حاجة تانية = «أكسسوارات» (تصنيف جيفز).
+   • الشبلونة البلاستيك مفصلات بلاستيك لوحدها. */
+function gvExportGroup(code){
+  const c=String(code||'').toUpperCase().replace(/İ/g,'I').replace(/\s+/g,' ').trim();
+  if(c.indexOf('CKK')===0 || c.indexOf('KK ')===0) return 'tashkikat';   // زاما 1/2 ضلفه
+  if(c.indexOf('KIK')===0) return 'kalon';                               // وش الكالون مع الكوالين
+  if(c.indexOf('SRG')===0 || c.indexOf('SK-')===0 || c.indexOf('ISK')===0) return 'acc';
+  if(c.indexOf('PME')===0 && c.indexOf('PME TMP')!==0) return 'mefpl';   // مفصلة بلاستيك
+  return GV_MERGE[gvShipFam(code)] || gvShipFam(code);
+}
+function gvSubRank(r){
+  const g=gvShipFam(r.code);
+  if(g==='mefsala') return 7;
+  if(g==='kik') return 5;               // وش الكوالين بعد الكوالين نفسه
+  return GV_MERGE_RANK[g] || 0;
+}
+function gvFamGroups(rows){
+  const by={};
+  rows.forEach(r=>{ const k=gvExportGroup(r.code); (by[k]=by[k]||[]).push(r); });
+  return GV_GROUP_ORDER.filter(k=> (by[k]||[]).length)
+    .map(k=> ({key:k, label: GV_GROUP_LABEL[k] || gvFamLabel(k),
+               color: GV_GROUP_COLOR[k] || GV_FAM_COLORS[k] || GV_FAM_COLORS.other,
+               rows: by[k].slice().sort((a,b)=>{
+                 const ra=gvSubRank(a), rb=gvSubRank(b);
+                 if(ra!==rb) return ra-rb;
+                 return gvSizeNum(a)-gvSizeNum(b) ||
+                   AR_COLL.compare(gvShortName(a.name,a.code), gvShortName(b.name,b.code));
+               })}));
+}
 function gvShipFam(code){
   const c=String(code||'').toUpperCase().replace(/İ/g,'I').replace(/\s+/g,' ').trim();
   if(c.indexOf('SUR')>=0 && c.indexOf('ISP')===0) return 'jarar';
@@ -9705,21 +9799,85 @@ function gvTitle(o){
 }
 function gvModel(){
   const o=gvGet(), c=gvCalc(o), body=[];
-  c.rows.forEach((r,i)=>body.push({type:'row',cells:[i+1,gvShortName(r.name,r.code),r.code,r.qty,r.pc,rnd2(r.cartons),r.w,rnd2(r.weight)]}));   // من غير أسعار — الورقة بتتبعت للمورّد
+  /* v16.56 — الورقة بتتقسم بالعيلة (طلب المستخدم ٢٠٢٦-١٢-٢٣): كل عيلة تحت
+     بعضها، أصنافها بالمقاس من الصغير للكبير، رأس ملوّن لكل عيلة، وإجمالي
+     العيلة في آخرها. الإجمالي العام زي ما هو في الآخر. من غير أسعار —
+     الورقة بتتبعت للمورّد. */
+  const groups=gvFamGroups(c.rows);
+  let seq=0;
+  groups.forEach((g,gi)=>{
+    body.push({type:'branch', label:g.label, color:g.color, idx:gi+1});
+    g.rows.forEach(r=> body.push({type:'row', cells:[++seq,gvShortName(r.name,r.code),r.code,r.qty,r.pc,rnd2(r.cartons),r.w,rnd2(r.weight)]}));
+    /* v16.57 — المستخدم طلب نشيل سطر إجمالي العيلة: رأس العيلة بلونه وبعده
+       أصنافها على طول، والإجمالي العام بس في آخر الورقة. */
+  });
   body.push({type:'tot',cells:['','الإجمالي','','','',rnd2(c.tot.cartons),'',rnd2(c.tot.weight)]});
-  return {title:gvTitle(o), header:['م','اسم الصنف','الكود','الكمية','قطع/كرتونة','الكراتين','وزن القطعة','إجمالي الوزن'], body, c, o};
+  return {title:gvTitle(o), header:['م','اسم الصنف','الكود','الكمية','قطع/كرتونة','الكراتين','وزن القطعة','إجمالي الوزن'], body, c, o, noSeq:true, famGroups:groups};
 }
-function gvDocBody(){
-  const md=gvModel(), c=md.c, o=md.o;
+function gvDocBody(md){
+  md = md || gvModel();
+  const c=md.c, o=md.o;
   /* v11.6: تكبير خط ورقة الطلبية (طلب المستخدم ٢٠٢٦-١٢-٠٢) — الخلايا 14.5 والعناوين 18 بدل 12/15.5 */
-  return `<div class="dx gvord" style="font-size:14.5px"><style>.dx.gvord th{font-size:18px}</style><h2>طلبية جيفز</h2><div class="sub">${esc(md.title)}</div>${docTableHtml(md)}
+  return `<div class="dx gvord nofit" style="font-size:17px"><style>
+    /* v16.62 — خط أكبر على الجدول (طلب المستخدم ٢٠٢٣-١٢-٢٣): بنكبّر الخط
+       وبنقلل حشو الخلايا عشان الأعمدة تدخل الورقة من غير ما الاسم يتقص
+       أو ياخد سطرين. */
+    .dx.gvord th{font-size:18.5px;padding:7px 5px}
+    .dx.gvord td{padding:3px 4px;font-size:17px;font-weight:800}
+    .dx.gvord td.nm,.dx.gvord th.nm{font-size:17px;font-weight:800}
+    .dx.gvord th{font-weight:800}
+    .dx.gvord h2{font-weight:900}
+    .dx.gvord .sub{font-weight:700}
+  </style><h2>طلبية جيفز</h2><div class="sub">${esc(md.title)}</div>${docTableHtml(md)}
     <h3>الحاويات</h3><table><tr><th>حمولة الحاوية (كجم)</th><th>عدد الحاويات</th><th>إجمالي السعة</th><th>الوزن المطلوب</th><th>الحالة</th></tr>
     <tr class="z"><td>${fmtN(nz(o.cap))}</td><td>${fmtN(nz(o.containers))}</td><td>${fmtN(c.cap)}</td><td>${fmt1(c.tot.weight)}</td><td><b>${esc(c.status)}</b></td></tr></table></div>`;
 }
 function gvHasRows(){ const o=gvGet(); if(!o||!o.rows.length){ toast('الطلبية فاضية'); return false; } return true; }
 function gvFile(){ return 'طلبية_جيفز_'+gvGet().date; }
-function exportGvPdf(){ if(gvHasRows()) exportDocPdf(gvDocBody(),gvFile(),true); }
-function exportGvImage(){ if(gvHasRows()) exportDocImage(gvDocBody(),gvFile(),true); }
+/* ═══ v16.58 — اختيار العواميد قبل التصدير ═══
+   كل زرار تصدير (صورة / PDF / إكسل) بيفتح قايمة عواميد الورقة متشيّكة كلها،
+   والمستخدم يشيل اللي مش عايزه. الاختيار للتصدير اللي جاي بس — مش بيتحفظ،
+   كل مرة بيبدأ من الأول زي ما طلب المستخدم (٢٠٢٦-١٢-٢٣). */
+let gvColCb=null, gvColSel=null, gvColMd=null;
+function gvColPick(md, cb){
+  gvColMd=md; gvColCb=cb; gvColSel=md.header.map((h,i)=> i);
+  gvColSheet();
+}
+function gvColSheet(){
+  const H=(gvColMd||gvModel()).header;
+  const rows=H.map((h,i)=>`<label style="display:flex;gap:9px;align-items:center;padding:9px 11px;border-bottom:1px solid var(--border);font-size:13.5px;cursor:pointer">
+      <input type="checkbox" style="width:19px;height:19px;flex:none" ${gvColSel.includes(i)?'checked':''} onchange="gvColTog(${i})">
+      <span style="flex:1">${esc(h)}</span>${i===1? '<span style="color:var(--muted);font-size:11.5px">لازم</span>':''}</label>`).join('');
+  openSheet(`<h3>العواميد اللي تظهر في التصدير</h3>
+    <p style="font-size:12.5px;color:var(--muted);line-height:1.7;margin:0 0 10px">شيل علامة الصح من أي عمود مش عايزه يظهر في الورقة. ده للتصدير اللي جاي بس.</p>
+    <div style="max-height:42vh;overflow:auto;border:1px solid var(--border);border-radius:10px">${rows}</div>
+    <div class="f-actions" style="flex-wrap:wrap;gap:6px">
+      <button class="btn-cancel" onclick="gvColCancel()">إلغاء</button>
+      <button onclick="gvColAll()" style="flex:1;padding:11px;border-radius:9px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-weight:700;font-size:13px">كل العواميد</button>
+      <button class="btn-save" onclick="gvColGo()">تصدير</button></div>`);
+}
+function gvColTog(i){
+  if(i===1){ toast('عمود «اسم الصنف» لازم يفضل في الورقة'); return; }
+  gvColSel = gvColSel.includes(i) ? gvColSel.filter(x=>x!==i) : gvColSel.concat(i);
+  gvColSheet();
+}
+function gvColAll(){ gvColSel=(gvColMd||gvModel()).header.map((h,i)=>i); gvColSheet(); }
+function gvColCancel(){ gvColCb=null; gvColMd=null; closeSheet(); }
+function gvColFilter(md, keep){
+  const idx=keep.slice().sort((a,b)=>a-b);
+  return Object.assign({}, md, {
+    header: idx.map(i=> md.header[i]),
+    body: md.body.map(r=> r.type==='branch' ? r : Object.assign({}, r, {cells: idx.map(i=> (r.cells||[])[i])}))
+  });
+}
+function gvColGo(){
+  if(!gvColSel || !gvColSel.length){ toast('اختار عمود واحد على الأقل'); return; }
+  if(!gvColSel.includes(1)){ toast('عمود «اسم الصنف» لازم يفضل'); return; }
+  const cb=gvColCb, md=gvColMd; gvColCb=null; gvColMd=null; closeSheet();
+  if(cb) cb(gvColFilter(md, gvColSel));
+}
+function exportGvPdf(){ if(!gvHasRows()) return; gvColPick(gvModel(), md=> exportDocPdf(gvDocBody(md), gvFile(), true)); }
+function exportGvImage(){ if(!gvHasRows()) return; gvColPick(gvModel(), md=> exportDocImage(gvDocBody(md), gvFile(), true)); }
 /* ═══ تصدير الاستلام والتسعير ═══
    التسعير بيتصدّر من شاشة التسعير **بس** — ورقة الطلبية وورقة الاستلام
    مفيهمش أسعار تكلفة عشان تتبعت للمورّد أو للمخزن من غير ما تكشف تكلفتك. */
@@ -9776,10 +9934,14 @@ function exportGvPriceExcel(){
                ['','الإجمالي بالجنيه','', Math.round(md.P.totalEgp)]);
   saveAoaXlsx(aoa,'التسعير',gvPriceFile()+'.xlsx',[5,38,14,11,11,12,15,16,14],{title:md.title});
 }
-function exportGvExcel(){
-  if(!gvHasRows()) return; const md=gvModel(), c=md.c, o=md.o, aoa=modelToAoa(md);
+function exportGvExcel(){ if(!gvHasRows()) return; gvColPick(gvModel(), md=> gvExcelGo(md)); }
+function gvExcelGo(md){
+  const c=md.c, o=md.o, aoa=modelToAoa(md);
   aoa.push([],['','وزن الحاوية (كجم)','',nz(o.cap)],['','عدد الحاويات','',nz(o.containers)],['','إجمالي وزن الحاويات','',c.cap],['','الفرق في الميزان','',rnd2(c.diff)],['','الحالة','',c.status]);
-  saveAoaXlsx(aoa,'الطلبية',gvFile()+'.xlsx',[5,40,16,10,12,10,11,13]);
+  /* v16.56 — رؤوس العيل في الإكسل بلون زي الورقة */
+  const branchRows={};
+  md.body.forEach((r,bi)=>{ if(r.type==='branch' && r.color) branchRows[3+bi+1]=r.color[0].replace('#',''); });
+  saveAoaXlsx(aoa,'الطلبية',gvFile()+'.xlsx',[5,40,16,10,12,10,11,13],{branchRows});
 }
 
 function fabVisible(){
@@ -10847,8 +11009,7 @@ async function delPinOk(){
 })();
 /* تشغيل من غير نت: الصفحة والمكتبات بتتحفظ بعد أول فتح (بيشتغل على https أو localhost بس) */
 setTimeout(function(){ try{ checkRestore145(); }catch(e){} }, 1500);
-if('serviceWorker' in navigator && window.top===window && (location.protocol==='https:' || location.hostname==='localhost')){
-// ⬆️ دمج «القرشي»: لما الصفحة تتفتح جوه التطبيق (إطار) مش بنسجّل Service Worker خاص بيها — التطبيق الأم عنده واحد بيغطّي الملفات دي. لو اتفتحت لوحدها بتشتغل عادي.
+if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){
   window.addEventListener('load', ()=>{
     navigator.serviceWorker.register('sw.js').then(function(reg){
       // v15.4: نوريه أول ما تبقى فيه نسخة جديدة مستنية، مش بس بعد ما تتفعّل
@@ -12200,87 +12361,6 @@ details.v12-extra[open]{display:block}
   document.addEventListener('focusin', function(e){ if(isField(e.target)) setTimeout(fix, 260); });
 })();
 </script>
-</body>
-</html>
-
-<style id="v15tap">
-/* ═══ v15: بادجات «اضغط هنا» والقوائم المنسدلة بنفس لغة التصميم الجديد ═══ */
-:root{
-  --tap422-a:#1E5FD0; --tap422-b:#1648A8; --tap422-fg:#fff;
-  --tap422-bd:#DCE5F3; --tap422-tint:#F6F9FF;
-  --tap422-ring:rgba(30,95,208,.18); --tap422-ring0:rgba(30,95,208,0);
-}
-:root[data-theme="dark"]{--tap422-a:#3B82F6;--tap422-b:#2563EB;--tap422-bd:#2C3A56;--tap422-tint:#16203A;--tap422-ring:rgba(59,130,246,.22);--tap422-ring0:rgba(59,130,246,0)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--tap422-a:#3B82F6;--tap422-b:#2563EB;--tap422-bd:#2C3A56;--tap422-tint:#16203A;--tap422-ring:rgba(59,130,246,.22);--tap422-ring0:rgba(59,130,246,0)}}
-
-/* البادج: حبّة زرقاء صغيرة بسهم، نفس زوايا الكروت وظلّها */
-.v12-select>span::after,
-.dd summary .ddl::after,
-span:has(+select)::after,
-label:has(+select)::after,
-div:has(+select)::after,
-b:has(+select)::after,
-.impbar label:has(input[type=file])::after,
-details.v12-period>summary::after,
-details.v12-extra>summary::after{
-  content:"اضغط هنا";display:inline-block;flex:0 0 auto;
-  background-color:var(--tap422-a);
-  background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12l7 7 7-7'/%3E%3C/svg%3E");
-  background-repeat:no-repeat;background-position:left 7px top 50%;background-size:10px 10px;
-  color:#fff;font-size:9.8px;font-weight:800;line-height:1.95;letter-spacing:0;
-  padding:0 9px 0 21px;border-radius:999px;white-space:nowrap;vertical-align:middle;
-  margin-inline-start:auto;margin-inline-end:6px;
-  box-shadow:0 2px 6px rgba(30,95,208,.20);
-  animation:tap422arrow 1.5s ease-in-out infinite;
-}
-.dd summary .ddl::after{margin-inline-start:0!important;margin-inline-end:0!important}
-
-/* القوائم المنسدلة: إطار هادي زي باقي الكروت */
-:root:root select{
-  border:1.5px solid var(--border)!important;
-  background-color:var(--panel)!important;
-  color:var(--text)!important;font-weight:700!important;
-  min-height:46px;border-radius:14px!important;
-  box-shadow:0 1px 2px rgba(16,32,64,.04)!important;
-  background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231E5FD0' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")!important;
-  background-repeat:no-repeat!important;background-position:left 12px center!important;background-size:14px 14px!important;
-  padding-left:36px!important;
-}
-:root[data-theme="dark"] select{background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2360A5FA' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")!important}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) select{background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2360A5FA' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")!important}}
-
-.dd summary{border:1.5px solid var(--border)!important;background:var(--panel)!important;border-radius:14px!important;min-height:48px;padding-left:34px;box-shadow:0 1px 2px rgba(16,32,64,.04)}
-.dd summary::after{color:var(--blue)!important}
-details.v12-period>summary{border:1.5px solid var(--border)!important;background:var(--panel)!important;border-radius:14px!important;min-height:46px}
-.impbar label:has(input[type=file]){border:1.5px dashed #C7D8F2!important;background:var(--panel)!important;border-radius:14px!important}
-</style>
-
-<!-- ===== دمج «القرشي» — بلوك إضافي بس =====
-     بيقرأ القسم والوضع من الهاش: #m=sales&t=dark
-     ولما يبقى فيه m بنعتبر إننا جوه التطبيق: هيدر التقارير بيتخفي
-     (التطبيق الأم عنده باره هو اللي فيه الرجوع والتحديث والمزامنة).
-     من غير هاش، التطبيق بيفتح زي ما هو بالظبط. -->
-<style id="unified-embed-css">
-html[data-embed="1"] body > header{display:none!important}
-html[data-embed="1"] body > header + *{margin-top:0!important}
-</style>
-<script id="unified-hub-patch">
-(function(){
-  try{
-    var h = String(location.hash || '').replace(/^#/, '');
-    if(!h) return;
-    var q = new URLSearchParams(h);
-    var t = q.get('t');
-    if(t === 'light' || t === 'dark'){ try{ document.documentElement.setAttribute('data-theme', t); }catch(e){} }
-    var m = q.get('m');
-    if(m){
-      try{ document.documentElement.setAttribute('data-embed', '1'); }catch(e){}
-      setTimeout(function(){ try{ if(typeof switchModule === 'function') switchModule(m); }catch(e){} }, 80);
-    }
-  }catch(e){}
-})();
-</script>
-
 <!-- ===== v446: دمج أعمق — كروت المخازن + إرسال الرصيد تلقائي ===== -->
 <style id="unified-v446-css">
 html[data-embed="1"] .v12-heading{display:none!important}
@@ -12376,3 +12456,58 @@ html[data-embed="1"] body{padding-bottom:0!important}
 })();
 </script>
 <!-- ===== نهاية v446 ===== -->
+
+</body>
+</html>
+
+<style id="v15tap">
+/* ═══ v15: بادجات «اضغط هنا» والقوائم المنسدلة بنفس لغة التصميم الجديد ═══ */
+:root{
+  --tap422-a:#1E5FD0; --tap422-b:#1648A8; --tap422-fg:#fff;
+  --tap422-bd:#DCE5F3; --tap422-tint:#F6F9FF;
+  --tap422-ring:rgba(30,95,208,.18); --tap422-ring0:rgba(30,95,208,0);
+}
+:root[data-theme="dark"]{--tap422-a:#3B82F6;--tap422-b:#2563EB;--tap422-bd:#2C3A56;--tap422-tint:#16203A;--tap422-ring:rgba(59,130,246,.22);--tap422-ring0:rgba(59,130,246,0)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--tap422-a:#3B82F6;--tap422-b:#2563EB;--tap422-bd:#2C3A56;--tap422-tint:#16203A;--tap422-ring:rgba(59,130,246,.22);--tap422-ring0:rgba(59,130,246,0)}}
+
+/* البادج: حبّة زرقاء صغيرة بسهم، نفس زوايا الكروت وظلّها */
+.v12-select>span::after,
+.dd summary .ddl::after,
+span:has(+select)::after,
+label:has(+select)::after,
+div:has(+select)::after,
+b:has(+select)::after,
+.impbar label:has(input[type=file])::after,
+details.v12-period>summary::after,
+details.v12-extra>summary::after{
+  content:"اضغط هنا";display:inline-block;flex:0 0 auto;
+  background-color:var(--tap422-a);
+  background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12l7 7 7-7'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:left 7px top 50%;background-size:10px 10px;
+  color:#fff;font-size:9.8px;font-weight:800;line-height:1.95;letter-spacing:0;
+  padding:0 9px 0 21px;border-radius:999px;white-space:nowrap;vertical-align:middle;
+  margin-inline-start:auto;margin-inline-end:6px;
+  box-shadow:0 2px 6px rgba(30,95,208,.20);
+  animation:tap422arrow 1.5s ease-in-out infinite;
+}
+.dd summary .ddl::after{margin-inline-start:0!important;margin-inline-end:0!important}
+
+/* القوائم المنسدلة: إطار هادي زي باقي الكروت */
+:root:root select{
+  border:1.5px solid var(--border)!important;
+  background-color:var(--panel)!important;
+  color:var(--text)!important;font-weight:700!important;
+  min-height:46px;border-radius:14px!important;
+  box-shadow:0 1px 2px rgba(16,32,64,.04)!important;
+  background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231E5FD0' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;background-position:left 12px center!important;background-size:14px 14px!important;
+  padding-left:36px!important;
+}
+:root[data-theme="dark"] select{background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2360A5FA' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) select{background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2360A5FA' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")!important}}
+
+.dd summary{border:1.5px solid var(--border)!important;background:var(--panel)!important;border-radius:14px!important;min-height:48px;padding-left:34px;box-shadow:0 1px 2px rgba(16,32,64,.04)}
+.dd summary::after{color:var(--blue)!important}
+details.v12-period>summary{border:1.5px solid var(--border)!important;background:var(--panel)!important;border-radius:14px!important;min-height:46px}
+.impbar label:has(input[type=file]){border:1.5px dashed #C7D8F2!important;background:var(--panel)!important;border-radius:14px!important}
+</style>
