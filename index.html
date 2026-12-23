@@ -2654,6 +2654,45 @@ html[data-theme="dark"] .sh-price .sp.on{border-color:#C62828;}
 html[data-theme="dark"] .sh-unit.on{background:#C62828;border-color:#A31F1F;color:#fff;}
 .sh-unit.on::before{content:'✓';font-size:12px;font-weight:900;}
 </style>
+<style>
+/* ═══ v442: كروت الإكسسوارات — كل مجموعة بخلفية باهتة بلونها (اختيار المستخدم 2026-12-23) ═══
+   كان كل الكروت بنفس الخلفية الزرقاء الرمادية فبتتلخبط. دلوقتي كل مجموعة إكسسوارات
+   ليها لونها الباهت (سبلونات طوبي، مفصلات أزرق، كوالين وردي…) بدرجتين فاتحين بالتبادل،
+   والكلام غامق والسعر في دايرة بلون المجموعة الغامق.
+   مقصورة على الإكسسوارات — الشاتر وأبواب WPC زي ما هما. */
+html .productgrid .pcard.pt.acc-nosq[data-main*="اكسسوارات"]{
+  background:hsl(var(--acc-hue,210) 62% 97%)!important;
+  border:1px solid hsl(var(--acc-hue,210) 42% 86%)!important;
+  box-shadow:0 1px 2px rgba(13,43,84,.06)!important;
+}
+html .productgrid > .pcard.pt.acc-nosq[data-main*="اكسسوارات"]:nth-child(even){
+  background:hsl(var(--acc-hue,210) 58% 93%)!important;
+  border-color:hsl(var(--acc-hue,210) 42% 81%)!important;
+}
+html .productgrid .pcard.pt.acc-nosq[data-main*="اكسسوارات"] .pt-name{color:#152A40!important;}
+html .productgrid .pcard.pt.acc-nosq[data-main*="اكسسوارات"] .pt-name b.dv,
+html .productgrid .pcard.pt.acc-nosq[data-main*="اكسسوارات"] .pt-name .dv{color:hsl(var(--acc-hue,210) 70% 30%)!important;-webkit-text-fill-color:hsl(var(--acc-hue,210) 70% 30%)!important;}
+html .productgrid .pcard.pt.acc-nosq[data-main*="اكسسوارات"] .pc-circ{background:hsl(var(--acc-hue,210) 55% 34%)!important;border:2px solid hsl(var(--acc-hue,210) 55% 34%)!important;box-shadow:0 2px 6px rgba(13,43,84,.22)!important;}
+html .productgrid .pcard.pt.acc-nosq[data-main*="اكسسوارات"] .pc-circ b{color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;}
+html .productgrid .pcard.pt.acc-nosq[data-main*="اكسسوارات"] .pc-circ .pc-circ-lbl,
+html .productgrid .pcard.pt.acc-nosq[data-main*="اكسسوارات"] .pc-circ i{color:#F3F7FF!important;-webkit-text-fill-color:#F3F7FF!important;}
+/* الليلي: نفس لون المجموعة بس غامق وواضح — مش أسود ولا بني واحد للكل */
+html[data-theme="dark"] .productgrid .pcard.pt.acc-nosq[data-main*="اكسسوارات"]{
+  background:hsl(var(--acc-hue,210) 42% 22%)!important;
+  border-color:hsl(var(--acc-hue,210) 34% 40%)!important;
+}
+html[data-theme="dark"] .productgrid > .pcard.pt.acc-nosq[data-main*="اكسسوارات"]:nth-child(even){
+  background:hsl(var(--acc-hue,210) 40% 27%)!important;
+  border-color:hsl(var(--acc-hue,210) 34% 46%)!important;
+}
+html[data-theme="dark"] .productgrid .pcard.pt.acc-nosq[data-main*="اكسسوارات"] .pt-name{color:#EEF5FF!important;}
+html[data-theme="dark"] .productgrid .pcard.pt.acc-nosq[data-main*="اكسسوارات"] .pt-name b.dv,
+html[data-theme="dark"] .productgrid .pcard.pt.acc-nosq[data-main*="اكسسوارات"] .pt-name .dv{color:hsl(var(--acc-hue,210) 85% 74%)!important;-webkit-text-fill-color:hsl(var(--acc-hue,210) 85% 74%)!important;}
+html[data-theme="dark"] .productgrid .pcard.pt.acc-nosq[data-main*="اكسسوارات"] .pc-circ{background:#FFFFFF!important;border:2px solid hsl(var(--acc-hue,210) 55% 62%)!important;box-shadow:0 2px 6px rgba(0,0,0,.35)!important;}
+html[data-theme="dark"] .productgrid .pcard.pt.acc-nosq[data-main*="اكسسوارات"] .pc-circ b{color:hsl(var(--acc-hue,210) 65% 26%)!important;-webkit-text-fill-color:hsl(var(--acc-hue,210) 65% 26%)!important;}
+html[data-theme="dark"] .productgrid .pcard.pt.acc-nosq[data-main*="اكسسوارات"] .pc-circ .pc-circ-lbl,
+html[data-theme="dark"] .productgrid .pcard.pt.acc-nosq[data-main*="اكسسوارات"] .pc-circ i{color:hsl(var(--acc-hue,210) 35% 38%)!important;-webkit-text-fill-color:hsl(var(--acc-hue,210) 35% 38%)!important;}
+</style>
 
 </head>
 <body>
@@ -2768,7 +2807,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v441';
+const APP_BUILD = 'v442';
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -3457,6 +3496,12 @@ function applyAccDisplayGroups_(rows,supported){
 }
 function accDisplayRows_(){return Array.from(ACC_DISPLAY_GROUPS_,([key,group])=>{const [main,product]=JSON.parse(key);return {main,product,group};});}
 function accProductGroup_(main,product){return ACC_DISPLAY_GROUPS_.get(accDisplayId_(main,product)) || accFamilyKey_(product);}
+// v442: لون باهت لكل مجموعة إكسسوارات — بيتحط على كارت الصنف نفسه كـ --acc-hue
+const ACC_CARD_HUE_ = {esp:18,hinges:205,handles:155,ends:280,locks:350,sealants:35,mesh:185,plastics:235,folding:265,machines:120,steel:210,rest:65};
+function accCardHue_(main, product){
+  if(!main || main.indexOf('اكسسوارات') < 0) return 210;   // الشاتر وأبواب WPC: لون محايد زي ما هم
+  try{ const k = accProductGroup_(main, product); return (ACC_CARD_HUE_[k] ?? 210); }catch(e){ return 210; }
+}
 function renderAccGroupEditor_(d){
   if(!isAccMain_(d.main) || !getManageToken()) return '';
   const current=ACC_DISPLAY_GROUPS_.get(accDisplayId_(d.main,d.product||d.name))||'';
@@ -9508,7 +9553,7 @@ function renderProductCard_(main, n, inlineKeys){
     const inlineMove=isAccMain_(main)&&state.manageUnlocked&&getManageToken()?renderAccInlineMove_(main,n,true):'';
     const pickTag=inlineMove?'div':'button';
     return `
-    <${pickTag} ${inlineMove?'':'type="button"'} class="pcard pt ${isAccMain_(main)?'acc-nosq':''} ${isStaged?'selected':''} ${inlineMove?'acc-move-card':''} ${inCart?'incart':''} ${unavailable?'unavailable':''}" style="--sc1:${sectorCardColor_(main)[0]};--sc2:${sectorCardColor_(main)[1]}" ${inlineMove?'':`data-act="${unavailable?'noop-unavailable':'toggle-product'}"`} data-val="${esc(n)}" data-main="${esc(main)}"${lvlTxt ? ` title="${lvlTxt}"` : ''}>
+    <${pickTag} ${inlineMove?'':'type="button"'} class="pcard pt ${isAccMain_(main)?'acc-nosq':''} ${isStaged?'selected':''} ${inlineMove?'acc-move-card':''} ${inCart?'incart':''} ${unavailable?'unavailable':''}" style="--sc1:${sectorCardColor_(main)[0]};--sc2:${sectorCardColor_(main)[1]};--acc-hue:${accCardHue_(main,n)}" ${inlineMove?'':`data-act="${unavailable?'noop-unavailable':'toggle-product'}"`} data-val="${esc(n)}" data-main="${esc(main)}"${lvlTxt ? ` title="${lvlTxt}"` : ''}>
       ${inlineMove?`<button type="button" class="acc-card-pick" data-act="${unavailable?'noop-unavailable':'toggle-product'}" data-val="${esc(n)}" data-main="${esc(main)}">`:''}
       ${lvl ? `<i class="pt-dot ${lvl}" aria-label="${lvlTxt}"></i>` : ''}
       ${isAccMain_(main)
