@@ -2724,10 +2724,11 @@ html[data-theme="dark"] .hubcard-ic{filter:brightness(1.75) saturate(1.05);}
 
 /* شاشة التقارير جوه التطبيق — بتاخد الشاشة كلها وتخفي هيدر وناف الموزعين */
 html[data-view="reports"] .fixedhead-outer,
-html[data-view="reports"] .bottomnav,
 html[data-view="reports"] #updBar360{display:none!important;}
 html[data-view="reports"],html[data-view="reports"] body{overflow:hidden;}
-.repview{position:fixed;inset:0;z-index:900;display:flex;flex-direction:column;background:var(--bg);}
+/* v446: شاشة التقارير بتقف فوق الشريط بتاعنا بدل ما تغطيه — شريط واحد للتطبيق كله
+   (شريط برنامج التقارير نفسه بيتخفي جوه الإطار من ناحية نسخة التقارير). */
+.repview{position:fixed;left:0;right:0;top:0;bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:900;display:flex;flex-direction:column;background:var(--bg);}
 .repbar{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--card);border-bottom:1.5px solid var(--line);}
 .repbar button{font-family:inherit;font-weight:900;font-size:12.6px;border-radius:10px;padding:7px 11px;border:1.5px solid var(--line);background:var(--surface2);color:var(--navy);cursor:pointer;display:inline-flex;align-items:center;gap:5px;}
 .repbar .repback{background:var(--navy);color:#fff;border-color:transparent;}
@@ -2862,7 +2863,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v446';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v447';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
