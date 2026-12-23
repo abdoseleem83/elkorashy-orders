@@ -12280,3 +12280,93 @@ html[data-embed="1"] body > header + *{margin-top:0!important}
   }catch(e){}
 })();
 </script>
+
+<!-- ===== v446: دمج أعمق — كروت المخازن + إرسال الرصيد تلقائي ===== -->
+<style id="unified-v446-css">
+html[data-embed="1"] .v12-heading{display:none!important}
+html[data-embed="1"] .v12-eyebrow{display:none!important}
+html[data-embed="1"] .v16-links{display:none!important}
+</style>
+<script id="unified-v446">
+(function(){
+  if(typeof window.whOverview!=='function' || typeof warehouses==='undefined') return;
+
+  /* ═══ ١) شاشة المخازن: كروت ═══ */
+  window.whOverview = function(){
+    var cards=[], first = warehouses[0] ? warehouses[0].id : '';
+    warehouses.forEach(function(w){
+      var tot=0, sh=0;
+      try{ tot=whRollsBySector(w.id).total; }catch(e){}
+      try{ sh=shortTotals(w.id).items; }catch(e){}
+      cards.push({go:"navTo('warehouses',{_whTab_:'"+w.id+"'})", n:'🏭 '+w.name,
+        d:(tot? fmtN(tot)+' لفة في المخزن' : 'لسه ما اترفعش رصيد')+(sh? ' · '+sh+' صنف ناقص':''), c:'#0E7C66'});
+    });
+    cards.push({go:"navTo('warehouses',{_whTab_:'"+first+"',_whSub_:1})", n:'🧾 النواقص',
+      d:'طلب النواقص — شاشة واحدة لكل المخازن', c:'#B4690E'});
+    cards.push({go:"navTo('warehouses',{_whTab_:'"+first+"',_whSub_:2})", n:'📋 الجرد',
+      d:'جرد المخزن ونتيجته — شاشة واحدة لكل المخازن', c:'#6B2FD6'});
+    cards.push({go:"navTo('warehouses',{_whTab_:'cmpx'})", n:'⚖️ مقارنات المخازن',
+      d:'الفروع والألوان وجيفز والأرصدة السالبة', c:'#1E5FD0'});
+    return '<div class="hubg">'+cards.map(function(x){
+      return '<div class="hubc" style="--hc:'+x.c+'" onclick="'+x.go+'">'
+        + '<div><div class="hn">'+esc(x.n)+'</div><div class="hd">'+esc(x.d)+'</div></div>'
+        + '<span class="hg">‹</span></div>';
+    }).join('')+'</div>';
+  };
+
+  /* ═══ ٢) تقرير المخزن: شاشة واحدة + اختيار المخزن ═══ */
+  var _whd = window.renderWhDetail;
+  window.renderWhDetail = function(m, whId){
+    /* «الموزعين» اتشال — أي حالة قديمة محفوظة بترجع للأرصدة */
+    try{ if(load('_whSub_',null)===3) save('_whSub_',0); }catch(e){}
+    _whd(m, whId);
+    try{
+      var ctl = m.querySelector('.v12-controls');
+      if(!ctl) return;
+      var sel = ctl.querySelector('select');
+      if(sel){
+        [].slice.call(sel.options).forEach(function(o){ if(/الموزعين/.test(o.textContent||'')) o.remove(); });
+      }
+      if(!ctl.querySelector('.wh-sw')){
+        ctl.insertAdjacentHTML('beforeend',
+          '<label class="v12-select wh-sw"><span>المخزن</span><select aria-label="المخزن" onchange="window.whSwitch(this.value)">'
+          + warehouses.map(function(w){
+              return '<option value="'+esc(w.id)+'"'+(w.id===whId?' selected':'')+'>'+esc(w.name)+'</option>';
+            }).join('')
+          + '</select></label>');
+      }
+    }catch(e){}
+  };
+  window.whSwitch = function(id){ save('_whTab_', id); render(); };
+
+  /* ═══ ٣) الرصيد يروح للموزعين تلقائي ═══
+     أي حفظ لرصيد المخازن (رفع شيت أو تعديل يدوي) بيبعت رصيد «طنطا» لبرنامج
+     الطلبات بعد ٤ ثواني — بنفس دالة الإرسال القديمة بالظبط، من غير زرار
+     ومن غير تأكيد. بتحتاج جلسة إدارة (توكن) موجودة؛ من غيرها مابتلمسش حاجة. */
+  if(typeof ordSendStock==='function' && typeof save==='function'){
+    var _save = save, _t=null, _busy=false;
+    window.save = function(k,v){
+      _save(k,v);
+      if(k==='whStock_v1'){ try{ clearTimeout(_t); }catch(e){} _t=setTimeout(_autoPush, 4000); }
+    };
+    function _autoPush(){
+      if(_busy) return;
+      try{ if(typeof ordTokGet!=='function' || !ordTokGet('manage')) return; }catch(e){ return; }
+      var rows=[]; try{ rows=ordRows(); }catch(e){ return; }
+      if(!rows.length) return;
+      _busy=true;
+      var oc=window.confirm;
+      window.confirm=function(){ return true; };
+      try{
+        Promise.resolve(ordSendStock()).then(function(){
+          try{ toast('رصيد المخازن اتبعت للموزعين تلقائي ✅'); }catch(e){}
+        }, function(){});
+      } finally {
+        window.confirm=oc;
+        setTimeout(function(){ _busy=false; }, 10000);
+      }
+    }
+  }
+})();
+</script>
+<!-- ===== نهاية v446 ===== -->
