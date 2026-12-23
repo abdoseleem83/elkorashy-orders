@@ -2545,9 +2545,9 @@ html[data-theme="dark"] .productgrid > .pcard.pt:nth-child(even){background:#182
 
  .stock-unknown-note{font-size:10px;color:var(--muted);line-height:1.5}.cdot.unknown i{box-shadow:none!important;opacity:.7}
 .bottomnav-in{grid-template-columns:1fr 1fr 52px 1fr 1fr!important;max-width:600px!important;}
-/* v446: الإدارة عندها ٥ عناصر (٣ + الزائد + ٢). خانات الشمال أوسع شوية
-   عشان مجموع الناحيتين يبقى متساوي والزائد يفضل في نص الشاشة. */
-.bottomnav-in.is-admin{grid-template-columns:1fr 1fr 1fr 52px 1.5fr 1.5fr!important;}
+/* v448: ٢ + الزائد + ٢. حساب الإدارة عنده ٤ عناصر (رئيسية، طلباتي | ＋ | إدارة، إعدادات).
+   الموزع عنده ٣ (مفيش إدارة) فخانة الإعدادات بتاخد الضعف عشان الزائد يفضل في النص بالظبط. */
+.bottomnav-in.no-admin{grid-template-columns:1fr 1fr 52px 2fr!important;}
 .bottomnav-in .bn{padding:4px 0 3px;}
 .bottomnav-in .bn-t{font-size:10px;letter-spacing:-.2px;}
 @media (max-width:360px){.bottomnav-in .bn-t{font-size:9px;}}
@@ -2863,7 +2863,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v447';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v448';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -8621,6 +8621,7 @@ function renderToolsPanel_(){
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>
           <span>${bioOn?'البصمة شغالة':'فعّل البصمة'}</span>
         </button>` : ''}
+        <button class="tooltile" data-act="goto" data-view="pending" title="طلبات لسه مستنية">${ico_('track',20)}<span>المعلّق${pendingCount_()?` <b class="tilecount">${pendingCount_()}</b>`:''}</span></button>
         <button class="tooltile" data-act="check-send-compatibility">${ico_('checkSquare',20)}<span>فحص توافق الإرسال</span></button>
         <button class="tooltile" data-act="force-update" title="تحديث إجباري">${ico_('cloudRefresh',20)}<span>تحديث التطبيق</span></button>
         <button class="tooltile" data-act="backup-download359" title="نزّل ملف فيه بياناتك">${ico_('boxesIcon',20)}<span>نزّل نسخة من بياناتك</span></button>
@@ -8983,20 +8984,19 @@ function renderBottomNav_(){
       </button>`;
   const adminBadge_ = state.adminNewCount>0 ? `<i class="bn-badge">${state.adminNewCount}</i>` : '';
   const isAdminAcct_ = isAdminUser_ || isAdminAccount_(u);
-  // v446 (بطلب صريح): «التقارير» اتشالت من الشريط — «الإدارة» هي المدخل الوحيد
-  // لكل حاجة (الطلبات والتقارير). الموزع: ٢ + الزائد + ٢. الإدارة: ٣ + الزائد + ٢،
-  // وخانات الناحية الشمال أوسع شوية عشان الزائد يفضل في نص الشاشة بالظبط.
+  // v448 (بطلب صريح): «التقارير» و«المعلّق» اتشالوا من الشريط. «الإدارة» هي المدخل
+  // الوحيد للطلبات والتقارير، و«المعلّق» بقى جوه شاشة الإعدادات.
+  // الشريط للكل: الرئيسية، طلباتي | ＋ | الإدارة، الإعدادات (٢ + الزائد + ٢).
   // السلة بقت أيقونة عايمة فوق شمال الشاشة (شوف renderCartFab_) مش في الشريط.
   return `
   ${renderToolsPanel_()}
-  <nav class="bottomnav" aria-label="التنقل الرئيسي"><div class="bottomnav-in ${isAdminAcct_?'is-admin':''}">
+  <nav class="bottomnav" aria-label="التنقل الرئيسي"><div class="bottomnav-in ${isAdminAcct_?'':'no-admin'}">
     ${item_('goto', 'data-view="home"', 'home', 'الرئيسية', state.view==='home', '')}
     ${item_('goto', 'data-view="myorders"', 'track', 'طلباتي', state.view==='myorders', '')}
-    ${isAdminAcct_ ? item_('goto', 'data-view="ahub"', 'warehouse', 'الإدارة', onAdmin, adminBadge_) : ''}
     <button class="bn bn-fab ${onOrder?'on':''}" data-act="goto" data-view="order" aria-label="طلب جديد">
       <span class="fab-btn">${ico_('plus',30)}</span>
     </button>
-    ${item_('goto', 'data-view="pending"', 'track', 'المعلّق', state.view==='pending', pendingCount_()?`<i class="bn-badge">${pendingCount_()}</i>`:'')}
+    ${isAdminAcct_ ? item_('goto', 'data-view="ahub"', 'warehouse', 'الإدارة', onAdmin, adminBadge_) : ''}
     ${item_('toggle-tools', '', 'manageIcon', 'الإعدادات', !!state.toolsOpen, '')}
   </div></nav>`;
 }
