@@ -2890,7 +2890,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v465';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v466';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v358';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -11746,21 +11746,31 @@ async function buildOrderSheetCanvas_(order, opts){
   // بيسيب ~٢٧٪ من الورقة فاضي في الأوردرات الصغيرة (صنف أو صنفين).
   if(opts.fillPage){
     try{
-      const sheet = wrap.firstElementChild;
       const wpx = wrap.clientWidth || (opts.width || 760);
       const target = Math.round(wpx * 297 / 210);
-      const h0 = sheet ? sheet.getBoundingClientRect().height : 0;
-      if(sheet && h0 > 0 && h0 < target){
+      const sheetH = function(){ const el = wrap.firstElementChild; return el ? el.getBoundingClientRect().height : 0; };
+      const sheet0 = wrap.firstElementChild;
+      let h0 = sheet0 ? sheetH() : 0;
+      if(sheet0 && h0 > 0 && h0 < target){
+        // v466: في الأوردرات الصغيرة كان المحتوى بيقف عند ~٦٠٪ من الصفحة والباقي
+        // مسافة بيضا، لأن v456 سقّف تمدد الصفوف عند ١٠px عشان مايبقاش صف واحد
+        // بارتفاع صفحة. الحل: نكبّر خط الورقة نفسها الأول (لحد ١٫٥×) — النص
+        // يكبر والصفوف تطول طبيعي — وبعدين نوزّع الباقي على الصفوف.
+        if(h0 < target * 0.9){
+          const k = Math.min(1.75, Math.sqrt(target / h0));
+          if(k > 1.03){
+            const fs = (Number(opts.fontScale) || 1) * k;
+            wrap.innerHTML = orderSheetHTML_(order, Object.assign({}, opts, { fontScale: fs }));
+            h0 = sheetH();
+          }
+        }
         const rowsN = Math.max(1, wrap.querySelectorAll('tbody tr').length);
-        // v456: كل صف كان بياخد لحد ٨٠px فوق وتحت في المرة، مرتين — فأوردر
-        // بصنف واحد كان بيطلع صفّين بارتفاع صفحة كاملة ونصهم فاضي (شكل مكسور
-        // في الـPDF اللي بيروح للمصنع). بقى سقف ١٠px للصف، وصفوف عنوان
-        // المجموعة (colspan) مابتتمددش خالص، والباقي بيتسد بمسافة في الآخر.
-        for(let pass = 0; pass < 2; pass++){
-          const hNow = sheet.getBoundingClientRect().height;
+        // صفوف عنوان المجموعة (colspan) مابتتمددش خالص، والباقي بيتسد بمسافة في الآخر
+        for(let pass = 0; pass < 4; pass++){
+          const hNow = sheetH();
           const rest = target - hNow;
           if(rest <= 8) break;
-          const pad = Math.min(10, rest / (rowsN * 2));
+          const pad = Math.min(32, rest / (rowsN * 2));
           if(pad <= 0.5) break;
           Array.prototype.forEach.call(wrap.querySelectorAll('tbody tr'), function(tr){
             if(tr.querySelector('td[colspan]')) return;
@@ -11774,9 +11784,9 @@ async function buildOrderSheetCanvas_(order, opts){
         }
         // الباقي (لو أي) بيتحط كمسافة فعلية في آخر الورقة — min-height لوحده
         // مش مضمون إن html2canvas يحسبه، فبنحط عنصر بطول الباقي بالظبط.
-        const h1 = sheet.getBoundingClientRect().height;
-        const rest = target - h1;
-        if(rest > 4){
+        const sheet = wrap.firstElementChild;
+        const rest = target - sheetH();
+        if(sheet && rest > 4){
           const sp = document.createElement('div');
           sp.style.height = rest + 'px';
           sp.style.width = '1px';
