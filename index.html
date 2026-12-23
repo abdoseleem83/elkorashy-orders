@@ -2881,7 +2881,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v455';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v456';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -10830,7 +10830,7 @@ function renderShortageView(){
 //   • الرقم السري بيتحقق منه السيرفر (adminLogin) — مفيش أي رقم متخزن في التطبيق
 //   • التقارير بتتحمّل عند الطلب بس (iframe) — فتح التطبيق ما بيتقلش
 // ═══════════════════════════════════════════════════════════════
-const REPORTS_VER_ = '1655';   // نسخة برنامج التقارير المدمجة (v16.55 اللي على اللايف)
+const REPORTS_VER_ = '1667';   // v456: نسخة برنامج التقارير المدمجة (v16.67 اللي على اللايف — 383a5a9)
 const REPORTS_CARDS_ = [
   { m:'sales',      name:'المبيعات',     icon:'repReceipt',   c:'#1E5FD0', bg:'rgba(30,95,208,.12)',  bd:'rgba(30,95,208,.30)' },
   { m:'warehouses', name:'المخازن',      icon:'repWarehouse', c:'#0E7C66', bg:'rgba(14,124,102,.12)', bd:'rgba(14,124,102,.30)' },
@@ -11515,17 +11515,24 @@ async function buildOrderSheetCanvas_(order, opts){
       const h0 = sheet ? sheet.getBoundingClientRect().height : 0;
       if(sheet && h0 > 0 && h0 < target){
         const rowsN = Math.max(1, wrap.querySelectorAll('tbody tr').length);
+        // v456: كل صف كان بياخد لحد ٨٠px فوق وتحت في المرة، مرتين — فأوردر
+        // بصنف واحد كان بيطلع صفّين بارتفاع صفحة كاملة ونصهم فاضي (شكل مكسور
+        // في الـPDF اللي بيروح للمصنع). بقى سقف ١٠px للصف، وصفوف عنوان
+        // المجموعة (colspan) مابتتمددش خالص، والباقي بيتسد بمسافة في الآخر.
         for(let pass = 0; pass < 2; pass++){
           const hNow = sheet.getBoundingClientRect().height;
           const rest = target - hNow;
           if(rest <= 8) break;
-          const pad = Math.min(80, rest / (rowsN * 2));
+          const pad = Math.min(10, rest / (rowsN * 2));
           if(pad <= 0.5) break;
-          Array.prototype.forEach.call(wrap.querySelectorAll('tbody td'), function(td){
-            const cs = window.getComputedStyle(td);
-            const pt = parseFloat(cs.paddingTop) || 8, pb = parseFloat(cs.paddingBottom) || 8;
-            td.style.paddingTop = (pt + pad) + 'px';
-            td.style.paddingBottom = (pb + pad) + 'px';
+          Array.prototype.forEach.call(wrap.querySelectorAll('tbody tr'), function(tr){
+            if(tr.querySelector('td[colspan]')) return;
+            Array.prototype.forEach.call(tr.querySelectorAll('td'), function(td){
+              const cs = window.getComputedStyle(td);
+              const pt = parseFloat(cs.paddingTop) || 8, pb = parseFloat(cs.paddingBottom) || 8;
+              td.style.paddingTop = (pt + pad) + 'px';
+              td.style.paddingBottom = (pb + pad) + 'px';
+            });
           });
         }
         // الباقي (لو أي) بيتحط كمسافة فعلية في آخر الورقة — min-height لوحده
@@ -12103,28 +12110,63 @@ function applyFixedFooterSpacing_(){
   main.style.paddingBottom = (navH + (bar ? bar.offsetHeight + 10 : 0) + 18) + 'px';
 }
 
+// v456: أول عنصر حقيقي في تخطيط الصفحة بعد الهيدر الثابت — أي حاجة مش
+// الهيدر ولا الأيقونة العايمة ولا الشريط السفلي، ومش عنصر متثبّت أو مخفي.
+function firstFlowChild_(appEl, sp){
+  if(!appEl) return null;
+  const kids = Array.prototype.slice.call(appEl.children);
+  for(let i=0;i<kids.length;i++){
+    const el = kids[i];
+    if(el === sp) return el;
+    if(el.classList.contains('fixedhead-outer')) continue;
+    if(el.classList.contains('cartfab')) continue;
+    if(el.classList.contains('bottomnav')) continue;
+    const cs = window.getComputedStyle(el);
+    if(cs.position === 'fixed' || cs.position === 'absolute') continue;
+    if(cs.display === 'none') continue;
+    return el;
+  }
+  return null;
+}
+
 function applyFixedHeaderSpacing_(){
-  // ⚠️ سطر "نسخة vNN" كان بيروح تحت الهيدر الثابت ويختفي، لأنه أول عنصر
-  // جاي في ترتيب الصفحة بعد الهيدر مباشرة — والهيدر الثابت مابياخدش مكانه
-  // في الترتيب العادي، فالسطر ده كان بيترسم فوق الصفحة تمامًا (تحت الهيدر).
-  // بندفعه هو كمان بنفس ارتفاع الهيدر، وبعده أول عنصر تاني (بانر أو main).
+  // ⚠️ الهيدر الثابت مابياخدش مكانه في التخطيط، فأول عنصر في الصفحة كان
+  // بيترسم تحته ويختفي. الدالة دي بتدّي أول عنصر حقيقي مساحة بارتفاع الهيدر.
+  // v456: قبل كده كانت بتغطّي سطر «نسخة vNN» وinstallbanner وmain بس — أي
+  // شاشة أول عنصرها كارت عادي (شاشات الإدارة: الأصناف والأرصدة، الجرد، المخازن)
+  // كان كارت التابات بيقعد ورا الهيدر تمامًا. بقى أول عنصر أي كان.
   const head = document.querySelector('.fixedhead-outer');
   const h = head ? head.offsetHeight : 0;
   try{ document.documentElement.style.setProperty('--hdr-h', (h||0) + 'px'); }catch(e){}
-  const version = document.querySelector('#app > .versionline');
-  if(version) version.style.marginTop = head ? h + 'px' : '';
+  const appEl = document.getElementById('app');
+  if(!appEl) return;
+  // بنشيل أي مساحة حطّتها الدالة قبل كده قبل ما نحسب من جديد
+  Array.prototype.forEach.call(appEl.children, function(el){
+    if(el.getAttribute && el.getAttribute('data-hdrpad')){ el.style.marginTop = ''; el.removeAttribute('data-hdrpad'); }
+  });
   // v367: لو شريط التحديث ظاهر، بنحجز له مساحة في التخطيط بدل ما يغطّي أول عناصر الصفحة
   const bar = document.getElementById('updBar360');
-  const appEl = document.getElementById('app');
-  if(bar && bar.style.display !== 'none' && appEl && !document.getElementById('updSpacer360')){
+  if(bar && bar.style.display !== 'none' && !document.getElementById('updSpacer360')){
     const sp0 = document.createElement('div'); sp0.id='updSpacer360'; appEl.insertBefore(sp0, appEl.firstChild);
   }
   const sp = document.getElementById('updSpacer360');
   if(sp) sp.style.height = (bar ? bar.offsetHeight : 0) + 'px';
-  const target = sp || document.querySelector('#app > .installbanner') || document.querySelector('#app > main');
-  if(target) target.style.marginTop = head ? ((target===sp ? h + 6 : h) + 'px') : '';
-  const mainEl = document.querySelector('#app > main');
-  if(mainEl && target && target!==mainEl) mainEl.style.marginTop = '';
+  const target = firstFlowChild_(appEl, sp);
+  if(!target) return;
+  const base = head ? (target===sp ? h + 6 : h) : 0;
+  target.style.marginTop = base ? base + 'px' : '';
+  target.setAttribute('data-hdrpad','1');
+  // v456: أيقونة السلة العايمة قعدة في نفس الشريط تحت الهيدر — لو أول كارت
+  // في الصفحة بيبدأ من تحت الهيدر على طول، بنحجز له مكانها بدل ما تغطّي أول
+  // سطر فيه. سطر «نسخة vNN» مستثنى: تحته هيرو فاضي أصلًا، وزحزحته كانت
+  // هتبوّظ مسافة الرئيسية من غير داعي.
+  const fab = document.querySelector('.cartfab');
+  if(fab && base && !target.classList.contains('versionline')){
+    const fr = fab.getBoundingClientRect();
+    const tr = target.getBoundingClientRect();
+    const overlap = Math.round(fr.bottom + 8 - tr.top);
+    if(overlap > 0 && overlap < 140) target.style.marginTop = (base + overlap) + 'px';
+  }
 }
 
 window.addEventListener('resize', function(){ try{ applyFixedFooterSpacing_(); }catch(e){} });
