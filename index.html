@@ -2863,7 +2863,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v449';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v450';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -10865,6 +10865,14 @@ function renderAdminHub_(){
       </button>
     </div>
     <div class="hub-grid">
+      <button class="hubcard" data-act="open-report-wh" data-wh="inventory" style="--hc:#6B2FD6;--hc-bg:rgba(107,47,214,.12);--hc-bd:rgba(107,47,214,.30)">
+        <span class="hubcard-ic">${ico_('clipboard',20)}</span>
+        <span class="hubcard-tx"><b>الجرد</b><small>جرد المخزن ونتيجته</small></span>
+      </button>
+      <button class="hubcard" data-act="open-report-wh" data-wh="compare" style="--hc:#1E5FD0;--hc-bg:rgba(30,95,208,.12);--hc-bd:rgba(30,95,208,.30)">
+        <span class="hubcard-ic">${ico_('repChart',20)}</span>
+        <span class="hubcard-tx"><b>مقارنات المخازن</b><small>الفروع والألوان والأرصدة</small></span>
+      </button>
       ${REPORTS_CARDS_.map(c=> c.m==='items'
         // v445: «إدارة الأصناف» و«الأصناف» بقوا كارت واحد
         ? `<button class="hubcard" data-act="open-manage-items" style="--hc:${c.c};--hc-bg:${c.bg};--hc-bd:${c.bd}">
@@ -12946,6 +12954,38 @@ async function onActionInner(act, el){
       seedReportsOrdersToken_();   // جلسة برنامج الطلبات تبقى جاهزة جوه التقارير
       if(state.view!=='reports'){ state.viewHistory = state.viewHistory || []; state.viewHistory.push(state.view); }
       state.view = 'reports'; render();
+      break;
+    }
+    // v450: كروت «الجرد» و«مقارنات المخازن» بقت بره المخازن، وبيفتحوا نفس شاشاتهم
+    // جوه قسم المخازن في التقارير (نفس الإطار، بنوجهه للشاشة المطلوبة بعد التحميل).
+    case 'open-report-wh':{
+      if(!state.adminUnlocked){ state.view='ahub'; render(); break; }
+      const whKind = el.getAttribute('data-wh') || 'inventory';
+      state.reportsModule = 'warehouses';
+      seedReportsOrdersToken_();
+      if(state.view!=='reports'){ state.viewHistory = state.viewHistory || []; state.viewHistory.push(state.view); }
+      state.view = 'reports'; render();
+      const fr = document.getElementById('repframe');
+      // الإطار بيتحمّل بعد الرسم، فبنحاول لحد ما التقارير تبقى جاهزة (بحد أقصى ~٤ ثواني)
+      let tries = 0;
+      const go = ()=>{
+        tries++;
+        try{
+          const w = fr && fr.contentWindow;
+          // ملاحظة: warehouses معرّفة بـlet جوه ملف التقارير، فمابتظهرش على window —
+          // بنقراها من التخزين بدالة load (اللي هي دالة عادية وموجودة على window).
+          const list = (w && typeof w.load==='function') ? (w.load('warehouses_v1', []) || []) : [];
+          const ready = w && typeof w.save==='function' && typeof w.render==='function' && list.length;
+          if(ready){
+            if(whKind==='compare'){ w.save('_whTab_','cmpx'); w.save('_whSub_',null); }
+            else{ w.save('_whTab_', list[0].id); w.save('_whSub_', 2); }
+            w.render();
+            return;
+          }
+        }catch(e){}
+        if(tries < 20) setTimeout(go, 220);
+      };
+      setTimeout(go, 300);
       break;
     }
     case 'reports-sync':{
