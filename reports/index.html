@@ -12293,27 +12293,31 @@ html[data-embed="1"] body{padding-bottom:0!important}
 (function(){
   if(typeof window.whOverview!=='function' || typeof warehouses==='undefined') return;
 
-  /* ═══ ١) شاشة المخازن: كروت ═══ */
+  /* ═══ ١) شاشة المخازن: كروت المخازن بس — طنطا والاسكندرية، كل كارت بعرض الشاشة ═══ */
   window.whOverview = function(){
-    var cards=[], first = warehouses[0] ? warehouses[0].id : '';
-    warehouses.forEach(function(w){
+    var cards = warehouses.map(function(w){
       var tot=0, sh=0;
       try{ tot=whRollsBySector(w.id).total; }catch(e){}
       try{ sh=shortTotals(w.id).items; }catch(e){}
-      cards.push({go:"navTo('warehouses',{_whTab_:'"+w.id+"'})", n:'🏭 '+w.name,
-        d:(tot? fmtN(tot)+' لفة في المخزن' : 'لسه ما اترفعش رصيد')+(sh? ' · '+sh+' صنف ناقص':''), c:'#0E7C66'});
+      return {go:"navTo('warehouses',{_whTab_:'"+w.id+"'})", n:'🏭 '+w.name,
+        d:(tot? fmtN(tot)+' لفة في المخزن' : 'لسه ما اترفعش رصيد')+(sh? ' · '+sh+' صنف ناقص':''), c:'#0E7C66'};
     });
-    cards.push({go:"navTo('warehouses',{_whTab_:'"+first+"',_whSub_:1})", n:'🧾 النواقص',
-      d:'طلب النواقص — شاشة واحدة لكل المخازن', c:'#B4690E'});
-    cards.push({go:"navTo('warehouses',{_whTab_:'"+first+"',_whSub_:2})", n:'📋 الجرد',
-      d:'جرد المخزن ونتيجته — شاشة واحدة لكل المخازن', c:'#6B2FD6'});
-    cards.push({go:"navTo('warehouses',{_whTab_:'cmpx'})", n:'⚖️ مقارنات المخازن',
-      d:'الفروع والألوان وجيفز والأرصدة السالبة', c:'#1E5FD0'});
-    return '<div class="hubg">'+cards.map(function(x){
+    return '<div class="hubg" style="grid-template-columns:1fr">'+cards.map(function(x){
       return '<div class="hubc" style="--hc:'+x.c+'" onclick="'+x.go+'">'
         + '<div><div class="hn">'+esc(x.n)+'</div><div class="hd">'+esc(x.d)+'</div></div>'
         + '<span class="hg">‹</span></div>';
     }).join('')+'</div>';
+  };
+
+  /* ═══ ١ب) شريط الشرائح فوق: نشيل منه «مقارنات» (طلبه: المقارنات تطلع بره المخازن) ═══ */
+  var _whr = window.renderWarehouses;
+  window.renderWarehouses = function(m){
+    _whr(m);
+    try{
+      m.querySelectorAll('.tabs button, .tab, .v12-controls option').forEach(function(b){
+        if(/مقارنات/.test(b.textContent||'')){ if(b.tagName==='OPTION') b.remove(); else b.remove(); }
+      });
+    }catch(e){}
   };
 
   /* ═══ ٢) تقرير المخزن: شاشة واحدة + اختيار المخزن ═══ */

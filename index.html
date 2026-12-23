@@ -2863,7 +2863,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v448';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v449';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -10851,14 +10851,13 @@ function renderAdminHub_(){
   return `<main class="hub">
     <div class="hub-hero"><b>القرشي</b><small>الطلبات والتقارير من مكان واحد</small></div>
     <div class="hub-grid">
-      <button class="hubcard hubcard-wide" data-act="hub-open" data-view="admin" style="--hc:#1E8E3E;--hc-bg:rgba(30,142,62,.12);--hc-bd:rgba(30,142,62,.30)">
-        <span class="hubcard-ic">${ico_('inbox',22)}</span>
-        <span class="hubcard-tx"><b>الطلبات الواردة${state.adminNewCount>0?`<i class="hub-new">${state.adminNewCount}</i>`:''}</b><small>${esc(sub)}</small></span>
-        <span class="hubcard-ar">‹</span>
-      </button>
       <button class="hubcard" data-act="hub-open" data-view="shortage" style="--hc:#B4690E;--hc-bg:rgba(180,105,14,.12);--hc-bd:rgba(180,105,14,.30)">
         <span class="hubcard-ic">${ico_('clipboard',20)}</span>
         <span class="hubcard-tx"><b>طلب النواقص</b><small>متابعة المخزن</small></span>
+      </button>
+      <button class="hubcard" data-act="hub-open" data-view="admin" style="--hc:#1E8E3E;--hc-bg:rgba(30,142,62,.12);--hc-bd:rgba(30,142,62,.30)">
+        <span class="hubcard-ic">${ico_('inbox',22)}</span>
+        <span class="hubcard-tx"><b>الطلبات الواردة${state.adminNewCount>0?`<i class="hub-new">${state.adminNewCount}</i>`:''}</b><small>${esc(sub)}</small></span>
       </button>
       <button class="hubcard" data-act="open-manage-approvals" style="--hc:#6B2FD6;--hc-bg:rgba(107,47,214,.12);--hc-bd:rgba(107,47,214,.30)">
         <span class="hubcard-ic">${ico_('checkSquare',20)}</span>
@@ -12079,6 +12078,17 @@ function render(){
       unlock();
       return;
     }
+    // ⚠️ v449: شاشة التقارير جواها iframe. كل render كان بيعيد بناء الـDOM،
+    // والإطار بيتمسح ويحمّل من الأول — فالمستخدم كان بيرجع لأول التقرير (ومرات
+    // لشاشة التقارير الرئيسية) مع أي عملية، والشاشة بترمش/تهتز وهو شغال.
+    // دلوقتي: لو إحنا جوه التقارير والإطار شغال على نفس القسم ونفس الوضع،
+    // مانلمسش الـDOM خالص — بنحدّث العنوان بس.
+    if(state.view==='reports' && state.adminUnlocked && document.getElementById('repframe')
+       && state._repFrameKey === reportsSrc_(state.reportsModule||'sales')){
+      try{ const t=document.querySelector('.reptitle'); if(t) t.textContent = reportsTitle_(state.reportsModule||'sales'); }catch(e){}
+      unlock();
+      return;
+    }
     let view;
     if(state.view==='home') view = renderHomeView();
     else if(state.view==='order') view = renderOrderView();
@@ -12094,6 +12104,7 @@ function render(){
     if(_showInst){ try{ sessionStorage.setItem('elk_inst_shown','1'); }catch(e){} }
     const banner = _showInst ? renderInstallBanner() : '';
     document.documentElement.setAttribute('data-view', state.view);   // للـCSS: عرض الشاشة حسب نوعها
+    try{ state._repFrameKey = (state.view==='reports') ? reportsSrc_(state.reportsModule||'sales') : null; }catch(e){}
     app.innerHTML = renderHeader() + banner + renderCartFab_() + view + renderBottomNav_() + renderDiagModal() + renderWarehouseModal() + renderStockModal() + renderPwRequestsModal() + renderCatalogUploadModal() + renderCartReviewModal() + renderOrderPreviewModal_() + renderAdminOrderPreview_() + renderMergeAskModal() + renderNewOrdersPopup() + renderPreviewModal() + renderSheetPicker_() + renderFilesPanel_() + renderPriceAskModal_() + renderReauthModal() + renderPhoneFixModal() + renderHideConfirmModal_() + renderGlobalError();
     if(state.view==='shortage'){ requestAnimationFrame(function(){ shqStickyTop_(); shqBottomOffset_(); }); if(!window.__shqScrollHook){ window.__shqScrollHook=true; window.addEventListener('scroll', function(){ if(state.view==='shortage') shqStickyTop_(); }, {passive:true}); window.addEventListener('resize', function(){ if(state.view==='shortage') shqBottomOffset_(); }); } }
     bindEvents();
