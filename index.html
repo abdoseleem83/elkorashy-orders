@@ -2693,6 +2693,49 @@ html[data-theme="dark"] .productgrid .pcard.pt.acc-nosq[data-main*="اكسسوا
 html[data-theme="dark"] .productgrid .pcard.pt.acc-nosq[data-main*="اكسسوارات"] .pc-circ .pc-circ-lbl,
 html[data-theme="dark"] .productgrid .pcard.pt.acc-nosq[data-main*="اكسسوارات"] .pc-circ i{color:hsl(var(--acc-hue,210) 35% 38%)!important;-webkit-text-fill-color:hsl(var(--acc-hue,210) 35% 38%)!important;}
 </style>
+<style id="unified-hub-css">
+/* ═══ دمج «القرشي» (معاينة) — خانة الإدارة وكروت التقارير ═══ */
+.hub{padding:12px 12px 26px;}
+.hub-hero{background:var(--brand-gradient);border-radius:var(--radius);padding:16px;color:#fff;box-shadow:var(--shadow-md);margin-bottom:4px;}
+.hub-hero b{display:block;font-size:19px;font-weight:900;letter-spacing:.2px;}
+.hub-hero small{display:block;margin-top:4px;font-size:12.6px;font-weight:700;opacity:.93;}
+.hub-sec{display:flex;align-items:center;gap:8px;margin:16px 4px 9px;font-size:13px;font-weight:900;color:var(--navy);}
+.hub-sec::after{content:'';flex:1;height:1px;background:var(--line);}
+.hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.hubcard{display:flex;align-items:center;gap:10px;text-align:right;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:12px;font-family:inherit;cursor:pointer;box-shadow:var(--shadow-sm);transition:transform .15s,box-shadow .15s;min-height:74px;color:var(--ink);}
+.hubcard:active{transform:scale(.985);}
+.hubcard-wide{grid-column:1/-1;min-height:84px;}
+.hubcard-ic{flex:0 0 auto;width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:var(--hc-bg,rgba(0,36,104,.10));color:var(--hc,#002468);border:1.5px solid var(--hc-bd,rgba(0,36,104,.22));}
+.hubcard-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;}
+.hubcard-tx b{font-size:14px;font-weight:900;color:var(--navy);line-height:1.25;}
+.hubcard-tx small{font-size:11.6px;font-weight:700;color:var(--muted);line-height:1.35;}
+.hubcard-ar{flex:0 0 auto;color:var(--muted);font-size:20px;font-weight:900;line-height:1;}
+.hub-new{display:inline-block;min-width:20px;padding:1px 6px;border-radius:999px;background:#1E8E3E;color:#fff;font-size:11px;font-weight:900;font-style:normal;margin-inline-start:6px;}
+html[data-theme="dark"] .hubcard-tx b{color:#EAF2FF;}
+html[data-theme="dark"] .hubcard{border-color:#2A3752;}
+/* في الداكن ألوان الأيقونات الغامقة (الكحلي) كانت بتختفي — بنفتّحها شوية */
+html[data-theme="dark"] .hubcard-ic{filter:brightness(1.75) saturate(1.05);}
+
+/* شاشة التقارير جوه التطبيق — بتاخد الشاشة كلها وتخفي هيدر وناف الموزعين */
+html[data-view="reports"] .fixedhead-outer,
+html[data-view="reports"] .bottomnav{display:none!important;}
+html[data-view="reports"],html[data-view="reports"] body{overflow:hidden;}
+.repview{position:fixed;inset:0;z-index:900;display:flex;flex-direction:column;background:var(--bg);}
+.repbar{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--card);border-bottom:1.5px solid var(--line);}
+.repbar button{font-family:inherit;font-weight:900;font-size:12.6px;border-radius:10px;padding:7px 11px;border:1.5px solid var(--line);background:var(--surface2);color:var(--navy);cursor:pointer;display:inline-flex;align-items:center;gap:5px;}
+.repbar .repback{background:var(--navy);color:#fff;border-color:transparent;}
+.repbar .reptitle{flex:1;min-width:0;text-align:center;font-size:14px;font-weight:900;color:var(--navy);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.repsync{max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px!important;padding:6px 9px!important;background:var(--surface2)!important;}
+.repsync[data-cls="ok"]{background:rgba(30,142,62,.14)!important;border-color:rgba(30,142,62,.45)!important;color:#1E7A3E!important;}
+.repsync[data-cls="err"]{background:rgba(179,38,30,.12)!important;border-color:rgba(179,38,30,.45)!important;color:#B3261E!important;}
+html[data-theme="dark"] .repsync[data-cls="ok"]{color:#3FCB8E!important;}
+html[data-theme="dark"] .repsync[data-cls="err"]{color:#FF6B60!important;}
+.repframe{flex:1;width:100%;border:0;display:block;background:var(--bg);}
+.reploading{position:absolute;top:47px;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--bg);color:var(--muted);font-size:13.5px;font-weight:800;z-index:2;}
+.reploading .sp{width:30px;height:30px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--navy);animation:repspin .8s linear infinite;}
+@keyframes repspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.reploading .sp{animation:none}}
+</style>
 
 </head>
 <body>
@@ -2807,7 +2850,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v442';
+const APP_BUILD = 'v443';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -3015,6 +3058,7 @@ const state = {
   myOrdersPhone:'',
 
   adminUnlocked:false,
+  reportsModule:'sales',   // قسم التقارير المفتوح جوه التطبيق (دمج «القرشي»)
   adminNewCount:0,        // عدد الطلبات الجديدة اللي لسه الأدمن ماشافهاش
   adminMetaCount:null,    // آخر عدد طلبات معروف من السيرفر (للمقارنة)
   pollDiag:'',            // نتيجة آخر فحص للإشعار (تشخيص يظهر في شريط الأدمن)
@@ -3220,6 +3264,17 @@ const ICONS_ = {
   phoneIcon: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/>',
   waIcon: '<path fill="currentColor" stroke="none" d="M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.2-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6.1-.1.3-.3.4-.5.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5-.1-.1-.7-1.6-.9-2.2-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.3m-5.4 7.4a9.9 9.9 0 0 1-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4a9.9 9.9 0 0 1-1.5-5.3c0-5.4 4.4-9.9 9.9-9.9 2.6 0 5.1 1 7 2.9a9.8 9.8 0 0 1 2.9 7c0 5.4-4.4 9.9-9.9 9.9m8.4-18.3A11.8 11.8 0 0 0 12.1 0C5.5 0 .2 5.3.2 11.9c0 2.1.5 4.1 1.6 5.9L0 24l6.3-1.7c1.7.9 3.7 1.4 5.7 1.4h.1c6.6 0 11.9-5.3 11.9-11.9 0-3.2-1.2-6.2-3.5-8.4Z"/>',
 };
+// أيقونات كروت التقارير — مأخوذة من برنامج التقارير نفسه عشان الشكل يبقى واحد
+Object.assign(ICONS_, {
+  repBox:       '<path d="M3.6 8.4 12 4l8.4 4.4v7.2L12 20l-8.4-4.4V8.4Z"/><path d="M7.6 6.3v7.2M12 8.6V20M16.4 6.3v7.2"/>',
+  repWarehouse: '<path d="M3.2 20V7.2L12 3.6l8.8 3.6V20"/><path d="M6.2 20v-5.4h5.2V20M12.6 20v-5.4h5.2V20M6.2 10.6h11.6"/>',
+  repReceipt:   '<path d="M5.4 4.6h13.2v15.2l-3.3-1.9-3.3 1.9-3.3-1.9-3.3 1.9V4.6Z"/><path d="M9 8.6v5.2M12 8.6v7M15 8.6v5.2"/>',
+  repClipboard: '<rect x="4.6" y="5.6" width="14.8" height="15.4" rx="2.6"/><path d="M9.2 5.6V3.4h5.6v2.2"/><path d="m8.6 13.4 2.6 2.6 4.6-5.2"/>',
+  repWallet:    '<rect x="3.6" y="3.6" width="11.6" height="16.8" rx="2.2"/><path d="M6.8 8h5.2M6.8 11.4h5.2M6.8 14.8h3"/><circle cx="17.4" cy="17.4" r="3.6"/><path d="M17.4 15.6v3.6"/>',
+  repChart:     '<path d="M4 20h16"/><rect x="4.8" y="12.4" width="3.8" height="5.6" rx="1.2"/><rect x="10.1" y="8.6" width="3.8" height="9.4" rx="1.2"/><rect x="15.4" y="4.8" width="3.8" height="13.2" rx="1.2"/>',
+  repGift:      '<rect x="3.6" y="8.6" width="16.8" height="11.4" rx="2.2"/><path d="M3.6 12.6h16.8M12 8.6V20"/><path d="M8.6 8.6C6 8.6 5.4 5 8 5s4 3.6 4 3.6S13.4 5 16 5s2 3.6-.6 3.6"/>',
+  repHandshake: '<path d="M3 10.4 5.4 4h13.2L21 10.4"/><path d="M4.4 10.4V20h15.2v-9.6"/><circle cx="12" cy="15" r="2.8"/>'
+});
 const COLOR_STYLES_MAP = {
   'أبيض': 'background:#FFF;color:#333;border-color:#D0D0D0;',
   'بيج': 'background:#D4A574;color:#333;border-color:#C49464;',
@@ -8871,14 +8926,14 @@ function renderBottomNav_(){
   const isAdminUser_ = u.username==='admin';
   const cartCount = (state.cart && state.cart.length) || (state.pendingDraft && state.pendingDraft.cart && state.pendingDraft.cart.length) || 0;
   const onOrder = state.view==='order';
-  const onAdmin = (state.view==='admin'||state.view==='manage');
+  const onAdmin = (state.view==='admin'||state.view==='manage'||state.view==='ahub'||state.view==='reports');
   const item_ = (act, attrs, icon, label, active, badge) => `
       <button class="bn ${active?'on':''}" data-act="${act}" ${attrs} aria-label="${label}">
         <span class="bn-ic">${ico_(icon,22)}${badge||''}</span><span class="bn-t">${label}</span>
       </button>`;
   const adminBadge_ = state.adminNewCount>0 ? `<i class="bn-badge">${state.adminNewCount}</i>` : '';
   const slot4_ = isAdminUser_
-    ? item_('goto', 'data-view="admin"', 'warehouse', 'الإدارة', onAdmin, adminBadge_)
+    ? item_('goto', 'data-view="ahub"', 'warehouse', 'الإدارة', onAdmin, adminBadge_)
     : item_('open-cart-review', '', 'cart', 'السلة', false, cartCount ? `<i class="bn-badge">${cartCount}</i>` : '');
   return `
   ${renderToolsPanel_()}
@@ -10690,20 +10745,138 @@ function renderShortageView(){
   </main>`;
 }
 
+// ═══════════════════════════════════════════════════════════════
+// دمج «القرشي» (معاينة): خانة الإدارة + كروت التقارير
+//
+// الفكرة: الأدمن بيدخل رقمه السري مرة واحدة، وبعدها بيشوف كروت:
+//   • الطلبات الواردة (نفس شاشة المتابعة القديمة) + النواقص + إدارة الحسابات
+//   • أقسام برنامج التقارير — بتفتح جوه التطبيق نفسه (reports/)
+//
+// قواعد ثابتة:
+//   • الموزع عمره ما يشوف «الإدارة» — عنصر التنقل ده مش موجود أصلاً لحسابه
+//   • الرقم السري بيتحقق منه السيرفر (adminLogin) — مفيش أي رقم متخزن في التطبيق
+//   • التقارير بتتحمّل عند الطلب بس (iframe) — فتح التطبيق ما بيتقلش
+// ═══════════════════════════════════════════════════════════════
+const REPORTS_VER_ = '1655';   // نسخة برنامج التقارير المدمجة (v16.55 اللي على اللايف)
+const REPORTS_CARDS_ = [
+  { m:'sales',      name:'المبيعات',     icon:'repReceipt',   c:'#1E5FD0', bg:'rgba(30,95,208,.12)',  bd:'rgba(30,95,208,.30)' },
+  { m:'warehouses', name:'المخازن',      icon:'repWarehouse', c:'#0E7C66', bg:'rgba(14,124,102,.12)', bd:'rgba(14,124,102,.30)' },
+  { m:'items',      name:'الأصناف',      icon:'repBox',       c:'#B4690E', bg:'rgba(180,105,14,.12)', bd:'rgba(180,105,14,.30)' },
+  { m:'gv',         name:'جيفز',         icon:'repClipboard', c:'#6B2FD6', bg:'rgba(107,47,214,.12)', bd:'rgba(107,47,214,.30)' },
+  { m:'payroll',    name:'المرتبات',     icon:'repWallet',    c:'#0F766E', bg:'rgba(15,118,110,.12)', bd:'rgba(15,118,110,.30)' },
+  { m:'fin',        name:'قوائم مالية',  icon:'repChart',     c:'#002468', bg:'rgba(0,36,104,.12)',   bd:'rgba(0,36,104,.30)' },
+  { m:'bonus',      name:'بونص اكسا',    icon:'repGift',      c:'#B3261E', bg:'rgba(179,38,30,.12)',  bd:'rgba(179,38,30,.30)' },
+  { m:'dbonus',     name:'بونص موزعين',  icon:'repHandshake', c:'#8A5A00', bg:'rgba(138,90,0,.12)',   bd:'rgba(138,90,0,.30)' }
+];
+function reportsTitle_(m){ const c = REPORTS_CARDS_.find(x=>x.m===m); return c ? c.name : 'التقارير'; }
+// التقارير بتاخد القسم والوضع من الهاش (مش من ?query) عشان كاش الـService Worker
+// يفضل نسخة واحدة للملف، والفتح التاني يبقى فوري.
+function reportsSrc_(m){
+  const t = (currentTheme_() === 'light') ? 'light' : 'dark';
+  return 'reports/index.html?v=' + REPORTS_VER_ + '#m=' + encodeURIComponent(m||'sales') + '&t=' + t;
+}
+// شاشة الرقم السري — واحدة للأدمن ولكروت الإدارة (نفس التحقق بتاع السيرفر)
+function renderAdminPinGate_(title, sub){
+  return `
+  <main>
+    <div class="card pingate">
+      <div class="ic">${ico_('key',34)}</div>
+      <h2 style="color:var(--navy);font-size:17.9px;margin:0 0 6px;">${esc(title||'خانة الإدارة')}</h2>
+      <p style="color:var(--muted);font-size:14.6px;margin:0;">${esc(sub||'أدخل الرقم السري الخاص بالإدارة')}</p>
+      <input type="tel" inputmode="numeric" placeholder="••••" maxlength="6" value="${esc(state.pinInput)}" data-act="pin-input">
+      ${state.pinError ? `<div class="err">${esc(state.pinError)}</div>` : ''}
+      <br><button data-act="pin-submit" ${state.pinChecking?'disabled':''}>${state.pinChecking?'جارٍ التحقق...':'دخول'}</button>
+    </div>
+  </main>`;
+}
+function renderAdminHub_(){
+  if(!state.adminUnlocked) return renderAdminPinGate_('خانة الإدارة', 'أدخل الرقم السري — ومنها تفتح الطلبات والتقارير');
+  const ords = Array.isArray(state.orders) ? state.orders : null;
+  const cnt = st => (ords||[]).filter(o=>o.status===st).length;
+  const sub = ords
+    ? `${cnt(STATUS_RECEIVED)} جديدة · ${cnt(STATUS_PREPARING)} قيد التجهيز · ${ords.length} إجمالي`
+    : (state.ordersLoading ? 'بيحمّل الطلبات...' : 'افتح الطلبات الواردة');
+  return `<main class="hub">
+    <div class="hub-hero"><b>خانة الإدارة</b><small>الطلبات والتقارير من مكان واحد</small></div>
+    <div class="hub-sec">الطلبات</div>
+    <div class="hub-grid">
+      <button class="hubcard hubcard-wide" data-act="hub-open" data-view="admin" style="--hc:#1E8E3E;--hc-bg:rgba(30,142,62,.12);--hc-bd:rgba(30,142,62,.30)">
+        <span class="hubcard-ic">${ico_('inbox',22)}</span>
+        <span class="hubcard-tx"><b>الطلبات الواردة${state.adminNewCount>0?`<i class="hub-new">${state.adminNewCount}</i>`:''}</b><small>${esc(sub)}</small></span>
+        <span class="hubcard-ar">‹</span>
+      </button>
+      <button class="hubcard" data-act="hub-open" data-view="shortage" style="--hc:#B4690E;--hc-bg:rgba(180,105,14,.12);--hc-bd:rgba(180,105,14,.30)">
+        <span class="hubcard-ic">${ico_('clipboard',20)}</span>
+        <span class="hubcard-tx"><b>طلب النواقص</b><small>متابعة المخزن</small></span>
+      </button>
+      <button class="hubcard" data-act="hub-open" data-view="manage" style="--hc:#002468;--hc-bg:rgba(0,36,104,.12);--hc-bd:rgba(0,36,104,.30)">
+        <span class="hubcard-ic">${ico_('manageIcon',20)}</span>
+        <span class="hubcard-tx"><b>إدارة الحسابات</b><small>الأصناف والأرصدة والموافقات</small></span>
+      </button>
+    </div>
+    <div class="hub-sec">برنامج التقارير</div>
+    <div class="hub-grid">
+      ${REPORTS_CARDS_.map(c=>`
+      <button class="hubcard" data-act="open-report" data-m="${c.m}" style="--hc:${c.c};--hc-bg:${c.bg};--hc-bd:${c.bd}">
+        <span class="hubcard-ic">${ico_(c.icon,20)}</span>
+        <span class="hubcard-tx"><b>${esc(c.name)}</b></span>
+      </button>`).join('')}
+    </div>
+  </main>`;
+}
+// بيفتح جلسة برنامج الطلبات في التقارير بنفس توكن الأدمن اللي دخل بيه،
+// عشان ما يكتبش الرقم السري تاني جوه التقارير. صلاحية 4 ساعات: أقل من جلسة
+// الأدمن (12 ساعة) عشان توكن قرب يخلص مايتعاملش كإنه صالح لساعات.
+function seedReportsOrdersToken_(){
+  try{
+    const tk = getAdminToken();
+    if(!tk) return;
+    const cur = JSON.parse(localStorage.getItem('_ordTok_') || '{}') || {};
+    const exp = Date.now() + 4*3600*1000;
+    cur.admin = { tk: tk, exp: exp };
+    cur.manage = { tk: tk, exp: exp };   // السيرفر بيقبل توكن الأدمن مكان توكن الإدارة
+    localStorage.setItem('_ordTok_', JSON.stringify(cur));
+  }catch(e){}
+}
+// حالة المزامنة بتاعة التقارير بتظهر في بارنا إحنا (هيدر التقارير مخفي وهما جوه الإطار)
+let repSyncTimer_ = null;
+function startReportsSyncWatch_(){
+  if(repSyncTimer_) return;
+  repSyncTimer_ = setInterval(function(){
+    const chip = document.getElementById('repsync');
+    const fr = document.getElementById('repframe');
+    if(!chip || !fr){ clearInterval(repSyncTimer_); repSyncTimer_ = null; return; }
+    try{
+      const doc = fr.contentDocument;
+      const pill = doc && doc.getElementById('syncPill');
+      if(!pill) return;
+      const txt = (pill.textContent || '').trim();
+      if(txt) chip.textContent = txt;
+      chip.dataset.cls = pill.dataset.cls || '';
+    }catch(e){}
+  }, 1500);
+}
+function renderReportsView_(){
+  if(!state.adminUnlocked) return renderAdminPinGate_('خانة الإدارة', 'أدخل الرقم السري — ومنها تفتح الطلبات والتقارير');
+  const m = state.reportsModule || 'sales';
+  const offline = (typeof navigator!=='undefined' && navigator.onLine === false);
+  return `<div class="repview">
+    <div class="repbar">
+      <button class="repback" data-act="reports-close">${ico_('backArrow',16)} رجوع</button>
+      <span class="reptitle">${esc(reportsTitle_(m))}</span>
+      <button class="repsync" id="repsync" data-act="reports-sync" title="مزامنة التقارير" aria-label="مزامنة التقارير">☁️</button>
+      <button data-act="reports-reload" aria-label="تحديث" title="تحديث">${ico_('refresh',16)}</button>
+    </div>
+    <div class="reploading" id="reploading">
+      <div class="sp"></div>
+      <div>${offline ? 'مفيش نت — التقارير بتتفتح أول مرة وهي متصلة' : 'بيحمّل التقارير...'}</div>
+    </div>
+    <iframe id="repframe" class="repframe" title="${esc(reportsTitle_(m))}" src="${reportsSrc_(m)}" onload="try{document.getElementById('reploading').style.display='none'}catch(e){}"></iframe>
+  </div>`;
+}
+
 function renderAdminView(){
-  if(!state.adminUnlocked){
-    return `
-    <main>
-      <div class="card pingate">
-        <div class="ic">🔒</div>
-        <h2 style="color:var(--navy);font-size:17.9px;margin:0 0 6px;">دخول المتابعة</h2>
-        <p style="color:var(--muted);font-size:14.6px;margin:0;">أدخل رقم المتابعة الخاص بالإدارة</p>
-        <input type="tel" inputmode="numeric" placeholder="••••" maxlength="6" value="${esc(state.pinInput)}" data-act="pin-input">
-        ${state.pinError ? `<div class="err">${esc(state.pinError)}</div>` : ''}
-        <br><button data-act="pin-submit" ${state.pinChecking?'disabled':''}>${state.pinChecking?'جارٍ التحقق...':'دخول'}</button>
-      </div>
-    </main>`;
-  }
+  if(!state.adminUnlocked) return renderAdminPinGate_();
   if(state.ordersLoading){ return `<main><div class="loading">جارٍ تحميل الطلبات...</div></main>`; }
 
   let orders = filteredAdminOrders_();
@@ -11857,6 +12030,8 @@ function render(){
     else if(state.view==='pending') view = renderPendingView_();
     else if(state.view==='manage') view = renderManageView();
     else if(state.view==='shortage') view = renderShortageView();
+    else if(state.view==='ahub') view = renderAdminHub_();
+    else if(state.view==='reports') view = renderReportsView_();
     else view = renderAdminView();
     let _instSeen=false; try{ _instSeen=!!sessionStorage.getItem('elk_inst_shown'); }catch(e){}
     const _showInst = state.showInstallBanner && state.view==='home' && !_instSeen;
@@ -12184,6 +12359,10 @@ function bindEvents(){
     // بيتسبب في "لون اتضاف للسلة بكمية ١ من غير ما الموزع يقصد".
     // confirmStaged هو اللي بيمنع الإضافة ويطلب منه يحدد الكمية.
   });
+
+  // ---------- دمج «القرشي»: شاشة التقارير جوه التطبيق ----------
+  // بنتابع حالة المزامنة من جوه الإطار ونعرضها في بارنا إحنا.
+  if(document.getElementById('repframe')) startReportsSyncWatch_();
 }
 
 function onSelectChange(act, el, val){
@@ -12470,6 +12649,7 @@ async function onActionInner(act, el){
       else if(v !== state.view){ state.viewHistory = state.viewHistory || []; state.viewHistory.push(state.view); }
       state.view = v; render();
       if(v==='admin' && state.adminUnlocked){ loadOrders(); markAdminOrdersSeen_(); }
+      if(v==='ahub' && state.adminUnlocked){ loadOrders(); }   // عشان كارت «الطلبات الواردة» يورّي الأعداد
       if(v==='myorders' && !state.myOrdersSearched) refreshMyOrders();
       break;
     }
@@ -12684,6 +12864,41 @@ async function onActionInner(act, el){
       state.viewHistory = state.viewHistory || []; state.viewHistory.push(state.view);
       state.view = 'shortage'; render(); window.scrollTo(0,0);
       break;
+    // ===== دمج «القرشي»: كروت خانة الإدارة =====
+    case 'hub-open':{
+      const v = el.getAttribute('data-view');
+      if(v==='shortage'){ onAction('open-shortage', el); break; }
+      if(v!==state.view){ state.viewHistory = state.viewHistory || []; state.viewHistory.push(state.view); }
+      state.view = v; render();
+      if(v==='admin' && state.adminUnlocked){ loadOrders(); markAdminOrdersSeen_(); }
+      break;
+    }
+    case 'open-report':{
+      if(!state.adminUnlocked){ state.view='ahub'; render(); break; }
+      state.reportsModule = el.getAttribute('data-m') || 'sales';
+      seedReportsOrdersToken_();   // جلسة برنامج الطلبات تبقى جاهزة جوه التقارير
+      if(state.view!=='reports'){ state.viewHistory = state.viewHistory || []; state.viewHistory.push(state.view); }
+      state.view = 'reports'; render();
+      break;
+    }
+    case 'reports-sync':{
+      const fr = document.getElementById('repframe');
+      try{
+        if(fr && fr.contentWindow && typeof fr.contentWindow.syncNow === 'function'){
+          fr.contentWindow.syncNow(false);
+          showToast('بدأت مزامنة التقارير');
+        } else { showToast('التقارير لسه بتفتح — جرّب بعد لحظة'); }
+      }catch(e){ showToast('مش قادر أزامن دلوقتي'); }
+      break;
+    }
+    case 'reports-close':{
+      const hist = state.viewHistory || [];
+      state.view = hist.length ? hist.pop() : 'ahub';
+      if(state.view==='reports') state.view = 'ahub';
+      render();
+      break;
+    }
+    case 'reports-reload': render(); break;
     case 'shq-group': state.shortage.group = el.getAttribute('data-val')||'all'; state.shortage.color = 0; shqSave_(); render(); break;
     case 'shq-color': state.shortage.color = parseInt(el.getAttribute('data-val'))||0; shqSave_(); render(); break;
     case 'shq-only': state.shortage.only = !state.shortage.only; shqSave_(); render(); break;

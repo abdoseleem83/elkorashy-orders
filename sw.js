@@ -1,7 +1,7 @@
 // ⚠️ مهم: غيّر رقم النسخة دي في كل مرة ترفع تحديث جديد.
 // ده اللي بيخلي المتصفح يرمي الكاش القديم ويجيب الملفات الجديدة.
 // 🔑 الرقم ده لازم يطابق APP_BUILD في index.html و APP_VERSION في apps_script.gs.
-const CACHE_VERSION = 'v436';
+const CACHE_VERSION = 'v443';
 const CACHE_NAME = 'elkorashy-' + CACHE_VERSION;
 
 // الملفات اللي بتتحمّل إجباري وقت تثبيت النسخة — خليها **أقل حاجة ممكنة**.
@@ -121,6 +121,31 @@ self.addEventListener('fetch', (event) => {
 
   const isHTML = req.mode === 'navigate' ||
                  (req.headers.get('accept') || '').includes('text/html');
+
+  // ⏩ دمج «القرشي»: صفحات برنامج التقارير بقت جوه التطبيق (reports/).
+  // الـHTML بتاعها ٩٢٥ كيلو — لو جبناه من الشبكة كل فتح، فتح التقارير هيبقى تقيل.
+  // cache-first: أول فتح بيحمّل ويخزّن، وبعده فوري. التحديث بيوصل مع تغيير
+  // CACHE_VERSION (الكاش كله بيتمسح مع النسخة الجديدة).
+  if (isHTML && url.pathname.indexOf('/reports/') !== -1) {
+    event.respondWith((async () => {
+      const cached = await caches.match(req);
+      if (cached) return cached;
+      try {
+        const fresh = await fetch(req, { cache: 'no-store' });
+        if (fresh && fresh.ok) {
+          const cache = await caches.open(CACHE_NAME);
+          cache.put(req, fresh.clone()).catch(() => {});
+        }
+        return fresh;
+      } catch (e) {
+        return new Response('<h1 dir="rtl">مفيش اتصال بالإنترنت</h1>', {
+          status: 503,
+          headers: { 'Content-Type': 'text/html; charset=utf-8' }
+        });
+      }
+    })());
+    return;
+  }
 
   if (isHTML) {
     // ✅ Network-first للـ HTML: ده اللي يضمن إن أي تحديث بترفعه يوصل للناس فورًا
