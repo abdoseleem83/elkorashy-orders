@@ -2851,7 +2851,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v443';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v444';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -5022,6 +5022,7 @@ async function submitAdminPin(){
       setAdminToken(d.token);
       state.adminUnlocked = true;
       state.manageUnlocked = true;   // رقم واحد يفتح كل حاجة
+      try{ localStorage.setItem('elk_admin_dev','1'); }catch(e){}   // يفضل ظاهر على الجهاز ده
       state.pinError = '';
       state.pinInput = '';
       state.pinChecking = false;
@@ -8596,6 +8597,11 @@ async function restoreBackup359_(file){
 function renderToolsPanel_(){
   if(!state.toolsOpen) return '';
   const bioOn = isBiometricEnabledForCurrentUser();
+  // صاحب الحساب: «الإدارة» بقت مكان «السلة» في الشريط، فالسلة بتظهر هنا
+  const cartN_ = (state.cart && state.cart.length) || (state.pendingDraft && state.pendingDraft.cart && state.pendingDraft.cart.length) || 0;
+  const cartTile_ = isAdminAccount_(state.currentUser)
+    ? `<button class="tooltile" data-act="open-cart-review">${ico_('cart',20)}<span>السلة${cartN_ ? ` <b class="tilecount">${cartN_}</b>` : ''}</span></button>`
+    : '';
   // 🛠️ الأدوات (بصمة / خصم / تحديث / خروج) اتنقلت من صفين فوق الشاشة لقايمة
   // بتتفتح من زرار ⋯ — كده الهيدر بقى سطر واحد والمحتوى بياخد المساحة.
   return `
@@ -8607,6 +8613,7 @@ function renderToolsPanel_(){
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>
           <span>${bioOn?'البصمة شغالة':'فعّل البصمة'}</span>
         </button>` : ''}
+        ${cartTile_}
         <button class="tooltile" data-act="goto" data-view="admin" title="محمي بالرقم السري">${ico_('warehouse',20)}<span>الطلبات الواردة${state.adminNewCount>0 ? ` <b class="tilecount">${state.adminNewCount}</b>` : ''}</span></button>
         <button class="tooltile" data-act="open-manage-items" title="محمي بالرقم السري">${ico_('boxesIcon',20)}<span>إدارة الأصناف</span></button>
         <button class="tooltile" data-act="open-manage-approvals" title="محمي بالرقم السري">${ico_('checkSquare',20)}<span>طلبات الموافقة${((state.manageRegRequests||[]).length + (state.managePwRequests||[]).length) ? ` <b class="tilecount">${((state.manageRegRequests||[]).length + (state.managePwRequests||[]).length)}</b>` : ''}</span></button>
@@ -8921,6 +8928,32 @@ function renderHomeView(){
   </main>`;
 }
 
+// ═══ مين يشوف «خانة الإدارة» في التنقل؟ ═══
+// مش كل الموزعين. صاحب الحساب (اسمه أو رقمه) أو حساب الأدمن، أو جهاز اتفتح
+// فيه الرقم السري قبل كده. الموزّع العادي مابيشوفش أي زرار جديد.
+const ADMIN_NAMES_ = ['admin','عبد','عبده','abdo','abd','abdoseleem','abdoseleem83','عبد الخالق','عبدالخالق','عبد الخالق سليم'];
+function normAcct_(v){
+  return String(v==null?'':v).trim().toLowerCase()
+    .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+    .replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/\s+/g,' ');
+}
+function isAdminAccount_(u){
+  u = u || state.currentUser;
+  if(!u) return false;
+  const n = normAcct_(u.username);
+  if(n === 'admin') return true;
+  if(ADMIN_NAMES_.some(function(x){ return normAcct_(x) === n; })) return true;
+  const dn = normAcct_(u.distName);
+  if(dn && ADMIN_NAMES_.some(function(x){ return normAcct_(x) === dn; })) return true;
+  // نفس رقم واتساب الإدارة اللي السيرفر بيرجّعه (ADMIN_WHATSAPP)
+  const last10 = function(v){ const d=String(v==null?'':v).replace(/\D/g,''); return d.length>10 ? d.slice(-10) : d; };
+  const ph = last10(u.distPhone);
+  if(ADMIN_WHATSAPP && ph && last10(ADMIN_WHATSAPP) === ph) return true;
+  // جهاز اتفتح فيه الرقم السري قبل كده
+  try{ if(localStorage.getItem('elk_admin_dev') === '1') return true; }catch(e){}
+  return false;
+}
+
 function renderBottomNav_(){
   const u = state.currentUser;
   if(!u) return '';
@@ -8933,7 +8966,7 @@ function renderBottomNav_(){
         <span class="bn-ic">${ico_(icon,22)}${badge||''}</span><span class="bn-t">${label}</span>
       </button>`;
   const adminBadge_ = state.adminNewCount>0 ? `<i class="bn-badge">${state.adminNewCount}</i>` : '';
-  const slot4_ = isAdminUser_
+  const slot4_ = (isAdminUser_ || isAdminAccount_(u))
     ? item_('goto', 'data-view="ahub"', 'warehouse', 'الإدارة', onAdmin, adminBadge_)
     : item_('open-cart-review', '', 'cart', 'السلة', false, cartCount ? `<i class="bn-badge">${cartCount}</i>` : '');
   return `
