@@ -941,6 +941,8 @@ html[data-theme="dark"] .shq-stick{background:#0B1220;}
 .shq-chips{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin:0 0 7px;padding-bottom:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
 .shq-chips::-webkit-scrollbar{display:none;}
 .shq-chips .chip{flex:0 0 auto;white-space:nowrap;margin:0;padding:6px 11px;font-size:11.8px;border-radius:11px;}
+.shq-chips .chip .shq-tick{font-size:10px;margin-inline-start:4px;opacity:.92;}   /* v458: علامة الشيب المختارة في الاختيار المتعدد */
+.shq-chipwrap .shq-chips{flex-wrap:wrap;overflow-x:visible;}   /* v458: الاختيار المتعدد — كل الشيبس تبان مش متقطعة */
 .shq-orow .lbl{font-size:12px;}
 .shq-list{gap:7px;}
 .shq-row{padding:8px 10px;border-radius:12px;}
@@ -2881,7 +2883,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v457';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v458';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -3110,7 +3112,7 @@ const state = {
   adminPdfGeneratingId:null,
   shortageImgBusy:null,
   // v427: شاشة طلب النواقص
-  shortage:{ group:'all', color:0, only:false, qty:{}, unit:{} },
+  shortage:{ groups:[], colors:[], only:false, qty:{}, unit:{} },   // v458: شرائح الأقسام والألوان اختيار متعدد
   shqSending:false, shqConfirm:false, shqSentNo:'', shqErr:'',
 
   catalogLoading:true,
@@ -7593,9 +7595,13 @@ async function buildShortageImageGroup(order, groupKey, opts){
       const parts = [];
       if(split.rolls>0) parts.push(split.rolls + ' لفة');
       if(split.rods>0 || split.rolls===0) parts.push(split.rods + ' عود');
-      return Object.assign({}, it, { rollQty: split.rolls, rodQty: (split.rods>0||split.rolls===0)?split.rods:0, dispLabel: parts.join(' + ') });
+      // v458: الكمية والنوع بقوا عمودين منفصلين — «الكمية المطلوبة» رقم و«النوع» لفة/عود
+      const qParts = [], uParts = [];
+      if(split.rolls>0){ qParts.push(split.rolls); uParts.push('لفة'); }
+      if(split.rods>0 || split.rolls===0){ qParts.push(split.rods); uParts.push('عود'); }
+      return Object.assign({}, it, { rollQty: split.rolls, rodQty: (split.rods>0||split.rolls===0)?split.rods:0, dispLabel: parts.join(' + '), qtyDisp: qParts.join(' + '), unitDisp: uParts.join(' + ') });
     }
-    return Object.assign({}, it, { rollQty: 0, rodQty: 0, dispLabel: norm.qty + ' ' + norm.unitLabel });
+    return Object.assign({}, it, { rollQty: 0, rodQty: 0, dispLabel: norm.qty + ' ' + norm.unitLabel, qtyDisp: norm.qty, unitDisp: norm.unitLabel });
   }).map(r => Object.assign(r, { _un: isItemUnavailableForOrder_(r, order) }));
   const unCount_ = rows.filter(r => r._un).length;
 
@@ -7635,10 +7641,11 @@ async function buildShortageImageGroup(order, groupKey, opts){
   const distRegion_ = asText(order.distRegion).trim();
   const ph = orderPhones_(order);
   const phTxt = ph ? (ph.local || ph.intl || '') : '';
+  // v458: ورقة النواقص بقت ٣ أعمدة بس — الصنف / الكمية المطلوبة / النوع
   const COLS = withPrice ? 5 : 3;
   const colW = variant === 4
-    ? (withPrice ? ['44px','auto','116px','170px','188px'] : ['44px','auto','190px'])
-    : (withPrice ? ['48px','auto','128px','138px','160px'] : ['48px','auto','190px']);
+    ? (withPrice ? ['44px','auto','116px','170px','188px'] : ['auto','140px','118px'])
+    : (withPrice ? ['48px','auto','128px','138px','160px'] : ['auto','150px','126px']);
 
   // ══════════════════ ثيم كل تصميم ══════════════════
   const T = variant === 4 ? {
@@ -7786,12 +7793,20 @@ async function buildShortageImageGroup(order, groupKey, opts){
     const qtSize = variant === 4 ? '20px' : '14.6px';
     const prSize = variant === 4 ? '19px' : '14.2px';
     const ttSize = variant === 4 ? '20px' : '14.8px';
-    return '<tr style="background:' + bg + ';">'
-      + '<td style="' + tdi + 'text-align:center;color:' + (variant===4?'#000000':'#8A8470') + ';font-weight:900;font-size:' + (variant===4?'14px':'12.4px') + ';' + (it._un && variant!==2 && variant!==4 ? 'border-right:4px solid #DC2626;' : '') + '">' + (idx+1) + '</td>'
-      + '<td style="' + tdi + '"><div style="display:flex;align-items:center;gap:' + (variant===4?'2px':'8px') + ';">' + shapeHtml
+    const nameCell_ = '<td style="' + tdi + '"><div style="display:flex;align-items:center;gap:' + (variant===4?'2px':'8px') + ';">' + shapeHtml
       + '<span style="flex:1;' + (variant===4?'width:100%;':'') + 'font-weight:' + (variant===4?'900':'800') + ';font-size:' + nmSize + ';color:' + nameClr + ';line-height:1.3;">' + esc(it.name || it.product)
       + ((it.color && !hideColor) ? ' <span style="color:#6B7A8C;font-size:' + (variant===4?'13px':'12.4px') + ';font-weight:800;">- ' + esc(it.color) + '</span>' : '') + unNote + '</span>'
-      + badge + '</div></td>'
+      + badge + '</div></td>';
+    // v458: ورقة النواقص — ٣ أعمدة بس: الصنف / الكمية المطلوبة / النوع. من غير رقم سطر ولا أي حاجة عن الرصيد.
+    if(!withPrice){
+      return '<tr style="background:' + bg + ';">' + nameCell_
+        + '<td style="' + tdi + 'text-align:center;font-weight:' + (variant===4?'900':'800') + ';font-size:' + qtSize + ';color:' + qtyClr + ';white-space:nowrap;' + num + '">' + esc(it.qtyDisp || '') + '</td>'
+        + '<td style="' + tdi + 'text-align:center;font-weight:900;font-size:' + (variant===4?'16.4px':'13.8px') + ';color:' + qtyClr + ';white-space:nowrap;">' + esc(it.unitDisp || '') + '</td>'
+        + '</tr>';
+    }
+    return '<tr style="background:' + bg + ';">'
+      + '<td style="' + tdi + 'text-align:center;color:' + (variant===4?'#000000':'#8A8470') + ';font-weight:900;font-size:' + (variant===4?'14px':'12.4px') + ';' + (it._un && variant!==2 && variant!==4 ? 'border-right:4px solid #DC2626;' : '') + '">' + (idx+1) + '</td>'
+      + nameCell_
       + '<td style="' + tdi + 'text-align:center;font-weight:' + (variant===4?'900':'800') + ';font-size:' + qtSize + ';color:' + qtyClr + ';white-space:nowrap;">' + esc(it.dispLabel || '') + '</td>'
       + (withPrice ? '<td style="' + tdi + 'text-align:center;font-weight:900;font-size:' + prSize + ';color:' + T.priceColor + ';' + num + '">' + (up != null ? fmtMoney_(up) : '—')
           + (function(){
@@ -7806,7 +7821,9 @@ async function buildShortageImageGroup(order, groupKey, opts){
   };
 
   // ═══ تقسيم الصفحات: ٢٢ صنف في الصفحة ═══
-  const ROWS_PER_PAGE_ = 16;   // v426: ١٦ صنف في الصفحة (٨ + ٨ في العمودين) — نسخة السعر وبدون سعر
+  // v458: ورقة النواقص (بدون سعر) بقت صورة واحدة طويلة — مفيش تقسيم لصفحات.
+  // نسخة السعر (عرض السعر للموزع) لسه بتتقسم ١٦ صنف في الصفحة.
+  const ROWS_PER_PAGE_ = withPrice ? 16 : 1000000;
   const pages = [];
   let cur = [], curItems = 0, curMain = null, curColor = null;
   orderedMains.forEach(main=>{
@@ -7990,41 +8007,13 @@ async function buildShortageImageGroup(order, groupKey, opts){
     const page = pages[p];
     const isLast = (p === pages.length - 1);
 
-    // v395: ورقة «بدون سعر» بقت نصين جانب بعض بفاصل (٦ أعمدة بدل ٣) وعرض أضيق.
-    const twoUp = !withPrice;
-    let body = '', body2 = '';
-    let seenItems = 0;
-    const splitAt = twoUp ? Math.ceil(page.filter(e=>e.t==='item').length / 2) : 0;
-    let firstMain2 = null, lastMainSeen = null;
+    let body = '';
     page.forEach(e=>{
-      if(e.t === 'main') lastMainSeen = e.v;
-      const line = e.t === 'main' ? sectionRow_(e.v)
+      body += e.t === 'main' ? sectionRow_(e.v)
         : e.t === 'color' ? colorRow_(e.v)
         : itemRow_(e.v, seqNo, !!e.hideColor);
       if(e.t === 'item') seqNo++;
-      const toBody2 = twoUp && seenItems >= splitAt && splitAt > 0;
-      if(toBody2 && !firstMain2 && e.t === 'item') firstMain2 = lastMainSeen;
-      if(toBody2) body2 += line; else body += line;
-      if(e.t === 'item') seenItems++;
     });
-    // v417: العمود التاني بيبدأ بشريط قطاع «تابع» عشان ما يبقاش فيه لبس في القطاع
-    if(twoUp && firstMain2 && body2){
-      const c = secColor_(firstMain2);
-      const si = secInfo_.get(firstMain2) || {};
-      body2 = '<tr><td colspan="3" style="padding:0;border:none;">'
-        + '<div style="display:flex;align-items:center;gap:8px;background:' + c + ';color:#FFFFFF;font-weight:900;font-size:15px;padding:6px 10px;margin-top:2px;border-radius:4px;">'
-        + (logoOf_(firstMain2) ? '<img src="' + logoOf_(firstMain2) + '" style="height:22px;width:auto;background:#fff;border-radius:4px;padding:2px 6px;object-fit:contain;">' : '')
-        + '<span style="flex:1;margin:0 4px;white-space:nowrap;">' + esc(firstMain2) + ' — تابع</span>'
-        + (si.qtyText ? '<span style="font-size:12px;font-weight:800;color:#EAF2FB;">' + esc(si.qtyText) + '</span>' : '')
-        + '</div></td></tr>' + body2;
-    }
-    const tableFor_ = function(b, cw){
-      return '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">'
-        + '<colgroup>' + cw.map(w=>'<col style="width:'+w+';">').join('') + '</colgroup>'
-        + '<thead><tr><th style="' + th + '">م</th><th style="' + th + 'text-align:right;">الصنف</th><th style="' + th + '">الكمية</th></tr></thead>'
-        + '<tbody>' + b + '</tbody></table>';
-    };
-
     const wrap = document.createElement('div');
     wrap.style.position='fixed'; wrap.style.top='-9999px'; wrap.style.left='-9999px';
     wrap.style.width = withPrice ? '1180px' : '900px';
@@ -8039,22 +8028,18 @@ async function buildShortageImageGroup(order, groupKey, opts){
     <div style="padding:${variant===3?22:(variant===4?16:26)}px ${variant===3?22:(variant===4?18:30)}px ${variant===4?16:24}px;">
       ${variant===4?'<div style="border:1px solid #DDE3EA;padding:14px;">':''}
       ${headHtml_(p)}
-      ${twoUp ? `<div style="display:flex;align-items:flex-start;margin-top:12px;">
-        <div style="flex:1 1 0;min-width:0;">${tableFor_(body, ['34px','auto','116px'])}</div>
-        <div style="flex:0 0 3px;align-self:stretch;background:#94A3B8;margin:0 9px;border-radius:2px;"></div>
-        <div style="flex:1 1 0;min-width:0;">${tableFor_(body2, ['34px','auto','116px'])}</div>
-      </div>` : `<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:12px;">
+      <table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:12px;">
         <colgroup>${colW.map(w=>`<col style="width:${w};">`).join('')}</colgroup>
         <thead>
           <tr>
-            <th style="${th}">م</th>
+            ${withPrice ? `<th style="${th}">م</th>` : ''}
             <th style="${th}text-align:right;">الصنف</th>
-            <th style="${th}">الكمية</th>
-            <th style="${th}">سعر الوحدة</th><th style="${th}">الإجمالي</th>
+            <th style="${th}">${withPrice ? 'الكمية' : 'الكمية المطلوبة'}</th>
+            ${withPrice ? `<th style="${th}">سعر الوحدة</th><th style="${th}">الإجمالي</th>` : `<th style="${th}">النوع</th>`}
           </tr>
         </thead>
         <tbody>${body}</tbody>
-      </table>`}
+      </table>
       ${(variant === 4 && rows.some(r=>String(r.unitType||'').trim()==='عود')) ? `<div style="margin-top:8px;font-size:12.6px;color:#5A4A16;font-weight:800;"><span style="display:inline-block;width:16px;height:11px;background:#FFF0C2;border:1px solid #E5CD85;border-radius:2px;margin-left:6px;vertical-align:middle;"></span>الصفوف الملوّنة = مطلوبة بالعود</div>` : ''}
       ${isLast ? footHtml_() : ''}
       ${(isLast && unCount_) ? (variant === 4
@@ -8078,20 +8063,8 @@ async function buildShortageImageGroup(order, groupKey, opts){
         html2canvas(wrap, {scale: 2, backgroundColor:'#ffffff', useCORS:true, allowTaint:true}),
         20000, 'shortage-img-' + groupKey + '-v' + variant + '-p' + (p+1)
       );
-      // v398: ورقة «بدون سعر» بتطلع بنسبة A4 بالظبط (1:1.414)
-      let outCanvas = canvas;
-      if(!withPrice){
-        try{
-          const W = canvas.width, H = Math.round(W * 1.4142);
-          const pad = document.createElement('canvas');
-          pad.width = W; pad.height = Math.max(H, canvas.height);
-          const cx = pad.getContext('2d');
-          cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, pad.width, pad.height);
-          cx.drawImage(canvas, 0, 0);
-          outCanvas = pad;
-        }catch(e){ outCanvas = canvas; }
-      }
-      const blob = await canvasToPngBlob_(outCanvas);
+      // v458: ورقة النواقص صورة واحدة طويلة بطولها الطبيعي — اتشال تمديد نسبة A4
+      const blob = await canvasToPngBlob_(canvas);
       if(blob) blobs.push(blob);
     }catch(e){ console.error('buildShortageImageGroup failed (v' + variant + ' page ' + (p+1) + '):', e); }
     try{ document.body.removeChild(wrap); }catch(e){}
@@ -10590,22 +10563,39 @@ function shqLoad_(){
   try{
     const raw = localStorage.getItem(shqStoreKey_());
     const d = raw ? JSON.parse(raw) : null;
-    if(d && typeof d==='object') state.shortage = Object.assign({ group:'all', color:0, only:false, qty:{}, unit:{} }, d);
+    if(d && typeof d==='object'){
+      state.shortage = Object.assign({ groups:[], colors:[], only:false, qty:{}, unit:{} }, d);
+      // v458: الاختيار بقى متعدد — لو المحفوظ من نسخة قديمة (group/color مفردين) بنحوّلهم لقوايم
+      if(!Array.isArray(d.groups)){
+        const g = asText(d.group);
+        state.shortage.groups = (g && g!=='all') ? [g] : [];
+      }
+      if(!Array.isArray(d.colors)){
+        const c = Number(d.color)||0;
+        state.shortage.colors = c>0 ? [c] : [];
+      }
+      state.shortage.groups = state.shortage.groups.filter(id=>id && id!=='all' && SHQ_GROUPS_.some(g=>g.id===id));
+      state.shortage.colors = state.shortage.colors.map(i=>Number(i)||0).filter(i=>i>0 && i<SHQ_COLORS_.length);
+      delete state.shortage.group; delete state.shortage.color;
+    }
   }catch(e){}
 }
 function shqSave_(){ try{ localStorage.setItem(shqStoreKey_(), JSON.stringify(state.shortage)); }catch(e){} }
 function shqRowId_(it){ return [it.main, it.product, it.color||''].join('|'); }
+function shqGroupsSel_(){ const S = state.shortage || {}; return Array.isArray(S.groups) ? S.groups : []; }
+function shqColorsSel_(){ const S = state.shortage || {}; return Array.isArray(S.colors) ? S.colors : []; }
 function shqRows_(){
-  const S = state.shortage || {};
-  const g = SHQ_GROUPS_.find(x=>x.id===(S.group||'all')) || SHQ_GROUPS_[0];
-  const col = SHQ_COLORS_[S.color||0] || SHQ_COLORS_[0];
+  // v458: شرائح الأقسام وشرائح الألوان بقوا اختيار متعدد — الفلتر بيطبّق على كل المختار
+  const gsel = shqGroupsSel_();
+  const gtests = SHQ_GROUPS_.filter(g=>g.id!=='all' && gsel.indexOf(g.id)>=0);
+  const csel = shqColorsSel_().map(i=>SHQ_COLORS_[i]).filter(c=>c && c!=='كل الألوان');
   return (CATALOG||[]).filter(it=>{
-    if(!g.test(it.main)) return false;
+    if(gtests.length && !gtests.some(g=>g.test(it.main))) return false;
     // v428: نفس فلتر الكتالوج — المخفي يدويًا والصنف الموقوف مش بيظهروا خالص
     if(it.hidden === true) return false;
     try{ if(isProductHidden_(it.main, it.product)) return false; }catch(e){}
     if(it.available === false) return false;
-    if(col!=='كل الألوان' && String(it.color||'').trim()!==col) return false;
+    if(csel.length && csel.indexOf(String(it.color||'').trim())<0) return false;
     return true;
   }).sort((a,b)=> String(a.main).localeCompare(String(b.main),'ar') || String(a.product).localeCompare(String(b.product),'ar') || String(a.color||'').localeCompare(String(b.color||''),'ar'));
 }
@@ -10785,13 +10775,22 @@ function renderShqConfirm_(){
 }
 function renderShortageView(){
   if(!state.adminUnlocked) return renderAdminView();
-  const S = state.shortage || { group:'all', color:0, only:false, qty:{}, unit:{} };
+  const S = state.shortage || { groups:[], colors:[], only:false, qty:{}, unit:{} };
   const rows = shqRows_();
   const shown = S.only ? rows.filter(it=>shqQty_(it)>0) : rows;
   const t = shqTotals_();
-  const groups = SHQ_GROUPS_.map(g=>`<button class="chip ${S.group===g.id?'active':''}" data-act="shq-group" data-val="${g.id}"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${g.color};margin-inline-end:5px;"></i>${esc(g.label)}</button>`).join('');
-  // شرائح اللون بتظهر لما يختار مجموعة (زي المواصفات)
-  const colorsHtml = (S.group && S.group!=='all') ? `<div class="chips shq-chips">${SHQ_COLORS_.map((c,i)=>`<button class="chip ${S.color===i?'active':''}" data-act="shq-color" data-val="${i}">${esc(c)}</button>`).join('')}</div>` : '';
+  // v458: شيبس متعددة الاختيار — «الكل» بترجّع كل حاجة، وأي شيب بتتضاف/تتشال من الاختيار
+  const gsel = shqGroupsSel_(), csel = shqColorsSel_();
+  const tick = '<b class="shq-tick" aria-hidden="true">✓</b>';
+  const groups = SHQ_GROUPS_.map(g=>{
+    const on = g.id==='all' ? !gsel.length : gsel.indexOf(g.id)>=0;
+    return `<button type="button" class="chip ${on?'active':''}" data-act="shq-group" data-val="${g.id}" aria-pressed="${on?'true':'false'}"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${g.color};margin-inline-end:5px;"></i>${esc(g.label)}${on?tick:''}</button>`;
+  }).join('');
+  // شرائح اللون بقت ظاهرة دايمًا (مش مربوطة بمجموعة واحدة) عشان تشتغل أبيض+بيج مع أي قسم
+  const colorsHtml = `<div class="chips shq-chips">${SHQ_COLORS_.map((c,i)=>{
+    const on = i===0 ? !csel.length : csel.indexOf(i)>=0;
+    return `<button type="button" class="chip ${on?'active':''}" data-act="shq-color" data-val="${i}" aria-pressed="${on?'true':'false'}">${esc(c)}${on?tick:''}</button>`;
+  }).join('')}</div>`;
   return `<main>
     <div class="shq-titlerow">
       <h2>طلب النواقص</h2>
@@ -13076,7 +13075,7 @@ async function onActionInner(act, el){
       state.shortage.qty = {}; state.shortage.unit = {}; shqSave_(); render();
       break;
     case 'open-shortage':
-      state.shortage = state.shortage || { group:'all', color:0, only:false, qty:{}, unit:{} };
+      state.shortage = state.shortage || { groups:[], colors:[], only:false, qty:{}, unit:{} };
       shqLoad_();
       state.viewHistory = state.viewHistory || []; state.viewHistory.push(state.view);
       state.view = 'shortage'; render(); window.scrollTo(0,0);
@@ -13148,8 +13147,21 @@ async function onActionInner(act, el){
       break;
     }
     case 'reports-reload': render(); break;
-    case 'shq-group': state.shortage.group = el.getAttribute('data-val')||'all'; state.shortage.color = 0; shqSave_(); render(); break;
-    case 'shq-color': state.shortage.color = parseInt(el.getAttribute('data-val'))||0; shqSave_(); render(); break;
+    // v458: الأقسام والألوان اختيار متعدد — الضغط بيضيف/يشيل، و«الكل»/«كل الألوان» بيرجّعوا الكل
+    case 'shq-group':{
+      const v = el.getAttribute('data-val')||'all';
+      const arr = shqGroupsSel_().slice();
+      if(v==='all'){ arr.length = 0; }
+      else { const i = arr.indexOf(v); if(i>=0) arr.splice(i,1); else arr.push(v); }
+      state.shortage.groups = arr; shqSave_(); render(); break;
+    }
+    case 'shq-color':{
+      const i = parseInt(el.getAttribute('data-val'))||0;
+      const arr = shqColorsSel_().slice();
+      if(i===0){ arr.length = 0; }
+      else { const k = arr.indexOf(i); if(k>=0) arr.splice(k,1); else arr.push(i); }
+      state.shortage.colors = arr; shqSave_(); render(); break;
+    }
     case 'shq-only': state.shortage.only = !state.shortage.only; shqSave_(); render(); break;
     case 'shq-warehouse': {
       const w = el.getAttribute('data-val');
