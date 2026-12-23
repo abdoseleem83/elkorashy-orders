@@ -1353,7 +1353,7 @@ html[data-theme="dark"] .card,html[data-theme="dark"] .panelbox{border:1px solid
 </style>
 </head>
 <body>
-<header><h1 onclick="goHome()"><button id="menuBtn" class="hdr-btn" title="القايمة" aria-label="القايمة" onclick="event.stopPropagation();toggleMenu()" style="margin-inline-end:10px;vertical-align:middle;width:34px;height:32px"></button><img id="hdrLogo" alt="ELKORASHI" style="height:26px;width:auto;background:#fff;border-radius:6px;padding:2px 5px;vertical-align:middle;margin-inline-end:8px"><span class="ttl"> تقارير القرشي</span></h1><span style="display:flex;align-items:center;gap:8px"><span class="ver">v16.64 · داخل القرشي</span><span id="syncPill" role="button" tabindex="0" aria-label="حالة المزامنة" title="حالة المزامنة" onclick="syncPillClick()" style="font-size:11px;padding:3px 8px;border-radius:20px;background:rgba(255,255,255,.18);cursor:pointer">☁️</span><button id="hdrSearch" class="hdr-btn" title="بحث في كل حاجة" aria-label="بحث في كل حاجة" onclick="openSearch()"></button><button id="syncBtn" class="hdr-btn" title="إعدادات المزامنة" aria-label="إعدادات المزامنة" onclick="openSyncSheet()"></button><button id="refreshBtn" class="hdr-btn" title="تحديث" aria-label="تحديث"></button></span></header>
+<header><h1 onclick="goHome()"><button id="menuBtn" class="hdr-btn" title="القايمة" aria-label="القايمة" onclick="event.stopPropagation();toggleMenu()" style="margin-inline-end:10px;vertical-align:middle;width:34px;height:32px"></button><img id="hdrLogo" alt="ELKORASHI" style="height:26px;width:auto;background:#fff;border-radius:6px;padding:2px 5px;vertical-align:middle;margin-inline-end:8px"><span class="ttl"> تقارير القرشي</span></h1><span style="display:flex;align-items:center;gap:8px"><span class="ver">v16.65 · داخل القرشي</span><span id="syncPill" role="button" tabindex="0" aria-label="حالة المزامنة" title="حالة المزامنة" onclick="syncPillClick()" style="font-size:11px;padding:3px 8px;border-radius:20px;background:rgba(255,255,255,.18);cursor:pointer">☁️</span><button id="hdrSearch" class="hdr-btn" title="بحث في كل حاجة" aria-label="بحث في كل حاجة" onclick="openSearch()"></button><button id="syncBtn" class="hdr-btn" title="إعدادات المزامنة" aria-label="إعدادات المزامنة" onclick="openSyncSheet()"></button><button id="refreshBtn" class="hdr-btn" title="تحديث" aria-label="تحديث"></button></span></header>
 <div id="bnav"></div>
 <div class="menu-bd" onclick="toggleMenu(false)"></div><nav id="nav"></nav>
 <main id="main"></main>
@@ -4571,12 +4571,18 @@ function repCardsHtml(md, opt, hiLo){
     const tap=(md.rowTap||[])[i], exp=(md.expand||[])[i];
     const mdl = (!tot && !opt.noMedal && i<3) ? MEDALS[i] : (tot ? '∑' : (i+1));
     const arrows=((md.arrows||[])[bi]||[]);
-    const grid=r.cells.map((v,c)=>{
-      if(c===0||c===mc) return '';
-      if(v===''||v==null||v===0) return '';
+    /* v16.65 — صف عناوين فوق الأرقام في جدول الملخص الصغير */
+    const gcells=[];
+    r.cells.forEach((v,c)=>{
+      if(c===0||c===mc) return;
+      if(v===''||v==null||v===0) return;
       const a=arrows[c]? `<span style="color:${arrows[c]==='up'?'var(--ok)':'var(--danger)'};font-size:.8em;margin-inline-end:3px">${arrows[c]==='up'?'▲':'▼'}</span>` : '';
-      return `<div class="${tot?'':cls(v,c)}"><small>${esc(md.header[c]||'')}</small><b${(md.ltrCols||[]).includes(c)?' dir="ltr"':''}>${a}${repCell(v)}</b></div>`;
-    }).join('');
+      gcells.push({h:esc(md.header[c]||''), cc:String(tot?'':cls(v,c)||'').trim(), ltr:(md.ltrCols||[]).includes(c), bd:a+repCell(v)});
+    });
+    const grid = gcells.length
+      ? `<div class="rgh">${gcells.map(x=>'<div><small>'+x.h+'</small></div>').join('')}</div>`
+        + `<div class="rgv">${gcells.map(x=>'<div'+(x.cc?' class="'+x.cc+'"':'')+'><b'+(x.ltr?' dir="ltr"':'')+'>'+x.bd+'</b></div>').join('')}</div>`
+      : '';
     const mv = mc>0 ? r.cells[mc] : null;
     const pct = (!tot && mc>0 && mx>0 && typeof mv==='number') ? Math.max(2,Math.round(mv/mx*100)) : 0;
     const nm = `<div class="rnm${tap?' tp':''}"${tap?` onclick="${tap}"`:''}>${repCell(r.cells[0])}${tap? ' '+(exp?'▾':(md.tapIcon||'⚙️')) : ''}</div>`;
@@ -5663,7 +5669,7 @@ function yearCmpModel(){
 }
 function yearCmpBar(){
   const ys = ycYears(), y = ycYear();
-  return `<div class="mobar"><div style="display:flex;flex-wrap:wrap;gap:5px">${ys.map(v =>
+  return `<div class="ycbar"><div style="display:flex;flex-wrap:wrap;gap:5px">${ys.map(v =>
     `<button class="mochip${v === y ? ' on' : ''}" onclick="setYearCmpY(${v})">${v} قدام ${v + 1}</button>`).join('')}</div></div>`;
 }
 function yearCmpDetailHtml(d){
@@ -10998,11 +11004,19 @@ async function delPinOk(){
     var el=document.createElement('div');
     el.id='iosHint141';
     el.setAttribute('dir','rtl');
-    el.style.cssText='position:fixed;left:10px;right:10px;top:8px;z-index:99999;display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:12px;background:var(--panel,#fff);border:1px solid var(--border,#cbd5e1);color:var(--text,#111);font-size:12px;line-height:1.6;box-shadow:0 6px 24px rgba(0,0,0,.25)';
+    var padTop=0; try{ padTop=parseFloat(getComputedStyle(document.body).paddingTop)||0; }catch(e){}
+    el.style.cssText='position:fixed;left:10px;right:10px;top:'+(padTop+8)+'px;z-index:99999;display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:12px;background:var(--panel,#fff);border:1px solid var(--border,#cbd5e1);color:var(--text,#111);font-size:12px;line-height:1.6;box-shadow:0 6px 24px rgba(0,0,0,.25)';
     el.innerHTML='<span style="flex:1;min-width:0">ضيف التطبيق على الشاشة الرئيسية عشان بياناتك تفضل محفوظة على الجهاز: زرار المشاركة تحت ← «إضافة إلى الشاشة الرئيسية».</span><button type="button" id="iosHintClose141" aria-label="إغلاق" style="flex:0 0 auto;background:transparent;border:0;color:inherit;font-size:18px;line-height:1;padding:0 4px;cursor:pointer">×</button>';
     document.body.appendChild(el);
+    /* v16.65 — البانر ياخد مكانه في الصفحة بدل ما يغطي شريط التابات */
+    try{
+      var sp=document.createElement('div'); sp.id='iosHintPad141';
+      sp.style.cssText='height:'+((el.offsetHeight||56)+8)+'px';
+      document.body.insertBefore(sp, document.body.firstChild);
+    }catch(e){}
     el.querySelector('#iosHintClose141').onclick=function(){
       try{ localStorage.setItem('_iosHint_v141','1'); }catch(e){}
+      try{ var pd=document.getElementById('iosHintPad141'); if(pd) pd.remove(); }catch(e){}
       el.remove();
     };
   }catch(e){}
@@ -12418,6 +12432,37 @@ details.v12-period>summary{border:1.5px solid var(--border)!important;background
 .impbar label:has(input[type=file]){border:1.5px dashed #C7D8F2!important;background:var(--panel)!important;border-radius:14px!important}
 </style>
 
+
+<!-- ═══ v16.65 — إصلاحات المراجعة البصرية (٢٣ ديسمبر ٢٠٢٦) ═══ -->
+<style id="v1665css">
+/* ١) كروت الإحصاء: ٤ في صف على الشاشات الواسعة بدل كارتين عريضين */
+@media(min-width:760px){body[data-sec="sales"] .stats{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+/* ٢) منتقي الفترة: ما يخرجش عن حدود الكارت (شيب «شهور» كان بيتقطع) */
+.v12-controls>*{min-width:0}
+.v12-period{min-width:0!important;max-width:100%!important;box-sizing:border-box}
+.v12-period>div{max-width:100%;padding:12px 6px 0}
+.v12-period>summary{min-width:0;overflow:hidden}
+.psg{max-width:100%}
+.mobar{max-width:100%}
+.mobar .morow1{flex-wrap:wrap!important;row-gap:4px}
+/* ٥) بادج «اضغط هنا»: جنب عنوانه بدل الحرف الشمال */
+.v12-select>span::after{margin-inline-start:6px!important}
+details.v12-period>summary{gap:8px}
+details.v12-period>summary>span{order:2;margin-inline-start:auto;white-space:nowrap}
+details.v12-period>summary::after{order:1;margin-inline-start:2px!important}
+/* ٣) عنوان كارت الملخص: سطرين قبل ما يتقطع بثلاث نقط */
+.v1621-tt{white-space:normal!important;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35;flex:0 1 auto!important}
+/* ٤) الإجمالي جنب العنوان مش في آخر الشمال */
+.v1621-vv{margin-inline-start:10px}
+/* ٣ب) جدول الملخص الصغير: صف عناوين فوق الأرقام */
+.rgd{display:block}
+.rgd .rgh,.rgd .rgv{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:0 10px}
+.rgd .rgh small{display:block;font-size:10px;font-weight:700;color:var(--muted);padding-bottom:3px;border-bottom:1px solid var(--border);margin-bottom:5px}
+/* ٤ب) شيب اختيار سنة المقارنة: في صفّه مش على الحد بين الكارتين */
+.ycbar{display:flex;flex-wrap:wrap;gap:6px;margin:14px 2px 10px}
+.ycbar .mochip{padding:4px 10px;font-size:11.5px;line-height:1.7;border-radius:999px}
+</style>
+
 <!-- ===== دمج «القرشي» — بلوك الربط (بيقرا القسم والوضع من الهاش) ===== -->
 <style id="unified-embed-css">
 html[data-embed="1"] body > header{display:none!important}
@@ -12535,3 +12580,4 @@ html[data-embed="1"] body{padding-bottom:0!important}
 })();
 </script>
 <!-- ===== نهاية v446 ===== -->
+
