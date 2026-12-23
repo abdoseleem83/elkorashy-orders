@@ -878,6 +878,13 @@ html[data-theme="dark"] .hidebtn.auto{background:rgba(245,158,11,.2);color:#FCD3
 .shq-wh{display:inline-flex;border:1px solid var(--line);border-radius:11px;overflow:hidden;}
 .shq-wh button{background:transparent;border:0;padding:7px 12px;font-family:inherit;font-size:12.5px;font-weight:800;color:var(--muted);cursor:pointer;}
 .shq-wh button.on{background:#0B3D91;color:#fff;}
+/* v459: زرار «صورة» في شاشة النواقص — فوق مع التصديرات */
+.shq-img{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:11px;border:1px solid var(--line);background:var(--card,#fff);color:var(--navy);font-family:inherit;font-size:12.5px;font-weight:900;cursor:pointer;}
+.shq-img:disabled{opacity:.55;cursor:default;}
+html[data-theme="dark"] .shq-img{background:#0F2140;border-color:#24406B;color:#EAF2FF;}
+.shq-imgsend{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:12px 13px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);font-family:inherit;font-size:13.6px;font-weight:900;color:var(--navy);cursor:pointer;}
+.shq-imgsend b{font-size:11.6px;font-weight:900;color:var(--muted);}
+html[data-theme="dark"] .shq-imgsend{background:#0F2140;border-color:#24406B;color:#EAF2FF;}
 .shq-tot{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;padding:9px 12px;margin-bottom:10px;}
 .shq-tots{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:800;color:var(--muted);flex-wrap:wrap;}
 .shq-tots b{color:var(--navy);font-size:14px;}
@@ -927,7 +934,7 @@ html[data-theme="dark"] .shq-tot{background:#0F2140;border-color:#24406B;}
    ١) صف العدادات (أصناف/لفة/عود) وزرار «تصفير» وشريط «المكتوب فقط» بقوا في
       بلوك واحد ثابت تحت الهيدر، والأصناف هي اللي بتتحرك تحته.
    ٢) نفس العناصر كلها موجودة، بس فلاتر أقصر ومسافات وخطوط أصغر. */
-.shq-stick{position:sticky;top:var(--shq-top,0px);z-index:9;isolation:isolate;background:#EEF3FA;padding:2px 0 5px;box-shadow:0 12px 14px -12px rgba(0,20,60,.5);}
+.shq-stick{position:sticky;top:var(--shq-top,0px);z-index:9;isolation:isolate;background:#EEF3FA;padding:2px 0 4px;box-shadow:0 6px 10px -10px rgba(0,20,60,.45);}   /* v459: ظل أخف — الشيبس تحت الشريط ما بقتش مركوبة عليه */
 html[data-theme="dark"] .shq-stick{background:#0B1220;}
 .shq-stick .shq-tot{margin-bottom:0;padding:7px 10px;border-radius:12px;}
 .shq-stick .shq-orow{position:static;margin:6px 0 0;padding:0 2px;background:transparent;box-shadow:none;border-radius:0;}
@@ -937,7 +944,7 @@ html[data-theme="dark"] .shq-stick{background:#0B1220;}
 .shq-tots{font-size:12px;gap:6px;}
 .shq-tots b{font-size:13.5px;}
 .shq-reset{padding:5px 9px;font-size:11.5px;border-radius:9px;}
-.shq-chipwrap{overflow:hidden;}
+.shq-chipwrap{overflow:hidden;padding-top:10px;}   /* v459: مسافة تحت الشريط اللاصق — صف الشيبس ما يبقاش ملزوق فيه */
 .shq-chips{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin:0 0 7px;padding-bottom:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
 .shq-chips::-webkit-scrollbar{display:none;}
 .shq-chips .chip{flex:0 0 auto;white-space:nowrap;margin:0;padding:6px 11px;font-size:11.8px;border-radius:11px;}
@@ -2883,7 +2890,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v458';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v459';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -3114,6 +3121,7 @@ const state = {
   // v427: شاشة طلب النواقص
   shortage:{ groups:[], colors:[], only:false, qty:{}, unit:{} },   // v458: شرائح الأقسام والألوان اختيار متعدد
   shqSending:false, shqConfirm:false, shqSentNo:'', shqErr:'',
+  shqImageBusy:false, shqImgSets:null, shqImgMenu:false,   // v459: صورة النواقص من جوه الشاشة
 
   catalogLoading:true,
   catalogReviewRequired:false,
@@ -7883,7 +7891,7 @@ async function buildShortageImageGroup(order, groupKey, opts){
         // وسطر بيانات الموزع بخلفية رمادية (بطلب المستخدم).
         + '<div style="position:relative;padding:14px 14px 10px;border-bottom:1px solid #DDE3EA;">'
         + '<div style="position:absolute;left:12px;top:12px;text-align:left;font-size:13.2px;color:#000000;font-weight:900;line-height:1.7;background:#F5F8FB;border:1px solid #DDE3EA;border-radius:8px;padding:7px 11px;">'
-        +   '<div>رقم #' + esc(orderNoDisplay_(order)) + '</div>'
+        +   '<div>' + (order._noNumber ? 'نواقص' : ('رقم #' + esc(orderNoDisplay_(order)))) + '</div>'
         +   '<div style="font-weight:800;">' + esc(dateStr) + '</div>'
         +   '<div style="font-weight:800;">' + esc(timeStr) + '</div>'
         +   (pages.length>1 ? ('<div style="font-weight:800;color:#1080C0;">صفحة ' + (p+1) + ' من ' + pages.length + '</div>') : '')
@@ -8526,7 +8534,7 @@ function renderHeader(){
       </div>
     </div>` : `
     <div class="brand">
-      <img class="logoimg" src="${logoSrc_()}" alt="القرشي">
+      <img class="logoimg" src="${logoSrc_()}" alt="القرشي" onerror="this.onerror=null;this.style.visibility='hidden';">
       <div class="brandtxt">
         <h1>القرشي لأبواب وشبابيك الـ UPVC</h1>
         <p class="sub">وكيل AXA مصر — نظام طلبات الموزعين</p>
@@ -10706,6 +10714,74 @@ function shqOrderItems_(){
     return { main:it.main, product:it.product, name: it.name || it.product, color: it.color || '', unitType, qty, unitPrice };
   });
 }
+// v459: صورة النواقص من جوه الشاشة — نفس ورقة التلات أعمدة (الصنف / الكمية المطلوبة / النوع)
+// على الكميات المكتوبة في الشاشة دلوقتي، من غير ما تروح للطلبات الواردة.
+function shqOrderForImage_(){
+  const items = shqOrderItems_();
+  if(!items.length) return null;
+  return {
+    id: 'shq-img-' + Date.now(),
+    ts: Date.now(),
+    orderNo: asText(state.shqSentNo) || '',
+    _noNumber: !asText(state.shqSentNo),   // لسه ما اتبعتش — الورقة بتتكتب «نواقص» بدل رقم
+    distName: asText(state.distName), distRegion: asText(state.distRegion), distPhone: asText(state.distPhone),
+    warehouse: asText(state.warehouse),
+    note: 'طلب نواقص',
+    items
+  };
+}
+// v459: صورتين — «كرافت ونيو» و«كومبن واكسسوارات» (زي تقسيم ورق الأوردر، كل واحدة لجروب واتساب مختلف).
+// اللي مفيش فيه كميات مش بيطلع.
+const SHQ_IMG_SPLIT_ = ['kraft_new','combin_acc'];
+async function shqBuildImages_(){
+  const order = shqOrderForImage_();
+  if(!order) return null;
+  const out = [];
+  for(const key of SHQ_IMG_SPLIT_){
+    const g = SHORTAGE_IMG_GROUPS_[key];
+    if(!g) continue;
+    const blobs = await buildShortageImageGroup(order, key, { withPrice:false });
+    if(!blobs || !blobs.length) continue;
+    const numRef = asText(order.orderNo).trim();
+    const base = 'نواقص_' + g.label.replace(/\s+/g,'_') + (numRef ? '_' + numRef : '');
+    out.push({ key: key, label: g.label, files: blobs.map((b,i)=> new File([b], base + (blobs.length>1?'_'+(i+1):'') + '.png', {type:'image/png'})) });
+  }
+  return out;
+}
+async function shqSendGroupImage_(key){
+  const set = (state.shqImgSets||[]).filter(x=>x && x.key===key)[0];
+  if(!set || !set.files || !set.files.length) return;
+  const txt = 'نواقص ' + set.label + (asText(state.distName) ? ' موزع ' + asText(state.distName) : '');
+  try{
+    if(canNativeShareFiles_(set.files)){
+      await navigator.share({ files: set.files, title: 'نواقص ' + set.label, text: txt });
+      return;
+    }
+    downloadFilesStaggered_(set.files);
+    showToast('اتحمّلت الصورة — تقدر تبعتها من معرض الصور');
+  }catch(e){
+    if(e && e.name === 'AbortError') return;
+    try{ downloadFilesStaggered_(set.files); showToast('اتحمّلت الصورة — ارفقها من معرض الصور'); }
+    catch(e2){ console.error('shqSendGroupImage_ failed:', e2); showToast('حصل خطأ في تجهيز الصورة. جرّب تاني.'); }
+  }
+}
+function renderShqImgMenu_(){
+  if(!state.shqImgMenu) return '';
+  const sets = state.shqImgSets || [];
+  return `<div class="modalbg" data-act="shq-img-close">
+    <div class="previewmodal" data-act="noop" style="max-width:420px;">
+      <div class="previewhead"><span>صورة النواقص</span>
+        <button class="previewclose" data-act="shq-img-close">✕</button></div>
+      <div class="previewbody" style="padding:12px 14px;">
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          ${sets.map(st=>`<button type="button" class="shq-imgsend" data-act="shq-img-send" data-key="${esc(st.key)}">
+            <span>${esc(st.label)}</span><b>صورة · مشاركة</b></button>`).join('')}
+        </div>
+        <div style="margin-top:10px;font-size:11.6px;color:var(--muted);font-weight:800;line-height:1.6;">التلات أعمدة: الصنف / الكمية المطلوبة / النوع — على الكميات المكتوبة في الشاشة دلوقتي.</div>
+      </div>
+    </div>
+  </div>`;
+}
 async function shqSubmit_(){
   if(state.shqSending) return;
   const items = shqOrderItems_();
@@ -10794,8 +10870,11 @@ function renderShortageView(){
   return `<main>
     <div class="shq-titlerow">
       <h2>طلب النواقص</h2>
-      <div class="shq-wh">
-        ${['طنطا','اكسا'].map(w=>`<button type="button" class="${asText(state.warehouse)===w?'on':''}" data-act="shq-warehouse" data-val="${w}">${w}</button>`).join('')}
+      <div style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+        ${t.count ? `<button type="button" class="shq-img" data-act="shq-image" ${state.shqImageBusy?'disabled':''}>${ico_('imageIcon',14)}<span>${state.shqImageBusy?'جارٍ التجهيز...':'صورة'}</span></button>` : ''}
+        <div class="shq-wh">
+          ${['طنطا','اكسا'].map(w=>`<button type="button" class="${asText(state.warehouse)===w?'on':''}" data-act="shq-warehouse" data-val="${w}">${w}</button>`).join('')}
+        </div>
       </div>
     </div>
     <div class="shq-stick">
@@ -10824,6 +10903,7 @@ function renderShortageView(){
       <button type="button" class="shq-send" data-act="shq-open-confirm">إرسال الطلب</button>
     </div>` : ''}
     ${renderShqConfirm_()}
+    ${renderShqImgMenu_()}
   </main>`;
 }
 
@@ -13070,12 +13150,32 @@ async function onActionInner(act, el){
     case 'shq-open-confirm': state.shqErr=''; state.shqSentNo=''; state.shqConfirm=true; render(); break;
     case 'shq-close-confirm': state.shqConfirm=false; state.shqErr=''; render(); break;
     case 'shq-send': await shqSubmit_(); break;
+    // v459: صورة النواقص من نفس الشاشة (نفس مسار المشاركة/التحميل بتاع زرار «صورة» في الطلبات الواردة)
+    case 'shq-image': {
+      if(state.shqImageBusy) break;
+      if(!shqOrderItems_().length){ showToast('مفيش كميات مكتوبة'); break; }
+      state.shqImageBusy = true; render();
+      try{
+        const sets = await shqBuildImages_();
+        state.shqImageBusy = false;
+        if(!sets || !sets.length){ showToast('مفيش كميات مكتوبة'); render(); break; }
+        state.shqImgSets = sets; state.shqImgMenu = true; render();
+      }catch(e){
+        state.shqImageBusy = false; render();
+        console.error('shq-image failed:', e);
+        showToast(friendlyErr_(e,'حصل خطأ في تجهيز الصورة. جرّب تاني.'));
+      }
+      break;
+    }
+    case 'shq-img-send': await shqSendGroupImage_(el.getAttribute('data-key')); break;
+    case 'shq-img-close': state.shqImgMenu = false; render(); break;
     case 'shq-done':
       state.shqConfirm=false; state.shqSentNo=''; state.shqErr='';
       state.shortage.qty = {}; state.shortage.unit = {}; shqSave_(); render();
       break;
     case 'open-shortage':
       state.shortage = state.shortage || { groups:[], colors:[], only:false, qty:{}, unit:{} };
+      state.shqImgMenu = false; state.shqImgSets = null;   // v459: قايمة الصورة ما تفضلش مفتوحة من مرة فاتت
       shqLoad_();
       state.viewHistory = state.viewHistory || []; state.viewHistory.push(state.view);
       state.view = 'shortage'; render(); window.scrollTo(0,0);
