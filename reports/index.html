@@ -12600,22 +12600,69 @@ html[data-embed="1"] body{padding-bottom:0!important}
       _save(k,v);
       if(k==='whStock_v1'){ try{ clearTimeout(_t); }catch(e){} _t=setTimeout(_autoPush, 4000); }
     };
+    /* v460: الإرسال التلقائي بيفضل زي ما هو، بس الإشعار بقى صادق.
+       قبل كده كان بيكتب «اتبعت» وهو لسه ما اتبعتش: ordSendStock بيمسك أخطاءه
+       جوه نفسه وبيكتبها في #ordMsg، فالـPromise بيحل بنجاح دايمًا والفشل كان
+       بيتبلع. دلوقتي بنمسك آخر رسالة كتبها ونشوف نجح فعلاً ولا لأ، ولو فشل
+       بنقول السبب في شريط أحمر بيفضل ظاهر (مش توست بيختفي) وبنحفظه، وأول
+       إرسال ينجح بيمسحه. مفيش «اتبعت» بيتكتب غير لما السيرفر يقول تم. */
+    var PUSH_FAIL_KEY='_whStockPushFail_';
+    function _pushFailReason(lastMsg, err){
+      if(err){ try{ return ordErr(err); }catch(e){} }
+      var txt=String(lastMsg||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+      return txt || 'برنامج الطلبات ماردّش على الإرسال.';
+    }
+    function _pushFailBar(reason){
+      try{
+        var old=document.getElementById('whPushFail'); if(old) old.remove();
+        var bar=document.createElement('div');
+        bar.id='whPushFail'; bar.setAttribute('role','alert');
+        bar.style.cssText='position:fixed;top:0;right:0;left:0;z-index:99999;background:#B3261E;color:#fff;'
+          +'font-family:inherit;font-size:12.6px;font-weight:800;line-height:1.5;padding:9px 12px;'
+          +'display:flex;align-items:flex-start;gap:8px;box-shadow:0 6px 18px rgba(0,0,0,.25)';
+        bar.innerHTML='<span style="flex:1">⚠️ رصيد المخازن <b>ماتبعتش</b> للموزعين — '+esc(reason)
+          +'<br><span style="opacity:.92;font-weight:700">الرصيد عندك محفوظ زي ما هو. جرّب تحفظ تاني، أو ابعت من «الأصناف والأرصدة».</span></span>'
+          +'<button type="button" aria-label="قفل التنبيه" style="flex:0 0 auto;background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:8px;padding:4px 9px;font-family:inherit;font-weight:900;font-size:12px">✕</button>';
+        bar.querySelector('button').onclick=function(){ try{ bar.remove(); }catch(e){} };
+        (document.body||document.documentElement).appendChild(bar);
+      }catch(e){}
+    }
+    function _showPushFailure(reason){
+      try{ localStorage.setItem(PUSH_FAIL_KEY, JSON.stringify({at:Date.now(), reason:String(reason||'')})); }catch(e){}
+      _pushFailBar(reason);
+      try{ toast('رصيد المخازن ماتبعتش — '+reason); }catch(e){}
+    }
+    function _clearPushFailure(){
+      try{ localStorage.removeItem(PUSH_FAIL_KEY); }catch(e){}
+      try{ var b=document.getElementById('whPushFail'); if(b) b.remove(); }catch(e){}
+    }
+    /* فشل سابق لسه مااتصلحش: بيظهر تاني أول ما تفتح الشاشة */
+    try{
+      var _pf=JSON.parse(localStorage.getItem(PUSH_FAIL_KEY)||'null');
+      if(_pf && _pf.reason) setTimeout(function(){ _pushFailBar(_pf.reason); }, 400);
+    }catch(e){}
     function _autoPush(){
       if(_busy) return;
       try{ if(typeof ordTokGet!=='function' || !ordTokGet('manage')) return; }catch(e){ return; }
       var rows=[]; try{ rows=ordRows(); }catch(e){ return; }
       if(!rows.length) return;
       _busy=true;
-      var oc=window.confirm;
+      var oc=window.confirm, om=window.ordMsg, lastMsg='', finished=false;
       window.confirm=function(){ return true; };
-      try{
-        Promise.resolve(ordSendStock()).then(function(){
-          try{ toast('رصيد المخازن اتبعت للموزعين تلقائي ✅'); }catch(e){}
-        }, function(){});
-      } finally {
+      if(typeof om==='function') window.ordMsg=function(html){ lastMsg=String(html==null?'':html); try{ om(html); }catch(e){} };
+      function done(err){
+        if(finished) return; finished=true;
         window.confirm=oc;
+        if(typeof om==='function') window.ordMsg=om;
         setTimeout(function(){ _busy=false; }, 10000);
+        var txt=String(lastMsg||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+        var ok=!!txt && /^تم:/.test(txt) && !/var\(--danger\)|مفيش اتصال|رفض/.test(lastMsg);
+        if(ok && !err){ _clearPushFailure(); try{ toast('رصيد المخازن اتبعت للموزعين تلقائي ✅'); }catch(e){} }
+        else { _showPushFailure(_pushFailReason(lastMsg, err)); }
       }
+      try{
+        Promise.resolve(ordSendStock()).then(function(){ done(null); }, function(e){ done(e || new Error('send failed')); });
+      }catch(e){ done(e); }
     }
   }
 })();
