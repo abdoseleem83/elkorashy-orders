@@ -12361,6 +12361,85 @@ details.v12-extra[open]{display:block}
   document.addEventListener('focusin', function(e){ if(isField(e.target)) setTimeout(fix, 260); });
 })();
 </script>
+
+
+</body>
+</html>
+
+<style id="v15tap">
+/* ═══ v15: بادجات «اضغط هنا» والقوائم المنسدلة بنفس لغة التصميم الجديد ═══ */
+:root{
+  --tap422-a:#1E5FD0; --tap422-b:#1648A8; --tap422-fg:#fff;
+  --tap422-bd:#DCE5F3; --tap422-tint:#F6F9FF;
+  --tap422-ring:rgba(30,95,208,.18); --tap422-ring0:rgba(30,95,208,0);
+}
+:root[data-theme="dark"]{--tap422-a:#3B82F6;--tap422-b:#2563EB;--tap422-bd:#2C3A56;--tap422-tint:#16203A;--tap422-ring:rgba(59,130,246,.22);--tap422-ring0:rgba(59,130,246,0)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--tap422-a:#3B82F6;--tap422-b:#2563EB;--tap422-bd:#2C3A56;--tap422-tint:#16203A;--tap422-ring:rgba(59,130,246,.22);--tap422-ring0:rgba(59,130,246,0)}}
+
+/* البادج: حبّة زرقاء صغيرة بسهم، نفس زوايا الكروت وظلّها */
+.v12-select>span::after,
+.dd summary .ddl::after,
+span:has(+select)::after,
+label:has(+select)::after,
+div:has(+select)::after,
+b:has(+select)::after,
+.impbar label:has(input[type=file])::after,
+details.v12-period>summary::after,
+details.v12-extra>summary::after{
+  content:"اضغط هنا";display:inline-block;flex:0 0 auto;
+  background-color:var(--tap422-a);
+  background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12l7 7 7-7'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:left 7px top 50%;background-size:10px 10px;
+  color:#fff;font-size:9.8px;font-weight:800;line-height:1.95;letter-spacing:0;
+  padding:0 9px 0 21px;border-radius:999px;white-space:nowrap;vertical-align:middle;
+  margin-inline-start:auto;margin-inline-end:6px;
+  box-shadow:0 2px 6px rgba(30,95,208,.20);
+  animation:tap422arrow 1.5s ease-in-out infinite;
+}
+.dd summary .ddl::after{margin-inline-start:0!important;margin-inline-end:0!important}
+
+/* القوائم المنسدلة: إطار هادي زي باقي الكروت */
+:root:root select{
+  border:1.5px solid var(--border)!important;
+  background-color:var(--panel)!important;
+  color:var(--text)!important;font-weight:700!important;
+  min-height:46px;border-radius:14px!important;
+  box-shadow:0 1px 2px rgba(16,32,64,.04)!important;
+  background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231E5FD0' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;background-position:left 12px center!important;background-size:14px 14px!important;
+  padding-left:36px!important;
+}
+:root[data-theme="dark"] select{background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2360A5FA' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) select{background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2360A5FA' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")!important}}
+
+.dd summary{border:1.5px solid var(--border)!important;background:var(--panel)!important;border-radius:14px!important;min-height:48px;padding-left:34px;box-shadow:0 1px 2px rgba(16,32,64,.04)}
+.dd summary::after{color:var(--blue)!important}
+details.v12-period>summary{border:1.5px solid var(--border)!important;background:var(--panel)!important;border-radius:14px!important;min-height:46px}
+.impbar label:has(input[type=file]){border:1.5px dashed #C7D8F2!important;background:var(--panel)!important;border-radius:14px!important}
+</style>
+
+<!-- ===== دمج «القرشي» — بلوك الربط (بيقرا القسم والوضع من الهاش) ===== -->
+<style id="unified-embed-css">
+html[data-embed="1"] body > header{display:none!important}
+html[data-embed="1"] body > header + *{margin-top:0!important}
+</style>
+<script id="unified-hub-patch">
+(function(){
+  try{
+    var h = String(location.hash || '').replace(/^#/, '');
+    if(!h) return;
+    var q = new URLSearchParams(h);
+    var t = q.get('t');
+    if(t === 'light' || t === 'dark'){ try{ document.documentElement.setAttribute('data-theme', t); }catch(e){} }
+    var m = q.get('m');
+    if(m){
+      try{ document.documentElement.setAttribute('data-embed', '1'); }catch(e){}
+      setTimeout(function(){ try{ if(typeof switchModule === 'function') switchModule(m); }catch(e){} }, 80);
+    }
+  }catch(e){}
+})();
+</script>
+
 <!-- ===== v446: دمج أعمق — كروت المخازن + إرسال الرصيد تلقائي ===== -->
 <style id="unified-v446-css">
 html[data-embed="1"] .v12-heading{display:none!important}
@@ -12456,58 +12535,3 @@ html[data-embed="1"] body{padding-bottom:0!important}
 })();
 </script>
 <!-- ===== نهاية v446 ===== -->
-
-</body>
-</html>
-
-<style id="v15tap">
-/* ═══ v15: بادجات «اضغط هنا» والقوائم المنسدلة بنفس لغة التصميم الجديد ═══ */
-:root{
-  --tap422-a:#1E5FD0; --tap422-b:#1648A8; --tap422-fg:#fff;
-  --tap422-bd:#DCE5F3; --tap422-tint:#F6F9FF;
-  --tap422-ring:rgba(30,95,208,.18); --tap422-ring0:rgba(30,95,208,0);
-}
-:root[data-theme="dark"]{--tap422-a:#3B82F6;--tap422-b:#2563EB;--tap422-bd:#2C3A56;--tap422-tint:#16203A;--tap422-ring:rgba(59,130,246,.22);--tap422-ring0:rgba(59,130,246,0)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--tap422-a:#3B82F6;--tap422-b:#2563EB;--tap422-bd:#2C3A56;--tap422-tint:#16203A;--tap422-ring:rgba(59,130,246,.22);--tap422-ring0:rgba(59,130,246,0)}}
-
-/* البادج: حبّة زرقاء صغيرة بسهم، نفس زوايا الكروت وظلّها */
-.v12-select>span::after,
-.dd summary .ddl::after,
-span:has(+select)::after,
-label:has(+select)::after,
-div:has(+select)::after,
-b:has(+select)::after,
-.impbar label:has(input[type=file])::after,
-details.v12-period>summary::after,
-details.v12-extra>summary::after{
-  content:"اضغط هنا";display:inline-block;flex:0 0 auto;
-  background-color:var(--tap422-a);
-  background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12l7 7 7-7'/%3E%3C/svg%3E");
-  background-repeat:no-repeat;background-position:left 7px top 50%;background-size:10px 10px;
-  color:#fff;font-size:9.8px;font-weight:800;line-height:1.95;letter-spacing:0;
-  padding:0 9px 0 21px;border-radius:999px;white-space:nowrap;vertical-align:middle;
-  margin-inline-start:auto;margin-inline-end:6px;
-  box-shadow:0 2px 6px rgba(30,95,208,.20);
-  animation:tap422arrow 1.5s ease-in-out infinite;
-}
-.dd summary .ddl::after{margin-inline-start:0!important;margin-inline-end:0!important}
-
-/* القوائم المنسدلة: إطار هادي زي باقي الكروت */
-:root:root select{
-  border:1.5px solid var(--border)!important;
-  background-color:var(--panel)!important;
-  color:var(--text)!important;font-weight:700!important;
-  min-height:46px;border-radius:14px!important;
-  box-shadow:0 1px 2px rgba(16,32,64,.04)!important;
-  background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231E5FD0' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")!important;
-  background-repeat:no-repeat!important;background-position:left 12px center!important;background-size:14px 14px!important;
-  padding-left:36px!important;
-}
-:root[data-theme="dark"] select{background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2360A5FA' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")!important}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) select{background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2360A5FA' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")!important}}
-
-.dd summary{border:1.5px solid var(--border)!important;background:var(--panel)!important;border-radius:14px!important;min-height:48px;padding-left:34px;box-shadow:0 1px 2px rgba(16,32,64,.04)}
-.dd summary::after{color:var(--blue)!important}
-details.v12-period>summary{border:1.5px solid var(--border)!important;background:var(--panel)!important;border-radius:14px!important;min-height:46px}
-.impbar label:has(input[type=file]){border:1.5px dashed #C7D8F2!important;background:var(--panel)!important;border-radius:14px!important}
-</style>
