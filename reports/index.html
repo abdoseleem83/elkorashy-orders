@@ -1353,7 +1353,7 @@ html[data-theme="dark"] .card,html[data-theme="dark"] .panelbox{border:1px solid
 </style>
 </head>
 <body>
-<header><h1 onclick="goHome()"><button id="menuBtn" class="hdr-btn" title="القايمة" aria-label="القايمة" onclick="event.stopPropagation();toggleMenu()" style="margin-inline-end:10px;vertical-align:middle;width:34px;height:32px"></button><img id="hdrLogo" alt="ELKORASHI" style="height:26px;width:auto;background:#fff;border-radius:6px;padding:2px 5px;vertical-align:middle;margin-inline-end:8px"><span class="ttl"> تقارير القرشي</span></h1><span style="display:flex;align-items:center;gap:8px"><span class="ver">v16.67 · داخل القرشي</span><span id="syncPill" role="button" tabindex="0" aria-label="حالة المزامنة" title="حالة المزامنة" onclick="syncPillClick()" style="font-size:11px;padding:3px 8px;border-radius:20px;background:rgba(255,255,255,.18);cursor:pointer">☁️</span><button id="hdrSearch" class="hdr-btn" title="بحث في كل حاجة" aria-label="بحث في كل حاجة" onclick="openSearch()"></button><button id="syncBtn" class="hdr-btn" title="إعدادات المزامنة" aria-label="إعدادات المزامنة" onclick="openSyncSheet()"></button><button id="refreshBtn" class="hdr-btn" title="تحديث" aria-label="تحديث"></button></span></header>
+<header><h1 onclick="goHome()"><button id="menuBtn" class="hdr-btn" title="القايمة" aria-label="القايمة" onclick="event.stopPropagation();toggleMenu()" style="margin-inline-end:10px;vertical-align:middle;width:34px;height:32px"></button><img id="hdrLogo" alt="ELKORASHI" style="height:26px;width:auto;background:#fff;border-radius:6px;padding:2px 5px;vertical-align:middle;margin-inline-end:8px"><span class="ttl"> تقارير القرشي</span></h1><span style="display:flex;align-items:center;gap:8px"><span class="ver">v16.68 · داخل القرشي</span><span id="syncPill" role="button" tabindex="0" aria-label="حالة المزامنة" title="حالة المزامنة" onclick="syncPillClick()" style="font-size:11px;padding:3px 8px;border-radius:20px;background:rgba(255,255,255,.18);cursor:pointer">☁️</span><button id="hdrSearch" class="hdr-btn" title="بحث في كل حاجة" aria-label="بحث في كل حاجة" onclick="openSearch()"></button><button id="syncBtn" class="hdr-btn" title="إعدادات المزامنة" aria-label="إعدادات المزامنة" onclick="openSyncSheet()"></button><button id="refreshBtn" class="hdr-btn" title="تحديث" aria-label="تحديث"></button></span></header>
 <div id="bnav"></div>
 <div class="menu-bd" onclick="toggleMenu(false)"></div><nav id="nav"></nav>
 <main id="main"></main>
@@ -12462,7 +12462,7 @@ details.v12-period>summary::after{order:1;margin-inline-start:2px!important}
 .ycbar{display:flex;flex-wrap:wrap;gap:6px;margin:14px 2px 10px}
 .ycbar .mochip{padding:4px 10px;font-size:11.5px;line-height:1.7;border-radius:999px}
 
-/* ═══ v16.67 — بونص موزعين: كروت الملخص تلاتة بالتساوي + مربع الفترة بعرض معقول ═══ */
+/* ═══ v16.68 — بونص موزعين: كروت الملخص تلاتة بالتساوي + مربع الفترة بعرض معقول ═══ */
 @media(min-width:760px){
   body[data-sec="dbonus"] .stats{display:flex!important;flex-wrap:wrap!important;gap:10px!important}
   body[data-sec="dbonus"] .stats>*{flex:1 1 0!important;min-width:0!important}
@@ -12471,8 +12471,8 @@ body[data-sec="dbonus"] .f-row input{max-width:360px;width:100%}
 </style>
 
 <!-- ===== دمج «القرشي» — بلوك الربط (بيقرا القسم والوضع من الهاش) ===== -->
-<style id="v1667-fixes">
-/* ═══ v16.67 — جولة مراجعة تقارير المخازن (٢٣ ديسمبر ٢٠٢٦) ═══ */
+<style id="v1668-fixes">
+/* ═══ v16.68 — جولة مراجعة تقارير المخازن (٢٣ ديسمبر ٢٠٢٦) ═══ */
 /* ١) شريط التصدير جوه إطار الهَب: مش محتاج يقعد فوق ٦٤px بتاعة شريط التنقل */
 html[data-embed="1"] .fbar{bottom:0!important}
 html[data-embed="1"] .fab{bottom:14px!important}
@@ -12485,6 +12485,9 @@ html[data-embed="1"] main{padding-bottom:calc(var(--bn-h) + 12px)!important}
 .v12-select>span::after{margin-inline-start:2px!important}
 /* ٥) بانر تثبيت التطبيق ميتعرضش جوه إطار القرشي */
 html[data-embed="1"] body>div:has(#iosHintClose141){display:none!important}
+/* ٤) صف اختيار المخزن: التابات توزع على العرض بدل ما تتزنق في الآخر وتسيب أبيض */
+.stabs.tabs>*{flex:1 1 0!important;text-align:center!important;justify-content:center!important;min-width:0}
+.stabs:not(.grow):has(>.stab:nth-child(2):last-child)>.stab{flex:1 1 0!important;text-align:center!important;justify-content:center!important}
 </style>
 <style id="unified-embed-css">
 html[data-embed="1"] body > header{display:none!important}
