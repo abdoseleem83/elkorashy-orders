@@ -5773,12 +5773,8 @@ function shAddColor_(key, color){
   if(!s) return;
   const q = Number(s.qtys[color]) || 0;
   if(!(q>0)){ showToast('اكتب كمية ' + (color || 'الصنف') + ' الأول'); return; }
-  // v439: اللون اللي مفيش رصيده خالص مينفعش يتحوّل لسطر في السلة
-  try{
-    const avp = productAvail_(s.main, s.product);
-    const row = uniqueColorRows_(s.main, s.product).find(x=>x.color===color);
-    if(color && avp && avp.tracked && row && colorStockLevel(row)==='out'){ showToast('اللون ده غير متوفر حاليًا'); return; }
-  }catch(e){}
+  // v452: بقى ينفع تضيف لون رصيده صفر — بيتعلّم «غير متاح» في السلة وصورة
+  // الطلب، لكن الطلب نفسه بيمشي عادي (طلب المستخدم 2026-12-23).
   const keep = Object.keys(s.qtys || {}).filter(c=> c!==color && Number(s.qtys[c])>0).map(c=>({ c, qty:s.qtys[c], unit:s.units[c] || s.unitOptions[0] }));
   const meta = { main:s.main, product:s.product, colorRequired:s.colorRequired, availableColors:s.availableColors, unitOptions:s.unitOptions };
   s.selectedColors = [color];
@@ -9552,6 +9548,11 @@ function renderProductSheet_(s, moveChip=''){
     const c = r.color || '';
     const hx = colorHex_(c), ck = inkOn_(hx);
     const off = r.available===false;
+    // v452: «غير متوفر» (رصيد صفر) بقى ينفع يتختار ويتضاف ويتطلب — ممكن يكون
+    // جاي في عربية أو في الطريق. اللافتة الحمرا بتفضل زي ما هي، و«موقوف»
+    // (الأدمن قافله) هو الوحيد اللي لسه مقفول.
+    const blocked = !!off;
+    const stockOut = !blocked && !!(avp && avp.tracked && c && colorStockLevel(r)==='out');
     const inCart = state.cart.some(it=>it.main===main && it.product===n && String(it.color||'')===String(c));
     const kv = `data-key="${k}" data-val="${esc(c)}"`;
     const dot = `<span class="sh-cdot" style="--dc:${hx};--ck:${ck}">${inCart?'✓':''}</span>`;
@@ -9562,25 +9563,22 @@ function renderProductSheet_(s, moveChip=''){
     }
     const unitType = s.units[c] || s.unitOptions[0];
     const q = Number(s.qtys[c]) || 0;
+    const picked = !blocked && (s.sheetPick===c || q>0);
     const item = findCatalogItem(main, n, c);
     const content = item ? (Number(item.unit)||1) : 1;
     const eq = (q>0 && ['لفة','كرتونة'].includes(unitType) && content>1) ? `<small>${q*content} عود</small>` : '';
-    const stTxt = off ? 'موقوف' : sheetStockTxt_(r, avp);
-    // v439: اللون اللي مفيش رصيده خالص — أحمر، ومن غير كمية ولا وحدة ولا «ضيف»،
-    // والضغط عليه بيتساب من غير ما يعمل حاجة (قبل كده كان بيقفل الورقة).
-    const outOfStock = !!off || !!(avp && avp.tracked && c && colorStockLevel(r)==='out');
-    const picked = !outOfStock && (s.sheetPick===c || q>0);
+    const stTxt = blocked ? 'موقوف' : (stockOut ? 'غير متوفر' : sheetStockTxt_(r, avp));
     const units = (picked && s.unitOptions.length>1) ? `<span class="sh-units" role="group" aria-label="الوحدة">${s.unitOptions.map(u=>`<button type="button" class="sh-unit ${unitType===u?'on':''}" data-act="set-color-unit-btn" ${kv} data-unit="${esc(u)}">${esc(u)}</button>`).join('')}</span>` : '';
     const stepper = picked ? `
       <button type="button" class="sh-pm" data-act="staged-qty-dec" ${kv} aria-label="نقّص">−</button>
       <input class="sh-qin" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${q>0?q:''}" data-act="staged-qty-input" ${kv} aria-label="الكمية ${esc(c||n)}">
       <button type="button" class="sh-pm plus" data-act="staged-qty-inc" ${kv} aria-label="زوّد">+</button>` : '';
-    const tail = outOfStock ? `<span class="sh-off">غير متوفر</span>`
+    const tail = blocked ? `<span class="sh-off">موقوف</span>`
       : (picked
           ? `<button type="button" class="sh-add ${inCart?'incart':''}" data-act="sh-add-color" ${kv} aria-label="ضيف ${esc(c||n)} للسلة">${inCart?'✓ في السلة':'ضيف'}</button>`
           : `<button type="button" class="sh-pick" data-act="sh-pick-color" ${kv}>اختار اللون</button>`);
-    const rowAct = outOfStock ? `data-act="noop-unavailable"` : (picked ? '' : `data-act="sh-pick-color" ${kv}`);
-    return `<div class="sh-row ${outOfStock?'off unav':''} ${picked?'pick':''}" ${rowAct}>${dot}
+    const rowAct = blocked ? `data-act="noop-unavailable"` : (picked ? '' : `data-act="sh-pick-color" ${kv}`);
+    return `<div class="sh-row ${blocked?'off unav':(stockOut?'unav':'')} ${picked?'pick':''}" ${rowAct}>${dot}
       <span class="sh-cname"><b title="${esc(c||n)}">${esc(c||n)}</b>${stTxt?`<small>${esc(stTxt)}</small>`:''}${eq}</span>${stepper}${units}${tail}</div>`;
   }).join('');
   const nan_ = sheetPrevKeys_.has(s.key); sheetCurKeys_.add(s.key);
@@ -11313,12 +11311,7 @@ function loadSummaryHtml_(order, list){
   };
   // v451: الوحدات بتتفرّق بنوعها (لفات / كراتين / أعواد / عدد) بدل رقم واحد مجمّع
   const UNIT_PLURAL_ = { 'لفة': 'لفات', 'عود': 'أعواد', 'كرتونة': 'كراتين', 'عدد': 'عدد' };
-  const unitChips = Object.keys(ls.byUnit || {}).filter(function(u){
-    if(ls.byUnit[u] <= 0) return false;
-    // «لفات: 2» مكررة لو ملخص التحميل فوق بيعدّ نفس اللفات (كرافت + نيو + كومبن)
-    if(u === 'لفة' && Math.abs((ls.byUnit[u] || 0) - (ls.total || 0)) < 0.001) return false;
-    return true;
-  }).map(function(u){
+  const unitChips = Object.keys(ls.byUnit || {}).filter(function(u){ return ls.byUnit[u] > 0; }).map(function(u){
     return chip(UNIT_PLURAL_[u] || u, fmtQty_(ls.byUnit[u]));
   }).join('');
   // v383: بنعرض بس الأقسام اللي لها كمية — مفيش «كومبن: 0» ولا سطور فاضية
@@ -11507,16 +11500,8 @@ async function buildOrderSheetCanvas_(order, opts){
             td.style.paddingBottom = (pb + pad) + 'px';
           });
         }
-        // v451: الباقي بيتحط كمسافة فعلية في آخر الورقة — min-height لوحده
-        // مش مضمون إن html2canvas يحسبه، فبنحط عنصر بطول الباقي بالظبط.
         const h1 = sheet.getBoundingClientRect().height;
-        const rest = target - h1;
-        if(rest > 4){
-          const sp = document.createElement('div');
-          sp.style.height = rest + 'px';
-          sp.style.width = '1px';
-          sheet.appendChild(sp);
-        }
+        if(target - h1 > 6) sheet.style.minHeight = target + 'px';
       }
     }catch(e){ console.error('fillPage failed:', e); }
   }
