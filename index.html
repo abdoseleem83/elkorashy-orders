@@ -2890,7 +2890,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v464';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v465';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v358';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -3059,7 +3059,6 @@ const state = {
   showStock:false,
   stockSearch:'',
   stockPdfBusy:false,
-  showPwRequests:false,
   showCatalogUpload:false,
   catalogUploadMode:'full',       // 'full' أو 'stock'
   catalogUploadContext:'admin',   // 'admin' (متابعة المخزن) أو 'manage' (تبويب الإدارة) — بيحدد أنهي توكن نستخدم
@@ -3074,9 +3073,6 @@ const state = {
   priceAsk:false,
   lastShareMode:null,
   waImgPreparing:false,
-  pwRequests:[],
-  pwRequestsLoading:false,
-  pwRequestsCount:0,
   showDiag:false,
   diagText:'',
   saveError:'',
@@ -6956,35 +6952,6 @@ function renderCartReviewModal(){
   </div>`;
 }
 
-function renderPwRequestsModal(){
-  if(!state.showPwRequests) return '';
-  const list = state.pwRequests || [];
-  const body = list.length ? list.map(r=>`
-    <div style="padding:10px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;">
-      <div>
-        <div style="font-weight:800;color:var(--navy);font-size:13px;">${esc(r.distName || r.username)}</div>
-        <div style="font-size:11px;color:var(--muted);">${r.distName ? `اسم الدخول: ${esc(r.username)} · ` : ''}${esc(r.date||'')}</div>
-      </div>
-      <div style="display:flex;gap:6px;">
-        <button class="chip" style="background:var(--success);color:#fff;border-color:var(--success);" data-act="approve-pwreq" data-val="${esc(r.id)}">${ico_('checkCircle',14)} موافقة</button>
-        <button class="chip" style="background:var(--danger);color:#fff;border-color:var(--danger);" data-act="reject-pwreq" data-val="${esc(r.id)}">${ico_('xCircle',14)} رفض</button>
-      </div>
-    </div>
-  `).join('') : '<div class="loading">مفيش طلبات قيد المراجعة</div>';
-
-  return `
-  <div class="modalbg" data-act="close-pwreq">
-    <div class="previewmodal" data-act="noop" style="max-width:520px;">
-      <div class="previewhead">
-        <span>${ico_('key',15)} طلبات تغيير الباسورد</span>
-        <button class="previewclose" data-act="close-pwreq">✕</button>
-      </div>
-      <div class="previewbody">
-        ${state.pwRequestsLoading ? '<div class="loading">جارٍ التحميل...</div>' : body}
-      </div>
-    </div>
-  </div>`;
-}
 function renderStockModal(){
   if(!state.showStock) return '';
   const body = stockTableHTML_(false);
@@ -7053,38 +7020,6 @@ function renderCatalogUploadModal(){
       </div>
     </div>
   </div>`;
-}
-
-async function loadPwRequests(){
-  state.showPwRequests = true; state.pwRequestsLoading = true; render();
-  try{
-    const d = await apiGet('passwordRequests', {token: getAdminToken()});
-    state.pwRequests = Array.isArray(d) ? d : [];
-    state.pwRequestsCount = state.pwRequests.length;
-  }catch(e){
-    state.pwRequests = [];
-    showToast('تعذّر تحميل الطلبات');
-  }
-  state.pwRequestsLoading = false;
-  render();
-}
-
-async function decidePwRequest(id, approve){
-  try{
-    const action = approve ? 'approvePasswordReset' : 'rejectPasswordReset';
-    const d = await apiPost({ action:action, token:getAdminToken(), id:id });
-    if(handleAdminUnauthorized_(d)){ render(); return; }
-    if(d && d.ok){
-      showToast(approve ? 'اتغيّر الباسورد ✅' : 'اترفض الطلب');
-      state.pwRequests = state.pwRequests.filter(x=>String(x.id)!==String(id));
-      state.pwRequestsCount = state.pwRequests.length;
-    } else {
-      showToast('تعذّر تنفيذ الطلب');
-    }
-  }catch(e){
-    showToast('تعذّر الاتصال بالسيرفر');
-  }
-  render();
 }
 
 /* v370 (بند ٨): تقطيع تقرير الأرصدة لصفحات — القطع على حدود الصفوف (مفيش صف بيتقطع نصين)،
@@ -10374,7 +10309,6 @@ async function loadManageApprovals(){
     }
     state.manageRegRequests = Array.isArray(regRes) ? regRes : [];
     state.managePwRequests = Array.isArray(pwRes) ? pwRes : [];
-    state.pwRequestsCount = state.managePwRequests.length;
     state.manageApprovalsLoaded = true;
   }catch(e){
     showToast('تعذّر تحميل طلبات الموافقة');
@@ -10395,7 +10329,7 @@ async function refreshApprovalCounts_(){
     ]);
     const before = (state.manageRegRequests||[]).length + '|' + (state.managePwRequests||[]).length;
     if(Array.isArray(reg)) state.manageRegRequests = reg;
-    if(Array.isArray(pw)){ state.managePwRequests = pw; state.pwRequests = pw; state.pwRequestsCount = pw.length; }
+    if(Array.isArray(pw)) state.managePwRequests = pw;
     const after = (state.manageRegRequests||[]).length + '|' + (state.managePwRequests||[]).length;
     if(before !== after) render();
   }catch(e){ /* صامت — مش لازم نزعّج الأدمن */ }
@@ -11301,8 +11235,6 @@ function renderAdminView(){
     <div class="adminbar">
       <input type="text" placeholder="بحث باسم الموزع..." value="${esc(state.adminFilter)}" data-act="admin-search">
       <button class="exportbtn" data-act="refresh-orders">${ico_('refresh',14)} تحديث</button>
-      <button class="exportbtn" data-act="show-pwreq" title="طلبات تغيير كلمة السر">${ico_('key',14)} الباسورد${(state.managePwRequests||[]).length ? ` (${(state.managePwRequests||[]).length})` : ''}</button>
-      <button class="exportbtn" data-act="open-manage-approvals" title="طلبات إضافة حسابات جديدة">${ico_('checkSquare',14)} الإضافة${(state.manageRegRequests||[]).length ? ` (${(state.manageRegRequests||[]).length})` : ''}</button>
       <button class="exportbtn" data-act="export-excel-preparing" title="تصدير Excel (${STATUS_PREPARING})">${ico_('downloadIcon',14)} Excel</button>
       <button class="exportbtn danger" data-act="delete-delivered">${ico_('trashIcon',14)} مسح المُنفَّذ</button>
     </div>
@@ -12549,7 +12481,7 @@ function render(){
     const banner = _showInst ? renderInstallBanner() : '';
     document.documentElement.setAttribute('data-view', state.view);   // للـCSS: عرض الشاشة حسب نوعها
     try{ state._repFrameKey = (state.view==='reports') ? reportsSrc_(state.reportsModule||'sales') : null; }catch(e){}
-    app.innerHTML = renderHeader() + banner + renderCartFab_() + view + renderBottomNav_() + renderDiagModal() + renderWarehouseModal() + renderStockModal() + renderPwRequestsModal() + renderCatalogUploadModal() + renderCartReviewModal() + renderOrderPreviewModal_() + renderAdminOrderPreview_() + renderMergeAskModal() + renderNewOrdersPopup() + renderPreviewModal() + renderSheetPicker_() + renderFilesPanel_() + renderPriceAskModal_() + renderReauthModal() + renderPhoneFixModal() + renderHideConfirmModal_() + renderGlobalError();
+    app.innerHTML = renderHeader() + banner + renderCartFab_() + view + renderBottomNav_() + renderDiagModal() + renderWarehouseModal() + renderStockModal() + renderCatalogUploadModal() + renderCartReviewModal() + renderOrderPreviewModal_() + renderAdminOrderPreview_() + renderMergeAskModal() + renderNewOrdersPopup() + renderPreviewModal() + renderSheetPicker_() + renderFilesPanel_() + renderPriceAskModal_() + renderReauthModal() + renderPhoneFixModal() + renderHideConfirmModal_() + renderGlobalError();
     if(state.view==='shortage'){ requestAnimationFrame(function(){ shqStickyTop_(); shqBottomOffset_(); }); if(!window.__shqScrollHook){ window.__shqScrollHook=true; window.addEventListener('scroll', function(){ if(state.view==='shortage') shqStickyTop_(); }, {passive:true}); window.addEventListener('resize', function(){ if(state.view==='shortage') shqBottomOffset_(); }); } }
     bindEvents();
     applyFixedHeaderSpacing_();
@@ -13101,8 +13033,6 @@ async function onActionInner(act, el){
     }
     case 'close-warehouse': state.showWarehouseModal=false; render(); break;
     case 'show-stock': state.showStock=true; state.stockSearch=''; render(); break;
-    case 'show-pwreq': await loadPwRequests(); break;
-    case 'close-pwreq': state.showPwRequests=false; render(); break;
     case 'manage-open-catalog-upload':
       state.showCatalogUpload = true;
       state.catalogUploadContext = 'manage';
@@ -13121,8 +13051,6 @@ async function onActionInner(act, el){
       break;
     case 'download-catalog-template': await downloadCatalogTemplate(); break;
     case 'submit-catalog-upload': await submitCatalogUpload(); break;
-    case 'approve-pwreq': await decidePwRequest(el.getAttribute('data-val'), true); break;
-    case 'reject-pwreq': await decidePwRequest(el.getAttribute('data-val'), false); break;
     case 'close-stock': state.showStock=false; render(); break;
     case 'stock-search': state.stockSearch = el.value; render(); break;
     case 'export-stock-pdf': await exportStockPDF(); break;
