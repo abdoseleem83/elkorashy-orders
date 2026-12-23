@@ -61,7 +61,7 @@ try{
   --shadow-lg:0 20px 48px rgba(0,16,72,.22);
   --brand-gradient:linear-gradient(135deg,#0AA6F0 0%,#0058B8 48%,#001C58 100%);
   /* 🆕 خلفية الهيدر بتأثير زجاجي (glassmorphism) — شفافية + بلور خلفية */
-  --header-bg:rgba(255,255,255,.95);
+  --header-bg:#FFFFFF;   /* v464: معتم — كان .95 فمحتوى الصفحة كان بيبان باهت تحته */
   --transition:.18s cubic-bezier(.4,0,.2,1);
   color-scheme:light;
 }
@@ -94,7 +94,7 @@ html[data-theme="dark"]{
   --shadow-md:0 10px 26px rgba(0,0,0,.45);
   --shadow-lg:0 20px 48px rgba(0,0,0,.55);
   --brand-gradient:linear-gradient(135deg,#3E8EFF 0%,#1652B0 48%,#0B1220 100%);
-  --header-bg:rgba(21,30,48,.95);
+  --header-bg:#151E30;   /* v464: معتم */
   color-scheme:dark;
 }
 .ico-svg{vertical-align:middle;flex-shrink:0;position:relative;top:-1px;}
@@ -2890,9 +2890,9 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v463';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v464';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
-const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
+const MIN_SERVER_BUILD = 'v358';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
 const APP_URL = 'https://abdoseleem83.github.io/elkorashy-orders/';
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwRMd_ZIrXC_UQL1zc_YM8gV3zCfB9nWx8kehDN6QzYBW1OnrhDLdoWx42WWiNWVnEX/exec';
@@ -4340,7 +4340,21 @@ async function refreshOrdersSilent_(){
   return true;
 }
 // بعد كل فحص خفيف: لو فيه تغيير (طلب جديد/أول فحص) نجيب القايمة ونعلن عن الجديد
-let waAnnounced_ = new Set();
+// v464: الأيديهات اللي اتعلن عنها بقت بتتحفظ — كانت في الذاكرة بس، فأي تحديث
+// للصفحة كان بيرجّع إشعار «طلب لسه محتاج تأكيد» اللي المستخدم قفله.
+const LS_WA_ANNOUNCED = 'elk_wa_announced';
+let waAnnounced_ = (function(){
+  try{
+    const a = JSON.parse(localStorage.getItem(LS_WA_ANNOUNCED) || '[]');
+    return new Set(Array.isArray(a) ? a.map(String) : []);
+  }catch(e){ return new Set(); }
+})();
+function waAnnounceAdd_(ids){
+  try{
+    (ids || []).forEach(function(i){ if(i != null) waAnnounced_.add(String(i)); });
+    localStorage.setItem(LS_WA_ANNOUNCED, JSON.stringify([...waAnnounced_].slice(-400)));
+  }catch(e){}
+}
 let waBusy_ = false;
 async function waCheckAfterMeta_(d){
   if(waBusy_) return;
@@ -4353,7 +4367,7 @@ async function waCheckAfterMeta_(d){
     if(!(await refreshOrdersSilent_())) return;
     const pend = waPendingConfirms_().filter(function(o){ return !waAnnounced_.has(String(o.id)); });
     if(!pend.length){ render(); return; }
-    pend.forEach(function(o){ waAnnounced_.add(String(o.id)); });
+    waAnnounceAdd_(pend.map(function(o){ return o.id; }));
     const last = pend[pend.length - 1];
     const fresh = !last.ts || (Date.now() - Number(last.ts)) < 15 * 60000;
     const txt = pend.length === 1
@@ -8554,8 +8568,8 @@ function renderHeader(){
   </header>
   <div class="profile-bar"><span></span><span></span><span></span><span></span><span></span></div>
   ${stripHtml_}
-  </div></div>
   ${state.view==='home' ? `<div class="versionline" style="text-align:center;font-size:11.2px;color:var(--muted);padding:2px;">الإصدار ${APP_VER_AR}${CREDIT_LINE ? ` · ${esc(CREDIT_LINE)}` : ''}</div>` : ''}
+  </div></div>
   `;
 }
 
@@ -10928,7 +10942,7 @@ function shqOrderForImage_(){
     orderNo: asText(state.shqSentNo) || '',
     _noNumber: !asText(state.shqSentNo),   // لسه ما اتبعتش — الورقة بتتكتب «نواقص» بدل رقم
     distName: asText(state.distName), distRegion: asText(state.distRegion), distPhone: asText(state.distPhone),
-    warehouse: asText(state.warehouse),
+    warehouse: asText(shqWh_()),   // v464: نفس مخزن الشاشة اللي الورقة بتتعرض بيه
     note: 'طلب نواقص',
     items
   };
@@ -10992,7 +11006,7 @@ async function shqSubmit_(){
   const distName = asText(state.distName).trim();
   const distRegion = asText(state.distRegion).trim();
   const distPhone = asText(state.distPhone).trim();
-  const warehouse = asText(state.warehouse).trim();
+  const warehouse = asText(shqWh_()).trim();   // v464: مخزن شاشة النواقص (shqWh_) مش مخزن الطلب
   if(!distName || !distRegion || !distPhone){ state.shqErr = 'بيانات الموزع ناقصة — سجّلها في شاشة الطلب الأول'; render(); return; }
   if(!warehouse){ state.shqErr = 'اختار المخزن الأول'; render(); return; }
   state.shqErr = ''; state.shqSending = true; render();
@@ -11037,7 +11051,7 @@ function renderShqConfirm_(){
             ${t.rolls>0?`<div style="display:flex;justify-content:space-between;"><span>لفة</span><b style="color:var(--navy);">${shqFmt_(t.rolls)}</b></div>`:''}
             ${t.sticks>0?`<div style="display:flex;justify-content:space-between;"><span>عود</span><b style="color:var(--navy);">${shqFmt_(t.sticks)}</b></div>`:''}
             ${t.cartons>0?`<div style="display:flex;justify-content:space-between;"><span>كرتونة</span><b style="color:var(--navy);">${shqFmt_(t.cartons)}</b></div>`:''}
-            <div style="display:flex;justify-content:space-between;border-top:1px dashed var(--line);padding-top:6px;"><span>المخزن</span><b style="color:var(--navy);">${esc(asText(state.warehouse)||'—')}</b></div>
+            <div style="display:flex;justify-content:space-between;border-top:1px dashed var(--line);padding-top:6px;"><span>المخزن</span><b style="color:var(--navy);">${esc(asText(shqWh_())||'—')}</b></div>
             <div style="display:flex;justify-content:space-between;"><span>الموزع</span><b style="color:var(--navy);">${esc(asText(state.distName)||'—')}</b></div>
           </div>
           ${state.shqErr?`<div style="margin-top:10px;padding:8px 10px;border-radius:10px;background:#FDECEC;border:1px solid #E3A0A0;color:#8A1F1F;font-size:12.5px;font-weight:800;">${esc(state.shqErr)}</div>`:''}
@@ -11286,7 +11300,6 @@ function renderAdminView(){
     ${stats}
     <div class="adminbar">
       <input type="text" placeholder="بحث باسم الموزع..." value="${esc(state.adminFilter)}" data-act="admin-search">
-      <button class="exportbtn" data-act="open-shortage">${ico_('clipboard',14)} النواقص</button>
       <button class="exportbtn" data-act="refresh-orders">${ico_('refresh',14)} تحديث</button>
       <button class="exportbtn" data-act="show-pwreq" title="طلبات تغيير كلمة السر">${ico_('key',14)} الباسورد${(state.managePwRequests||[]).length ? ` (${(state.managePwRequests||[]).length})` : ''}</button>
       <button class="exportbtn" data-act="open-manage-approvals" title="طلبات إضافة حسابات جديدة">${ico_('checkSquare',14)} الإضافة${(state.manageRegRequests||[]).length ? ` (${(state.manageRegRequests||[]).length})` : ''}</button>
@@ -12471,10 +12484,9 @@ function applyFixedHeaderSpacing_(){
   target.setAttribute('data-hdrpad','1');
   // v456: أيقونة السلة العايمة قعدة في نفس الشريط تحت الهيدر — لو أول كارت
   // في الصفحة بيبدأ من تحت الهيدر على طول، بنحجز له مكانها بدل ما تغطّي أول
-  // سطر فيه. سطر «نسخة vNN» مستثنى: تحته هيرو فاضي أصلًا، وزحزحته كانت
-  // هتبوّظ مسافة الرئيسية من غير داعي.
+  // سطر فيه. (v464: سطر الإصدار بقى جوه الهيدر، فمبقاش هو أول عنصر في الصفحة.)
   const fab = document.querySelector('.cartfab');
-  if(fab && base && !target.classList.contains('versionline')){
+  if(fab && base){
     const fr = fab.getBoundingClientRect();
     const tr = target.getBoundingClientRect();
     const overlap = Math.round(fr.bottom + 8 - tr.top);
@@ -13179,10 +13191,17 @@ async function onActionInner(act, el){
       render();
       if(state.adminUnlocked){ loadOrders(); markAdminOrdersSeen_(); }
       break;
-    case 'dismiss-new-orders':
+    case 'dismiss-new-orders':{
+      // v464: «تجاهل دلوقتي» كان بيقفل المودال بس وسايب العدّاد — ففحص الـ45 ثانية
+      // كان بيرجّع نفس الطلبات «جديدة» والمودال يفتح تاني ويقفل الشاشة.
+      // مودال «طلب لسه محتاج تأكيد» (wa:true) مالوش علاقة بعدّاد الطلبات — بيتقفل
+      // بإن الأيديهات بتتحفظ في waAnnounced_ (بقت في localStorage)، فمش بنلمس العدّاد هنا.
+      const wasWa = !!(state.newOrdersPopup && state.newOrdersPopup.wa);
       state.newOrdersPopup = null;
+      if(!wasWa) markAdminOrdersSeen_();
       render();
       break;
+    }
     // 🔗 رد سؤال الدمج (شوف renderMergeAskModal / requestSubmit)
     case 'merge-ask-yes':{
       const last = state.mergeAskLast;

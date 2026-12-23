@@ -11,7 +11,7 @@
 //
 // أول مرة بس: شغّل setupWizard() ثم installTriggers() من محرر Apps Script.
 
-const APP_VERSION = 'v357';
+const APP_VERSION = 'v358';
 
 const SHEET_NAME = 'Orders';
 const CATALOG_SHEET_NAME = 'الأصناف';
@@ -570,6 +570,18 @@ function doPostInner_(e) {
     const me = userFromToken_(token);
     if (!me) return denyAuth_();
     return json_({ ok: savePushSub_(me, data.sub || null) });
+  }
+
+  // ---------- مزامنة طلب النواقص بين الأجهزة (v461) ----------
+  if (action === 'shortageGet') {
+    const me = userFromToken_(token);
+    if (!me) return denyAuth_();
+    return json_(shqGet_(shqUser_(me), String(data.warehouse || '').slice(0, 20)));
+  }
+  if (action === 'shortageSave') {
+    const me = userFromToken_(token);
+    if (!me) return denyAuth_();
+    return json_(shqSaveMerge_(shqUser_(me), String(data.warehouse || '').slice(0, 20), data.rows || []));
   }
 
   // ---------- إدارة الأصناف ----------
@@ -1287,6 +1299,91 @@ function minuteSync_() {
 // لو عايز الإشعارات تشتغل بجد لاحقًا: استخدم خدمة وسيطة بتتنادى بـ
 // UrlFetchApp عادي — Firebase Cloud Messaging HTTP v1 أو OneSignal —
 // وسيب savePushSub_ زي ما هي لأنها بتجمّع الاشتراكات أصلاً.
+
+// ═══ v461: طلب النواقص — تخزين لكل مستخدم ومخزن عشان يبان على أي جهاز ═══
+// شيت منفصل تمامًا عن «Orders»، فمفيش أي لمس للطلبات أو «المعلّق».
+// كل سطر معاه وقته (ms) وعلامة حذف؛ الدمج «الأحدث وقتًا يفوز» لكل سطر على حدة،
+// والحذف بيتسجل كسطر محذوف بوقته فمايرجعش من جهاز لسه معاه نسخة قديمة.
+const SHQ_SHEET_ = 'النواقص';
+const SHQ_TOMBSTONE_DAYS_ = 45;
+
+function shqUser_(me){
+  const u = (me && (me.username || me.u || me)) || '';
+  return String(u).slice(0, 120) || 'unknown';
+}
+function shqSheet_(){
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SHQ_SHEET_);
+  if (!sh) {
+    sh = ss.insertSheet(SHQ_SHEET_);
+    sh.appendRow(['username', 'warehouse', 'json', 'rev', 'updatedAt']);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function shqReadDoc_(user, wh){
+  const sh = shqSheet_();
+  const last = sh.getLastRow();
+  if (last < 2) return { row: 0, rev: 0, doc: {} };
+  const vals = sh.getRange(2, 1, last - 1, 5).getValues();
+  for (let i = 0; i < vals.length; i++) {
+    if (String(vals[i][0]) === user && String(vals[i][1]) === wh) {
+      let doc = {};
+      try { doc = JSON.parse(String(vals[i][2] || '{}')) || {}; } catch (e) { doc = {}; }
+      return { row: i + 2, rev: Number(vals[i][3]) || 0, doc: doc };
+    }
+  }
+  return { row: 0, rev: 0, doc: {} };
+}
+function shqPrune_(doc){
+  const cutoff = Date.now() - SHQ_TOMBSTONE_DAYS_ * 86400000;
+  Object.keys(doc).forEach(function (k) {
+    const r = doc[k];
+    if (!r || (!Number(r.q) && Number(r.t) < cutoff)) delete doc[k];
+  });
+  return doc;
+}
+function shqMergeDoc_(doc, incoming){
+  (incoming || []).forEach(function (r) {
+    if (!r || !r.k) return;
+    const k = String(r.k).slice(0, 300);
+    const t = Number(r.t) || 0;
+    if (!t) return;
+    const q = Math.max(0, Number(r.q) || 0);
+    const d = r.d ? 1 : 0;
+    const cur = doc[k];
+    if (cur && Number(cur.t) >= t) return;   // الموجود عندنا أحدث
+    doc[k] = { q: d ? 0 : q, t: t, d: d };
+  });
+  return shqPrune_(doc);
+}
+function shqDocRows_(doc){
+  return Object.keys(doc).map(function (k) {
+    return { k: k, q: Number(doc[k].q) || 0, t: Number(doc[k].t) || 0, d: doc[k].d ? 1 : 0 };
+  });
+}
+function shqGet_(user, wh){
+  const lock = LockService.getScriptLock();
+  try { lock.tryLock(5000); } catch (e) {}
+  try {
+    const d = shqReadDoc_(user, wh);
+    return { ok: true, rev: d.rev, rows: shqDocRows_(d.doc) };
+  } finally { try { lock.releaseLock(); } catch (e) {} }
+}
+function shqSaveMerge_(user, wh, incoming){
+  const lock = LockService.getScriptLock();
+  try { lock.tryLock(5000); } catch (e) {}
+  try {
+    const sh = shqSheet_();
+    const d = shqReadDoc_(user, wh);
+    const merged = shqMergeDoc_(d.doc, incoming);
+    const rev = d.rev + 1;
+    const row = [user, wh, JSON.stringify(merged), rev, new Date()];
+    if (d.row) sh.getRange(d.row, 1, 1, 5).setValues([row]);
+    else sh.appendRow(row);
+    return { ok: true, rev: rev, rows: shqDocRows_(merged) };
+  } finally { try { lock.releaseLock(); } catch (e) {} }
+}
 
 function savePushSub_(username, subJson) {
   const sheet = getUsersSheet_();
