@@ -1779,7 +1779,10 @@ input[type=text],input[type=tel],input[type=number],input[type=password],textare
 header.top{padding:7px 10px;gap:7px;}
 header.top .logoimg{width:32px;height:32px;border-radius:10px;}
 header.top .brand{gap:8px;}
-header.top h1{font-size:12.8px;white-space:normal;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+/* v455: كان line-height:1.25 = 16px والمربع بيقصَّر على سطر واحد، فخط Cairo بيطلع منه
+   فوق وتحت (الارتفاع الطبيعي للسطر ≈ 24px) فكان عنوان البراند بيتقص من فوق ومن تحت.
+   1.6 بيدّي السطر ارتفاعه الطبيعي من غير ما يتقص، والهيدر بيكبر 4px والـ--hdr-h بيتقاس لوحده. */
+header.top h1{font-size:12.8px;white-space:normal;line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
 header.top p.sub{font-size:10.5px;}
 .iconbtn,header.top .backnav{width:34px;height:34px;border-radius:11px;}
 .iconbtn .ico-svg,header.top .backnav .ico-svg{width:17px;height:17px;}
@@ -2708,6 +2711,16 @@ html[data-theme="dark"] .productgrid .pcard.pt.acc-nosq[data-main*="اكسسوا
 .hub-sec{display:flex;align-items:center;gap:8px;margin:16px 4px 9px;font-size:13px;font-weight:900;color:var(--navy);}
 .hub-sec::after{content:'';flex:1;height:1px;background:var(--line);}
 .hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+/* v455: على الكمبيوتر كانت الكروت بتتمدد على عرض الشاشة كله (كارت 610px لنص سطر).
+   بنحصر المحتوى في 1100px ونخلي الشبكة 3 أعمدة من 900px وطالع. */
+@media (min-width:900px){
+  .hub{max-width:1100px;width:100%;margin:0 auto;padding:18px 16px 30px;}
+  .hub-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
+  .hub-hero{padding:20px 18px;}
+  .hub-hero b{font-size:22px;}
+  .hub-hero small{font-size:13.4px;}
+  .hubcard{min-height:80px;}
+}
 .hubcard{display:flex;align-items:center;gap:10px;text-align:right;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:12px;font-family:inherit;cursor:pointer;box-shadow:var(--shadow-sm);transition:transform .15s,box-shadow .15s;min-height:74px;color:var(--ink);}
 .hubcard:active{transform:scale(.985);}
 .hubcard-wide{grid-column:1/-1;min-height:84px;}
@@ -2738,6 +2751,11 @@ html[data-view="reports"],html[data-view="reports"] body{overflow:hidden;}
 .repsync[data-cls="err"]{background:rgba(179,38,30,.12)!important;border-color:rgba(179,38,30,.45)!important;color:#B3261E!important;}
 html[data-theme="dark"] .repsync[data-cls="ok"]{color:#3FCB8E!important;}
 html[data-theme="dark"] .repsync[data-cls="err"]{color:#FF6B60!important;}
+/* v455: زر المزامنة كان بيبان مربع فاضي (إيموجي ☁️ غامق على خلفية غامقة في الوضع الداكن،
+   وعلى خلفية فاتحة في الفاتح) — بقى أيقونة SVG بلون النص، وفي الوضع الداكن بياخد عرض ثابت. */
+.repsync{min-width:34px;justify-content:center;}
+.repsync .ico-svg{width:15px;height:15px;flex:0 0 auto;}
+html[data-theme="dark"] .repbar .repback{background:#1E5FD0;color:#fff;}
 .repframe{flex:1;width:100%;border:0;display:block;background:var(--bg);}
 .reploading{position:absolute;top:47px;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--bg);color:var(--muted);font-size:13.5px;font-weight:800;z-index:2;}
 .toolpanel-h{font-size:14px;font-weight:900;color:var(--navy);padding:2px 4px 10px;}
@@ -2863,7 +2881,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v454';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v455';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -10929,7 +10947,7 @@ function renderReportsView_(){
     <div class="repbar">
       <button class="repback" data-act="reports-close">${ico_('backArrow',16)} رجوع</button>
       <span class="reptitle">${esc(reportsTitle_(m))}</span>
-      <button class="repsync" id="repsync" data-act="reports-sync" title="مزامنة التقارير" aria-label="مزامنة التقارير">☁️</button>
+      <button class="repsync" id="repsync" data-act="reports-sync" title="مزامنة التقارير" aria-label="مزامنة التقارير">${ico_('cloudRefresh',15)}</button>
       <button data-act="reports-reload" aria-label="تحديث" title="تحديث">${ico_('refresh',16)}</button>
     </div>
     <div class="reploading" id="reploading">
