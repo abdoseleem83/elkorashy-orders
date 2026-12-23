@@ -2718,7 +2718,8 @@ html[data-theme="dark"] .hubcard-ic{filter:brightness(1.75) saturate(1.05);}
 
 /* شاشة التقارير جوه التطبيق — بتاخد الشاشة كلها وتخفي هيدر وناف الموزعين */
 html[data-view="reports"] .fixedhead-outer,
-html[data-view="reports"] .bottomnav{display:none!important;}
+html[data-view="reports"] .bottomnav,
+html[data-view="reports"] #updBar360{display:none!important;}
 html[data-view="reports"],html[data-view="reports"] body{overflow:hidden;}
 .repview{position:fixed;inset:0;z-index:900;display:flex;flex-direction:column;background:var(--bg);}
 .repbar{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--card);border-bottom:1.5px solid var(--line);}
