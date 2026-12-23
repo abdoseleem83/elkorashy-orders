@@ -2863,7 +2863,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v452';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v453';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -5773,7 +5773,7 @@ function shAddColor_(key, color){
   if(!s) return;
   const q = Number(s.qtys[color]) || 0;
   if(!(q>0)){ showToast('اكتب كمية ' + (color || 'الصنف') + ' الأول'); return; }
-  // v452: بقى ينفع تضيف لون رصيده صفر — بيتعلّم «غير متاح» في السلة وصورة
+  // v453: بقى ينفع تضيف لون رصيده صفر — بيتعلّم «غير متاح» في السلة وصورة
   // الطلب، لكن الطلب نفسه بيمشي عادي (طلب المستخدم 2026-12-23).
   const keep = Object.keys(s.qtys || {}).filter(c=> c!==color && Number(s.qtys[c])>0).map(c=>({ c, qty:s.qtys[c], unit:s.units[c] || s.unitOptions[0] }));
   const meta = { main:s.main, product:s.product, colorRequired:s.colorRequired, availableColors:s.availableColors, unitOptions:s.unitOptions };
@@ -9548,7 +9548,7 @@ function renderProductSheet_(s, moveChip=''){
     const c = r.color || '';
     const hx = colorHex_(c), ck = inkOn_(hx);
     const off = r.available===false;
-    // v452: «غير متوفر» (رصيد صفر) بقى ينفع يتختار ويتضاف ويتطلب — ممكن يكون
+    // v453: «غير متوفر» (رصيد صفر) بقى ينفع يتختار ويتضاف ويتطلب — ممكن يكون
     // جاي في عربية أو في الطريق. اللافتة الحمرا بتفضل زي ما هي، و«موقوف»
     // (الأدمن قافله) هو الوحيد اللي لسه مقفول.
     const blocked = !!off;
@@ -11311,7 +11311,12 @@ function loadSummaryHtml_(order, list){
   };
   // v451: الوحدات بتتفرّق بنوعها (لفات / كراتين / أعواد / عدد) بدل رقم واحد مجمّع
   const UNIT_PLURAL_ = { 'لفة': 'لفات', 'عود': 'أعواد', 'كرتونة': 'كراتين', 'عدد': 'عدد' };
-  const unitChips = Object.keys(ls.byUnit || {}).filter(function(u){ return ls.byUnit[u] > 0; }).map(function(u){
+  const unitChips = Object.keys(ls.byUnit || {}).filter(function(u){
+    if(ls.byUnit[u] <= 0) return false;
+    // «لفات: 2» مكررة لو ملخص التحميل فوق بيعدّ نفس اللفات (كرافت + نيو + كومبن)
+    if(u === 'لفة' && Math.abs((ls.byUnit[u] || 0) - (ls.total || 0)) < 0.001) return false;
+    return true;
+  }).map(function(u){
     return chip(UNIT_PLURAL_[u] || u, fmtQty_(ls.byUnit[u]));
   }).join('');
   // v383: بنعرض بس الأقسام اللي لها كمية — مفيش «كومبن: 0» ولا سطور فاضية
@@ -11500,8 +11505,16 @@ async function buildOrderSheetCanvas_(order, opts){
             td.style.paddingBottom = (pb + pad) + 'px';
           });
         }
+        // v451: الباقي بيتحط كمسافة فعلية في آخر الورقة — min-height لوحده
+        // مش مضمون إن html2canvas يحسبه، فبنحط عنصر بطول الباقي بالظبط.
         const h1 = sheet.getBoundingClientRect().height;
-        if(target - h1 > 6) sheet.style.minHeight = target + 'px';
+        const rest = target - h1;
+        if(rest > 4){
+          const sp = document.createElement('div');
+          sp.style.height = rest + 'px';
+          sp.style.width = '1px';
+          sheet.appendChild(sp);
+        }
       }
     }catch(e){ console.error('fillPage failed:', e); }
   }
