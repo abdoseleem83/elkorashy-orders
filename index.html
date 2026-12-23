@@ -2890,7 +2890,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v459';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v460';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -10639,6 +10639,67 @@ function shqTotals_(){
   });
   return { count, rolls: Math.round(rolls*100)/100, sticks: Math.round(sticks*100)/100, cartons: Math.round(cartons*100)/100 };
 }
+// ═══ v460: تعديل الكمية في شاشة النواقص من غير إعادة رسم الشاشة ═══
+// قبل كده كل حرف كان بيعمل render() للشاشة كلها: القايمة تتبني من الأول، التركيز
+// يرجع لأول خانة كمية (الـ selector ما كانش بيفرّق بين الصفوف)، والسكرول يتصفّر —
+// فالمستخدم كان بيحس إن الشاشة «بتنط» ومش عارف يكتب. بقى بنحدّث الصف والعدادات بس.
+function shqAfterQty_(rid){
+  const it = (CATALOG||[]).find(x=>shqRowId_(x)===rid);
+  if(!it){ render(); return; }
+  const info = shqInfo_(it);
+  const st = shqSticks_(it);
+  const isRoll = info.primary === 'لفة';
+  const rolls = isRoll ? Math.floor(st/info.content + 1e-9) : st;
+  const sticks = isRoll ? Math.round((st - rolls*info.content)*100)/100 : 0;
+  const row = document.querySelector('.shq-row[data-row="' + String(rid).replace(/\\/g,'\\\\').replace(/"/g,'\\"') + '"]');
+  if(row){
+    row.classList.toggle('on', st>0);
+    const remRaw = Math.round((info.availRaw - st)*100)/100;
+    const rem = isRoll ? Math.round(remRaw/info.content*100)/100 : remRaw;
+    const meta2 = row.querySelector('.shq-meta2');
+    let remEl = meta2 ? meta2.querySelector('.rem') : null;
+    if(st>0){
+      if(!remEl && meta2){ remEl = document.createElement('span'); meta2.appendChild(remEl); }
+      if(remEl){
+        remEl.className = 'rem ' + (rem<0?'neg':(rem===0?'done':'pos'));
+        remEl.innerHTML = 'الباقي <b>' + shqFmt_(rem) + '</b> ' + esc(info.primary);
+      }
+    } else if(remEl){ remEl.remove(); }
+    const side = row.querySelector('.shq-side');
+    let rm = side ? side.querySelector('.shq-rm') : null;
+    if(st>0 && !rm && side){
+      rm = document.createElement('button');
+      rm.type = 'button'; rm.className = 'shq-rm';
+      rm.setAttribute('data-act','shq-clear'); rm.setAttribute('data-row', rid);
+      rm.setAttribute('aria-label','امسح'); rm.textContent = '×';
+      side.appendChild(rm);
+    } else if(st<=0 && rm){ rm.remove(); }
+    // الخانة التانية في نفس الصف (لو مش هي المكتوب فيها) تتحدّث من غير ما تلمس المؤشر
+    row.querySelectorAll('input[data-act="shq-qty"]').forEach(function(inp){
+      if(inp === document.activeElement) return;
+      const v = inp.getAttribute('data-unit') === 'alt' ? sticks : rolls;
+      inp.value = v>0 ? shqFmt_(v) : '';
+    });
+  }
+  shqRefreshTotals_();
+}
+function shqRefreshTotals_(){
+  const t = shqTotals_();
+  const rows = shqRows_();
+  const txt = [t.count+' صنف', t.rolls>0?shqFmt_(t.rolls)+' لفة':'', t.sticks>0?shqFmt_(t.sticks)+' عود':'', t.cartons>0?shqFmt_(t.cartons)+' كرتونة':''].filter(Boolean).join(' · ');
+  const tots = document.querySelector('.shq-tots');
+  if(tots) tots.innerHTML = '<span>أصناف <b>'+t.count+'</b></span><i>·</i><span>لفة <b>'+shqFmt_(t.rolls)+'</b></span><i>·</i><span>عود <b>'+shqFmt_(t.sticks)+'</b></span>' + (t.cartons ? '<i>·</i><span>كرتونة <b>'+shqFmt_(t.cartons)+'</b></span>' : '');
+  const lbls = document.querySelectorAll('.shq-orow .lbl');
+  if(lbls.length > 1) lbls[lbls.length-1].textContent = t.count + ' من ' + rows.length + ' صنف';
+  const bar = document.querySelector('.shq-bar');
+  if(bar){
+    bar.style.display = t.count ? '' : 'none';
+    const btxt = bar.querySelector('.shq-bar-txt');
+    if(btxt) btxt.textContent = txt;
+  }
+  const img = document.querySelector('.shq-img');
+  if(img) img.style.display = t.count ? '' : 'none';
+}
 function renderShortageRow_(it){
   const info = shqInfo_(it);
   const st = shqSticks_(it), filled = st>0;
@@ -10661,7 +10722,7 @@ function renderShortageRow_(it){
   const line = (label, val, unitKey) => `<div class="shq-qline">
       <span class="shq-qlbl">${esc(label)}</span>
       <button type="button" data-act="shq-dec" data-row="${esc(id)}" data-unit="${unitKey}" aria-label="نقّص ${esc(label)}">−</button>
-      <input type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${val>0?shqFmt_(val):''}" data-act="shq-qty" data-row="${esc(id)}" data-unit="${unitKey}" aria-label="الكمية ${esc(label)}">
+      <input type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${val>0?shqFmt_(val):''}" data-act="shq-qty" data-row="${esc(id)}" data-unit="${unitKey}" data-key="${esc(id)}|${unitKey}" aria-label="الكمية ${esc(label)}">
       <button type="button" data-act="shq-inc" data-row="${esc(id)}" data-unit="${unitKey}" aria-label="زوّد ${esc(label)}">+</button>
     </div>`;
   return `<div class="shq-row ${filled?'on':''}" data-row="${esc(id)}">
@@ -10871,7 +10932,7 @@ function renderShortageView(){
     <div class="shq-titlerow">
       <h2>طلب النواقص</h2>
       <div style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
-        ${t.count ? `<button type="button" class="shq-img" data-act="shq-image" ${state.shqImageBusy?'disabled':''}>${ico_('imageIcon',14)}<span>${state.shqImageBusy?'جارٍ التجهيز...':'صورة'}</span></button>` : ''}
+        <button type="button" class="shq-img" data-act="shq-image" ${state.shqImageBusy?'disabled':''} style="${t.count?'':'display:none'}">${ico_('imageIcon',14)}<span>${state.shqImageBusy?'جارٍ التجهيز...':'صورة'}</span></button>
         <div class="shq-wh">
           ${['طنطا','اكسا'].map(w=>`<button type="button" class="${asText(state.warehouse)===w?'on':''}" data-act="shq-warehouse" data-val="${w}">${w}</button>`).join('')}
         </div>
@@ -10898,10 +10959,10 @@ function renderShortageView(){
     <div class="shq-list">
       ${shown.length ? shown.map(renderShortageRow_).join('') : '<div class="shq-empty">مفيش أصناف بالفلتر ده</div>'}
     </div>
-    ${t.count ? `<div class="shq-bar">
+    ${`<div class="shq-bar"${t.count?'':' style="display:none"'}>
       <span class="shq-bar-txt">${[t.count+' صنف', t.rolls>0?shqFmt_(t.rolls)+' لفة':'', t.sticks>0?shqFmt_(t.sticks)+' عود':'', t.cartons>0?shqFmt_(t.cartons)+' كرتونة':''].filter(Boolean).join(' · ')}</span>
       <button type="button" class="shq-send" data-act="shq-open-confirm">إرسال الطلب</button>
-    </div>` : ''}
+    </div>`}
     ${renderShqConfirm_()}
     ${renderShqImgMenu_()}
   </main>`;
@@ -12775,10 +12836,22 @@ function onInputChange(act, el, val){
     case 'forgot-newpass': state.forgotNewPassword = val; state.authError=''; break;
     case 'forgot-newpass2': state.forgotNewPassword2 = val; state.authError=''; break;
   }
+  // v460: خانة كمية النواقص بتتحدّث في مكانها — مفيش إعادة رسم، فالمؤشر بيفضل
+  // في الخانة والسكرول ما بيتغيّرش. (وضع «المكتوب فقط» بس هو اللي لسه بيعيد الرسم
+  // لأن الصفوف نفسها بتتغيّر.)
+  if(activeAct==='shq-qty' && !(state.shortage && state.shortage.only)){
+    shqAfterQty_(el.getAttribute('data-row'));
+    return;
+  }
   const scrollY = window.scrollY;
   render();
   window.scrollTo(0, scrollY);
-  const again = document.querySelector(activeKey ? `[data-act="${activeAct}"][data-key="${activeKey}"][data-val="${activeVal}"]` : `[data-act="${activeAct}"]`);
+  // v460: السلكتور بيتبني من اللي موجود فعلًا — قبل كده لو الخانة عندها data-key
+  // من غير data-val كان التركيز بيرجع لأول خانة في الشاشة.
+  let sel = `[data-act="${activeAct}"]`;
+  if(activeKey) sel += `[data-key="${activeKey}"]`;
+  if(activeVal) sel += `[data-val="${activeVal}"]`;
+  const again = document.querySelector(sel);
   if(again && (again.tagName==='INPUT'||again.tagName==='TEXTAREA')){
     again.focus({preventScroll:true});
     if(selStart!=null && again.setSelectionRange){ try{ again.setSelectionRange(selStart, selEnd); }catch(e){} }
