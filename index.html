@@ -2890,7 +2890,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v462';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v463';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -10569,11 +10569,73 @@ const SHQ_GROUPS_ = [
   { id:'acc',      label:'اكسسوارات',  color:'#2E7D32', test:m=>String(m).includes('اكسسوار') }
 ];
 const SHQ_COLORS_ = ['كل الألوان','ابيض','بيج','خشبي','رمادي','اسود'];
-function shqStoreKey_(){ return 'elk_shortage2_' + (asText(state.warehouse) || 'none'); }
+// ═══ v463: مخزن شاشة النواقص مستقل عن مخزن الطلب ═══
+// قبل كده كان بياخد state.warehouse (اللي بيتغيّر من مسودة الطلب أو من اختيار المخزن
+// في الطلب) — فجهاز يخزّن تحت «طنطا» وجهاز تاني تحت «none»، والمزامنة ما تلاقيش بعضها.
+const SHQ_WH_KEY_ = 'elk_shq_wh';
+function shqHasData_(w){
+  try{
+    const d = JSON.parse(localStorage.getItem('elk_shortage2_' + w) || 'null');
+    return !!(d && d.qty && Object.keys(d.qty).length);
+  }catch(e){ return false; }
+}
+function shqWh_(){
+  let w = '';
+  try{ w = asText(localStorage.getItem(SHQ_WH_KEY_)); }catch(e){}
+  if(w === 'طنطا' || w === 'اكسا') return w;
+  const legacy = asText(state.warehouse);
+  let pick = 'طنطا';
+  if(legacy === 'اكسا' && shqHasData_('اكسا')) pick = 'اكسا';
+  else if(!shqHasData_('طنطا') && shqHasData_('اكسا')) pick = 'اكسا';
+  try{ localStorage.setItem(SHQ_WH_KEY_, pick); }catch(e){}
+  return pick;
+}
+function shqSetWh_(w){ try{ localStorage.setItem(SHQ_WH_KEY_, w); }catch(e){} }
+function shqStoreKey_(w){ return 'elk_shortage2_' + (w || shqWh_()); }
+function shqMigrateLegacy_(wh){
+  // بيانات اتحفظت قبل v463 تحت مفتاح مخزن الطلب أو 'none' — بننقلها لمفتاح الشاشة
+  let moved = false;
+  try{
+    const legacyKeys = ['none', asText(state.warehouse)];
+    legacyKeys.forEach(function(lk){
+      if(!lk || lk === wh) return;
+      const from = 'elk_shortage2_' + lk;
+      const rawFrom = localStorage.getItem(from); if(!rawFrom) return;
+      let dFrom = null; try{ dFrom = JSON.parse(rawFrom); }catch(e){ return; }
+      if(!dFrom || !dFrom.qty || !Object.keys(dFrom.qty).length) return;
+      const to = shqStoreKey_(wh);
+      let dTo = null; try{ dTo = JSON.parse(localStorage.getItem(to) || 'null'); }catch(e){}
+      const out = Object.assign({ groups:[], colors:[], only:false, qty:{}, unit:{}, ts:{}, del:{} }, dTo || {});
+      out.qty = out.qty || {}; out.ts = out.ts || {}; out.del = out.del || {};
+      const now = Date.now();
+      Object.keys(dFrom.qty).forEach(function(k){
+        const t = Number((dFrom.ts || {})[k]) || now;
+        if(!(k in out.qty) || t > (Number(out.ts[k]) || 0)){ out.qty[k] = dFrom.qty[k]; out.ts[k] = t; delete out.del[k]; }
+      });
+      localStorage.setItem(to, JSON.stringify(out));
+      localStorage.removeItem(from);
+      moved = true;
+    });
+  }catch(e){}
+  if(moved) shqSyncPush_();
+}
+function shqStampLegacyRows_(){
+  // أي سطر قديم (اتكتب قبل المزامنة) مالهوش وقت — بنختمه عشان يطلع للسيرفر بدل ما يتجاهله
+  const S = state.shortage; if(!S) return;
+  S.qty = S.qty || {}; S.ts = S.ts || {}; S.del = S.del || {};
+  const now = Date.now(); let changed = false;
+  Object.keys(S.qty).forEach(function(k){
+    if(Number(S.qty[k]) > 0 && !Number(S.ts[k])){ S.ts[k] = now; changed = true; }
+  });
+  state._shqSnap = Object.assign({}, S.qty);
+  if(changed){ shqWriteLocal_(); shqSyncPush_(); }
+}
 function shqLoad_(){
   setTimeout(function(){ shqSyncPull_(); }, 0);
+  const _wh = shqWh_();
+  shqMigrateLegacy_(_wh);
   try{
-    const raw = localStorage.getItem(shqStoreKey_());
+    const raw = localStorage.getItem(shqStoreKey_(_wh));
     const d = raw ? JSON.parse(raw) : null;
     if(d && typeof d==='object'){
       state.shortage = Object.assign({ groups:[], colors:[], only:false, qty:{}, unit:{} }, d);
@@ -10591,6 +10653,7 @@ function shqLoad_(){
       delete state.shortage.group; delete state.shortage.color;
     }
   }catch(e){}
+  shqStampLegacyRows_();
 }
 function shqWriteLocal_(){ try{ localStorage.setItem(shqStoreKey_(), JSON.stringify(state.shortage)); }catch(e){} }
 function shqSave_(){
@@ -10643,7 +10706,7 @@ function shqApplyServerRows_(rows){
 }
 async function shqSyncPull_(){
   if(!getUserToken()) return false;
-  const wh = asText(state.warehouse) || 'none';
+  const wh = shqWh_();
   try{
     const r = await apiPost({ action:'shortageGet', token:getUserToken(), warehouse:wh });
     if(!r || r.ok === false) return false;
@@ -10662,7 +10725,7 @@ async function shqSyncPushNow_(){
   if(!getUserToken()) return;
   const rows = shqDocRows_();
   if(!rows.length) return;
-  const wh = asText(state.warehouse) || 'none';
+  const wh = shqWh_();
   try{
     const r = await apiPost({ action:'shortageSave', token:getUserToken(), warehouse:wh, rows:rows });
     if(r && r.ok){ shqApplyServerRows_(r.rows || []); shqWriteLocal_(); }
@@ -11013,7 +11076,7 @@ function renderShortageView(){
       <div style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
         <button type="button" class="shq-img" data-act="shq-image" ${state.shqImageBusy?'disabled':''} style="${t.count?'':'display:none'}">${ico_('imageIcon',14)}<span>${state.shqImageBusy?'جارٍ التجهيز...':'صورة'}</span></button>
         <div class="shq-wh">
-          ${['طنطا','اكسا'].map(w=>`<button type="button" class="${asText(state.warehouse)===w?'on':''}" data-act="shq-warehouse" data-val="${w}">${w}</button>`).join('')}
+          ${['طنطا','اكسا'].map(w=>`<button type="button" class="${shqWh_()===w?'on':''}" data-act="shq-warehouse" data-val="${w}">${w}</button>`).join('')}
         </div>
       </div>
     </div>
@@ -13417,7 +13480,7 @@ async function onActionInner(act, el){
     case 'shq-only': state.shortage.only = !state.shortage.only; shqSave_(); render(); break;
     case 'shq-warehouse': {
       const w = el.getAttribute('data-val');
-      if(w && w!==state.warehouse){ shqSave_(); state.warehouse = w; shqLoad_(); render(); }
+      if(w && w!==shqWh_()){ shqSave_(); shqSetWh_(w); shqLoad_(); render(); }
       break;
     }
     case 'shq-reset': state.shortage.qty = {}; state.shortage.unit = {}; shqSave_(); render(); break;
