@@ -2881,7 +2881,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v456';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v457';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v357';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -4053,7 +4053,7 @@ function renderCartItemsHtml(cart){
             <div class="crowmain">
             ${rowShape_(it)}<div class="info">
               <div class="pname">${esc(mergedProductName_(it.product))}</div>
-              <div class="pmeta">${it.color ? esc(it.color) : ''}${it.note ? (it.color?' · ':'') + esc(it.note) : ''}${it.unavailable ? ' <span class="unavail-badge">غير متاح</span>' : ''}${it.autoBundled ? ' <span class="autotag">🔗 مضاف تلقائيًا مع الباب</span>' : ''}</div>
+              <div class="pmeta">${it.color ? esc(it.color) : ''}${it.note ? (it.color?' · ':'') + esc(it.note) : ''}${isItemUnavailableForOrder_(it, null) ? ' <span class="unavail-badge">غير متاح</span>' : ''}${it.autoBundled ? ' <span class="autotag">🔗 مضاف تلقائيًا مع الباب</span>' : ''}</div>
             </div>
             <div class="qty">×${esc(it.qty)} ${esc(orderUnitLabel_(it))}</div>
             ${it.autoBundled ? '' : `<button class="del edit" data-act="edit-cart-item" data-main="${esc(it.main)}" data-product="${esc(it.product)}">${ico_('editIcon',16)}</button>`}
@@ -6005,7 +6005,12 @@ async function actuallySubmit(){
     warehouse: asText(state.warehouse).trim(),
     note: asText(state.note).trim(),
     // v381: لقطة سعر الوحدة من الكتالوج وقت الإرسال — الورقة بعد كده بتقرا منها
-    items: state.cart.map(it => Object.assign({}, it, { unitPrice: (liveUnitPrice_(it) != null ? liveUnitPrice_(it) : storedUnitPrice_(it)) })),
+    items: state.cart.map(it => Object.assign({}, it, {
+      unitPrice: (liveUnitPrice_(it) != null ? liveUnitPrice_(it) : storedUnitPrice_(it)),
+      // v457: بنعيد حساب التوفر وقت الإرسال (المخزن بقى معروف) عشان الطلب نفسه
+      // يتخزّن وعليه العلامة الصح، مش لقطة وقت الإضافة اللي ممكن تكون قبل اختيار المخزن.
+      unavailable: liveUnavailableFor_(it, asText(state.warehouse).trim()) === true
+    })),
     status: STATUS_RECEIVED,
     forUsername: (state.actingFor && !isUpdate) ? state.actingFor.username : undefined
   };
@@ -6608,7 +6613,12 @@ function previewOrderDraft_(){
     distPhone: asText(state.distPhone).trim(),
     warehouse: asText(state.warehouse).trim(),
     note: asText(state.note).trim(),
-    items: state.cart.map(it => Object.assign({}, it, { unitPrice: (liveUnitPrice_(it) != null ? liveUnitPrice_(it) : storedUnitPrice_(it)) })),
+    items: state.cart.map(it => Object.assign({}, it, {
+      unitPrice: (liveUnitPrice_(it) != null ? liveUnitPrice_(it) : storedUnitPrice_(it)),
+      // v457: بنعيد حساب التوفر وقت الإرسال (المخزن بقى معروف) عشان الطلب نفسه
+      // يتخزّن وعليه العلامة الصح، مش لقطة وقت الإضافة اللي ممكن تكون قبل اختيار المخزن.
+      unavailable: liveUnavailableFor_(it, asText(state.warehouse).trim()) === true
+    })),
     status: STATUS_RECEIVED
   };
 }
@@ -11874,13 +11884,34 @@ function computeUnavailable_(main, product, color){
   }catch(e){ return false; }
 }
 
-// حالة «غير متوفر» لصنف جوه طلب (للصورة/المستندات): بنعتمد على اللقطة اللي اتخزنت وقت الإضافة
-// للسلة (it.unavailable) لو موجودة، وإلا بنحسبها لحظيًا على مخزن الطلب نفسه (مش مخزن الشاشة الحالي).
+// حالة «غير متوفر» لصنف جوه طلب (للصورة/المستندات).
+// ⚠️ v457 (2026-12-23): اللقطة it.unavailable بتتحسب وقت الإضافة للسلة، والمخزن
+// بيتسأل عنه بعد كده وقت الإرسال (وبيتصفّر بعد كل طلب) — فأي صنف بيتضاف والسلة
+// لسه من غير مخزن بيتخزّن false، وبعد ما الموزّع يختار طنطا اللقطة القديمة تفضل
+// هي اللي بتحكم، فالبند اللي رصيده صفر يطلع في الورقة من غير أي علامة.
+// دلوقتي بنحسبها لحظيًا على مخزن الطلب نفسه، واللقطة بقت احتياطي بس لما الحساب
+// اللحظي مش ممكن (كتالوج احتياطي من غير أرصدة، رصيد تحت المراجعة، أو صنف مش
+// موجود في الكتالوج).
 function isItemUnavailableForOrder_(it, order){
-  if(it && typeof it.unavailable === 'boolean') return it.unavailable;
+  if(!it) return false;
+  const live = liveUnavailableFor_(it, (order && order.warehouse) || '');
+  if(live === true) return true;
+  if(live === false) return false;      // الكتالوج بيقول متاح دلوقتي → مفيش علامة
+  return it.unavailable === true;       // مفيش معلومة لحظية → اللقطة
+}
+// حساب التوفر لحظيًا على مخزن معيّن من غير ما نلمس مخزن الشاشة الحالي.
+// بترجّع true / false، أو null لما ميبقاش فيه بيانات رصيد نعتمد عليها.
+function liveUnavailableFor_(it, warehouse){
+  if(!it) return null;
+  if(state.catalogError || state.catalogReviewRequired) return null;
+  const known = !!findCatalogItem(it.main, it.product, it.color)
+    || (!it.color && colorsForProduct(it.main, it.product).length > 0);
+  if(!known) return null;
   const prev = state.warehouse;
-  try{ state.warehouse = (order && order.warehouse) || prev; return computeUnavailable_(it.main, it.product, it.color); }
-  catch(e){ return false; }
+  try{
+    if(warehouse) state.warehouse = warehouse;
+    return computeUnavailable_(it.main, it.product, it.color) === true;
+  }catch(e){ return null; }
   finally{ state.warehouse = prev; }
 }
 
