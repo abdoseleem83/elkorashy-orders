@@ -2091,7 +2091,11 @@ let shortMain=new Set(), shortSub=new Set();
    ولا نص بيانات. ولو الشبكة وقعت، المزامنة بتفضل «مستنية» وبتتعاد لوحدها. */
 const SYNC_KEYS = ['items_v1','gvcodes_v1','units_v1','warehouses_v1','whStock_v1','whShortage_v1','ordMap_v1','gvMap_v1',
   'whOrderDate_v1','whStockAt_v1','customers_v1','monthlySales_v1','monthlySector_v1','monthlyDoors_v1','employees_v1','payData_v1',
-  'paySendCols_v1','payFullCols_v1','invCounts_v1','invDraft_v1','gvOrders_v1','monthlyItems_v1','monthlyWh_v1','salesArchive_v1','custAlias_v1','secCfg_v1','secMove_v1','secMerge_v1','doorCodeMap_v1','doorHide_v1','trialBal_v1','finSeg_v1','finAdj_v1','bonusAksa_v1','distBonus_v1','bonusArchive_v1','distBonusArchive_v1','whTrash_v1','bktMove_v1'];
+  'paySendCols_v1','payFullCols_v1','invCounts_v1','invDraft_v1','gvOrders_v1','monthlyItems_v1','monthlyWh_v1','salesArchive_v1','custAlias_v1','secCfg_v1','secMove_v1','secMerge_v1','doorCodeMap_v1','doorHide_v1','trialBal_v1','finSeg_v1','finAdj_v1','bonusAksa_v1','distBonus_v1','bonusArchive_v1','distBonusArchive_v1','whTrash_v1','bktMove_v1','gvShip_v1','unkMoves_v1'];
+/* v16.61 — مفاتيح بتتزامن كملف واحد: الأحدث يكسب والنسخة القديمة تتحفظ، من غير
+   دمج بند ببند. gvShip_v1 (خطة الحاويتين) صفوفها مالهاش id، فدمجها بند ببند
+   كان ممكن يكرر نفس الصف مرتين لو الجهازين عدّلوا نفس السطر. */
+const NO_MERGE_KEYS = { gvShip_v1: 1 };
 const SYNC_PREFIX = 'elk2:';           // بادئة مفاتيح النسخة الجديدة على السيرفر
 const SYNC_INDEX  = SYNC_PREFIX + 'index';
 /* المزامنة شغّالة تلقائي من غير ما تظبط أي حاجة على أي جهاز:
@@ -2358,6 +2362,8 @@ const SYNC_VARS = {
   bonusAksa_v1: v=>{ bonusData = v; },
   distBonus_v1: v=>{ distBonus = v; }, bonusArchive_v1: v=>{ bonusArchive = v; }, distBonusArchive_v1: v=>{ distBonusArchive = v; }, whTrash_v1: v=>{ whTrash = v; },
   employees_v1: v=>{ employees = v; }, payData_v1: v=>{ payData = v; },
+  gvShip_v1: v=>{ gvShip = null; try{ gvShipRefresh(); }catch(e){} },
+  unkMoves_v1: v=>{ unkMoves = Array.isArray(v)? v : []; },
   invCounts_v1: v=>{ invCounts = v; }, ordMap_v1: v=>{ ordMap = v; }, gvMap_v1: v=>{ gvMap = v; },
   // ⚠️ التلاتة دول كانوا في SYNC_KEYS بس مش في SYNC_VARS — يعني بيتنزّلوا
   // في التخزين المحلي والمتغيّر اللي الشاشة بتقرا منه يفضل القديم، فالبيانات
@@ -2682,6 +2688,26 @@ async function syncNow(quiet){
         const clean=recoverPreviewValue(k,val);
         if(clean!==val) previewRecoveryBackup(k,val);
         val=clean;
+        /* v16.62: حماية خطة الحاوية — لو نسخة الخطة على الجهاز أقدم من اللي على
+           السيرفر (GV_SHIP_VER اتغيّر)، ما نرفعش الافتراضي فوق خطة أحدث: بننزّل
+           نسخة السيرفر وبنحفظها، وبنقول للمستخدم مرة واحدة. */
+        if(k === 'gvShip_v1'){
+          const stored = load('gvShip_v1', null);
+          const myVer = (typeof gvShipSeenVer === 'number' && gvShipSeenVer >= 0)
+            ? gvShipSeenVer : (Number(stored && stored.ver) || 0);
+          const srvNow = await getServer();
+          const srvVer = Number(srvNow && srvNow.ver) || 0;
+          if(srvVer > myVer){
+            try{ localStorage.setItem('_backup_srv_' + k, JSON.stringify(srvNow)); }catch(e){}
+            setLocal(srvNow);
+            syncRevs[k] = theirs; syncPulled[k] = theirs;
+            saveProgress();
+            syncBlocked[k] = Date.now(); save('_syncBlocked_', syncBlocked);
+            syncNoteAttempt_(k);
+            syncTellOnce_(k, 'خطة الحاوية على السيرفر أحدث من نسخة التطبيق — نزّلناها بدل ما نرفع نسخة قديمة');
+            return;
+          }
+        }
         /* v16.28ج: حارس أخير قبل أي رفع — قايمة فاضية ما تمسحش بيانات موجودة على
            السيرفر. بيغطي كل المسارات (رفع مباشر، دمج، استرجاع). إلا لو المستخدم
            قال «امسح فعلًا». وبدل ما الجهاز يفضل ناقص، بينزّل نسخة السيرفر. */
@@ -2710,6 +2736,29 @@ async function syncNow(quiet){
         saveProgress();
       };
       syncStatus('☁️ ' + (++doneN) + '/' + todo.length);
+      /* v16.62: حماية خطة الحاوية قبل أي مسار رفع — لو نسخة الخطة اللي كانت على
+         الجهاز أقدم من اللي على السيرفر (GV_SHIP_VER اتغيّر)، بننزّل خطة السيرفر
+         ونوقف، بدل ما نرفع افتراضي فوق خطة أحدث. */
+      if(k === 'gvShip_v1' && (iChanged || theyChanged)){
+        const srvProbe = await getServer();
+        const srvVer = Number(srvProbe && srvProbe.ver) || 0;
+        const storedPlan = load('gvShip_v1', null);
+        /* الجهاز اللي مالهوش خطة محفوظة بيعتبر على نسخة التطبيق الحالية (مش أقدم) */
+        const myVer = (typeof gvShipSeenVer === 'number' && gvShipSeenVer > 0)
+          ? gvShipSeenVer : (Number(storedPlan && storedPlan.ver) || GV_SHIP_VER);
+        if(srvProbe !== undefined && srvVer > myVer){
+          /* نسخة الجهاز بتتحفظ برضه قبل ما ننزّل خطة السيرفر — مفيش حاجة تضيع */
+          try{ localStorage.setItem('_backup_' + k + '_' + mine, JSON.stringify(load('gvShip_v1', null))); }catch(e){}
+          try{ localStorage.setItem('_backup_srv_' + k, JSON.stringify(srvProbe)); }catch(e){}
+          setLocal(srvProbe);
+          syncRevs[k] = theirs; syncPulled[k] = theirs;
+          saveProgress();
+          syncBlocked[k] = Date.now(); save('_syncBlocked_', syncBlocked);
+          syncNoteAttempt_(k);
+          syncTellOnce_(k, 'خطة الحاوية على السيرفر أحدث من نسخة التطبيق — نزّلناها بدل ما نرفع نسخة قديمة');
+          continue;
+        }
+      }
       if(iChanged && !theyChanged){
         const v = load(k, null);
         if(isEmptyVal(v) && !syncForceClearKeys[k]){
@@ -2750,9 +2799,17 @@ async function syncNow(quiet){
         const me = load(k, null);
         if(srv === undefined){ await pushVal(me, mine); writeBase(k, me); }
         else {
-          const r = merge3(recoverPreviewValue(k,me), srv, recoverPreviewValue(k,readBase(k)), mine >= theirs);
+          const meC = recoverPreviewValue(k,me);
+          const r = NO_MERGE_KEYS[k]
+            ? { val: (mine >= theirs ? meC : srv), clash: JSON.stringify(meC) !== JSON.stringify(srv) }
+            : merge3(meC, srv, recoverPreviewValue(k,readBase(k)), mine >= theirs);
           const rev = Math.max(mine, theirs) + 1;
-          if(r.clash){ save('_backup_' + k + '_' + mine, me); clash.push(k); }
+          if(r.clash){
+            save('_backup_' + k + '_' + mine, me);
+            /* مفتاح ملف واحد: الخاسر ممكن يكون نسخة السيرفر — بنحفظها على الجهاز كمان */
+            if(NO_MERGE_KEYS[k]){ try{ save('_backup_srv_' + k, srv); }catch(e){} }
+            clash.push(k);
+          }
           setLocal(r.val);
           syncRevs[k] = rev;
           await pushVal(r.val, rev);
@@ -9393,9 +9450,13 @@ const GV_SHIP_DEF = [
   ["ISP M300-SUR","سبلونة 30 جرار ISP M300-SUR",20,0.12833,2000,2]
 ];
 let gvShip = null;
+/* v16.62: نسخة الخطة اللي كانت على الجهاز فعلاً (قبل أي استرجاع للافتراضي).
+   بتتستخدم عشان ما نرفعش افتراضي فوق خطة أحدث على السيرفر. */
+let gvShipSeenVer = -1;
 function gvShipData(){
   if(!gvShip){
     const v=load('gvShip_v1', null);
+    gvShipSeenVer = Number(v && v.ver) || 0;
     gvShip = (v && v.rows && v.rows.length && v.ver===GV_SHIP_VER) ? v
       : {ver:GV_SHIP_VER, cap:GV_SHIP_CAP, cont:GV_SHIP_CONT,
          rows:GV_SHIP_DEF.map(x=>({code:x[0],name:x[1],pc:x[2],w:x[3],qty:x[4],c:x[5]}))};
