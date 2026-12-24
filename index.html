@@ -2990,7 +2990,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v488';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v489';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v358';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -10756,7 +10756,6 @@ function shqMigrateLegacy_(wh){
       moved = true;
     });
   }catch(e){}
-  if(moved) shqSyncPush_();
 }
 function shqStampLegacyRows_(){
   // أي سطر قديم (اتكتب قبل المزامنة) مالهوش وقت — بنختمه عشان يطلع للسيرفر بدل ما يتجاهله
@@ -10767,10 +10766,9 @@ function shqStampLegacyRows_(){
     if(Number(S.qty[k]) > 0 && !Number(S.ts[k])){ S.ts[k] = now; changed = true; }
   });
   state._shqSnap = Object.assign({}, S.qty);
-  if(changed){ shqWriteLocal_(); shqSyncPush_(); }
+  if(changed){ shqWriteLocal_(); }
 }
 function shqLoad_(){
-  setTimeout(function(){ shqSyncPull_(); }, 0);
   const _wh = shqWh_();
   shqMigrateLegacy_(_wh);
   try{
@@ -10812,66 +10810,10 @@ function shqSave_(){
   shqWriteLocal_();
   // v488: مسودة النواقص بقت بتتزامن مع الأجهزة التانية (elk_shortage2_<المخزن>)
   try{ invSyncTouch_([shqStoreKey_()]); }catch(e){}
-  if(touched) shqSyncPush_();
 }
 
-// ═══ v462: مزامنة طلب النواقص بين الأجهزة (مفتاح: المستخدم + المخزن) ═══
-// قبل كده كان localStorage بس، فالتليفون ما كانش بيشوف طلب الكمبيوتر.
-// كل سطر معاه وقته، والحذف بيتسجل كـ«محذوف» بوقته — فمفيش شغل بيضيع لو جهازين
-// عدّلوا في نفس الوقت، والسطر الممسوح مايرجعش من جهاز تاني لسه معاه نسخة قديمة.
-// ولو السيرفر لسه مايعرفش الأكشن، كل النداءات بتفشل بهدوء والشاشة بتكمل محلي.
-let shqPushTimer_ = null;
-function shqDocRows_(){
-  const S = state.shortage || {};
-  const q = S.qty || {}, ts = S.ts || {}, del = S.del || {};
-  const keys = {};
-  Object.keys(q).forEach(function(k){ keys[k] = 1; });
-  Object.keys(ts).forEach(function(k){ keys[k] = 1; });
-  return Object.keys(keys).map(function(k){
-    return { k:k, q:Number(q[k])||0, t:Number(ts[k])||0, d: del[k] ? 1 : 0 };
-  }).filter(function(r){ return r.t > 0; });
-}
-function shqApplyServerRows_(rows){
-  const S = state.shortage || (state.shortage = {});
-  S.qty = S.qty || {}; S.ts = S.ts || {}; S.del = S.del || {};
-  (rows || []).forEach(function(r){
-    const k = String((r && r.k) || ''); if(!k) return;
-    const t = Number(r.t) || 0;
-    if((S.ts[k] || 0) >= t) return;      // المحلي أحدث — مانلمسوش
-    S.ts[k] = t;
-    if(r.d){ delete S.qty[k]; S.del[k] = 1; }
-    else if(Number(r.q) > 0){ S.qty[k] = Number(r.q); delete S.del[k]; }
-    else { delete S.qty[k]; delete S.del[k]; }
-  });
-  state._shqSnap = Object.assign({}, S.qty);
-}
-async function shqSyncPull_(){
-  if(!getUserToken()) return false;
-  const wh = shqWh_();
-  try{
-    const r = await apiPost({ action:'shortageGet', token:getUserToken(), warehouse:wh });
-    if(!r || r.ok === false) return false;
-    const before = JSON.stringify(state.shortage.qty || {});
-    shqApplyServerRows_(r.rows || []);
-    shqWriteLocal_();
-    if(JSON.stringify(state.shortage.qty || {}) !== before && state.view === 'shortage') render();
-    return true;
-  }catch(e){ return false; }
-}
-function shqSyncPush_(){
-  if(shqPushTimer_) clearTimeout(shqPushTimer_);
-  shqPushTimer_ = setTimeout(function(){ shqSyncPushNow_(); }, 1200);
-}
-async function shqSyncPushNow_(){
-  if(!getUserToken()) return;
-  const rows = shqDocRows_();
-  if(!rows.length) return;
-  const wh = shqWh_();
-  try{
-    const r = await apiPost({ action:'shortageSave', token:getUserToken(), warehouse:wh, rows:rows });
-    if(r && r.ok){ shqApplyServerRows_(r.rows || []); shqWriteLocal_(); }
-  }catch(e){ /* السيرفر لسه مايعرفش المزامنة — الشاشة شغالة محلي عادي */ }
-}
+// v489: اتشال بلوك مزامنة النواقص القديمة (shortageGet/shortageSave على سيرفر الطلبات).
+// المسودة بقت بتتزامن من خلال elk_shortage2_<المخزن> مع باقي مفاتيح المزامنة.
 function shqRowId_(it){ return [it.main, it.product, it.color||''].join('|'); }
 function shqGroupsSel_(){ const S = state.shortage || {}; return Array.isArray(S.groups) ? S.groups : []; }
 function shqColorsSel_(){ const S = state.shortage || {}; return Array.isArray(S.colors) ? S.colors : []; }
