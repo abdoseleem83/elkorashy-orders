@@ -2929,7 +2929,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v472';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v473';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v358';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -11326,22 +11326,35 @@ function invGroups_(){
   return Array.from(set);
 }
 function invFmt_(n){ return String(Math.round((Number(n)||0)*100)/100); }
-/* v471: الرصيد بثلاث حاجات جنب بعض — عود، لفة، ومحتوى اللفة (من rollQty بتاع الصنف) */
-function invRollsWord_(n){
+/* v471: الرصيد بثلاث حاجات جنب بعض — الوحدة الصغيرة، الوحدة الكبيرة، ومحتوى الوحدة الكبيرة
+   v473: الوحدة بتتبع مجموعة الصنف: القطاعات بالعود/اللفة، والباقي (إكسسوارات · ماكينات ·
+   حشوات · شاتر · تصنيع · أبواب WPC · جيفز …) بالقطعة/الكرتونة. */
+const INV_ROLL_GROUP_WORDS_ = ['قطاع','كرافت','كومبن','نيو لاين'];
+function invIsRollGroup_(it){
+  const g = String((it && it.mainGroup) || '');
+  if(!g) return false;
+  return INV_ROLL_GROUP_WORDS_.some(w=>g.indexOf(w)>=0);
+}
+function invUnitWords_(it){
+  return invIsRollGroup_(it)
+    ? { big:'لفة', small:'عود', content:'محتوى اللفة' }
+    : { big:'كرتونة', small:'قطعة', content:'محتوى الكرتونة' };
+}
+function invBigWord_(n, bigName){
   const v = Number(n);
   if(!isFinite(v)) return '';
-  if(v===1) return 'لفة واحدة';
-  if(v===2) return 'لفتين';
-  if(v>2 && v<=10) return invFmt_(v)+' لفّات';
-  return invFmt_(v)+' لفة';
+  if(v===1) return bigName+' واحدة';
+  if(v===2) return bigName==='لفة' ? 'لفتين' : 'كرتونتين';
+  if(v>2 && v<=10) return invFmt_(v)+' '+(bigName==='لفة' ? 'لفّات' : 'كراتين');
+  return invFmt_(v)+' '+bigName;
 }
-function invBalHtml_(book, rollQty){
+function invBalHtml_(book, rollQty, it){
   const rq = Number(rollQty)||0;
   if(book==null) return 'الرصيد <b>—</b>';
   const b = Number(book)||0;
-  // لو الصنف بيتحسب باللفة (محتوى أكبر من ١) نعرض التلاتة، وإلا القطعة بس — مفيش قسمة على صفر
-  if(rq>1) return `الرصيد <b>${invFmt_(b)} عود</b> · <b>${invRollsWord_(b/rq)}</b> · محتوى اللفة <b>${invFmt_(rq)}</b>`;
-  return `الرصيد <b>${invFmt_(b)} قطعة</b>`;
+  const u = invUnitWords_(it);
+  if(rq>1) return `الرصيد <b>${invFmt_(b)} ${u.small}</b> · <b>${invBigWord_(b/rq, u.big)}</b> · ${u.content} <b>${invFmt_(rq)}</b>`;
+  return `الرصيد <b>${invFmt_(b)} ${u.small}</b>`;
 }
 /* v470: الفرق المباشر — بيتحسب من المسودة لحظة الكتابة، من غير حفظ */
 function invActualOf_(v){
@@ -11422,6 +11435,7 @@ function renderInventoryView(){
 
 function invInputsHtml_(row, whId, disabled){
   const it = row.it, rq = Number(it.rollQty)||1;
+  const u = invUnitWords_(it);
   const v = row.val||{};
   const dis = disabled?' disabled':'';
   // v470: type=text + inputmode=numeric — «number» مع تحديد النص عند الوقوف كانوا
@@ -11429,8 +11443,8 @@ function invInputsHtml_(row, whId, disabled){
   const num = 'type="text" inputmode="numeric" autocomplete="off" maxlength="7"';
   if(rq>1){
     return `<div class="inv-in">
-      <label><span>لفة</span><input ${num} value="${v.big!=null?esc(v.big):''}" data-act="inv-draft" data-name="${esc(it.name)}" data-kind="big"${dis}></label>
-      <label><span>عود</span><input ${num} value="${v.small!=null?esc(v.small):''}" data-act="inv-draft" data-name="${esc(it.name)}" data-kind="small"${dis}></label>
+      <label><span>${u.big}</span><input ${num} value="${v.big!=null?esc(v.big):''}" data-act="inv-draft" data-name="${esc(it.name)}" data-kind="big"${dis}></label>
+      <label><span>${u.small}</span><input ${num} value="${v.small!=null?esc(v.small):''}" data-act="inv-draft" data-name="${esc(it.name)}" data-kind="small"${dis}></label>
     </div>`;
   }
   return `<div class="inv-in">
@@ -11450,7 +11464,7 @@ function renderInvEntryList_(){
     <div class="shq-row inv-row">
       <div class="inv-main">
         <div class="inv-name">${esc(r.it.name)}</div>
-        <div class="inv-bal">${invBalHtml_(r.book, r.it.rollQty)}<span class="inv-diffbox" data-diffname="${esc(r.it.name)}">${invDiffHtml_(r.book, invActualOf_(r.val))}</span></div>
+        <div class="inv-bal">${invBalHtml_(r.book, r.it.rollQty, r.it)}<span class="inv-diffbox" data-diffname="${esc(r.it.name)}">${invDiffHtml_(r.book, invActualOf_(r.val))}</span></div>
         ${invInputsHtml_(r, wh.id, false)}
       </div>
       <button type="button" class="inv-save" data-act="inv-save" data-name="${esc(r.it.name)}" title="حفظ ونقله لتم الجرد" aria-label="حفظ">${ico_('checkCircle',19)}</button>
