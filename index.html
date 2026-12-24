@@ -12252,7 +12252,7 @@ function orderSheetHTMLRaw_(order, opts){
   const si = statusInfo_(order.status);
   const ph = orderPhones_(order);
   const sections = sheetSections_(items);
-  const th = 'border:1px solid #DCE4EC;background:#EAF3FB;padding:9px 6px;text-align:center;font-size:12.6px;color:#002050;font-weight:800;line-height:1.5;vertical-align:middle;';
+  const th = 'border:1px solid #DCE4EC;background:#EAF3FB;padding:6px 4px;text-align:center;font-size:12.2px;color:#002050;font-weight:800;line-height:1.35;vertical-align:middle;white-space:nowrap;';
   const td = 'border:1px solid #DCE4EC;padding:8px 6px;text-align:center;font-size:13px;color:#0F1F38;line-height:1.5;vertical-align:middle;';
   // v381: أعمدة السعر والإجمالي بتظهر بس لو الأصناف معاها سعر متسجل (طلبات جديدة).
   // الطلبات القديمة اللي اتسجلت قبل كده مفيش فيها سعر — بتفضل زي ما هي.
@@ -12298,7 +12298,7 @@ function orderSheetHTMLRaw_(order, opts){
         + '<td style="' + tdr + ';text-align:right;padding:4px 6px;font-weight:700;font-size:12.4px;line-height:1.3;">'
         +   (shape || '') + esc(mergedProductName_(it.product))
         + '</td>'
-        + '<td style="' + tdr + ';padding:4px 4px;white-space:nowrap;overflow:hidden;">'
+        + '<td style="' + tdr + ';padding:4px 4px;white-space:normal;line-height:1.25;">'
         +   esc(it.color || '—')
         +   (isItemUnavailableForOrder_(it, order) ? '<span style="color:#C0261F;font-weight:800;font-size:9.4px;"> · غير متوفر</span>' : '')
         + '</td>'
@@ -12348,10 +12348,10 @@ function orderSheetHTMLRaw_(order, opts){
     + '</div>'
     + '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">'
     +   '<thead><tr><th style="' + th + 'width:34px;">م</th><th style="' + th + '">الصنف</th>'
-      + '<th style="' + th + 'width:' + (showPrice ? 118 : 124) + 'px;">اللون</th>'
-      + '<th style="' + th + 'width:' + (showPrice ? 46 : 58) + 'px;">الكمية</th>'
-      + '<th style="' + th + 'width:' + (showPrice ? 54 : 66) + 'px;">الوحدة</th>'
-      + (showPrice ? '<th style="' + th + 'width:70px;">السعر</th><th style="' + th + 'width:80px;">الإجمالي</th>' : '')
+      + '<th style="' + th + 'width:' + (showPrice ? 112 : 120) + 'px;">اللون</th>'
+      + '<th style="' + th + 'width:' + (showPrice ? 62 : 70) + 'px;">الكمية</th>'
+      + '<th style="' + th + 'width:' + (showPrice ? 68 : 76) + 'px;">الوحدة</th>'
+      + (showPrice ? '<th style="' + th + 'width:76px;">السعر</th><th style="' + th + 'width:88px;">الإجمالي</th>' : '')
     + '</tr></thead>'
     +   '<tbody>' + rows.join('') + '</tbody>'
     + '</table>'
