@@ -10460,7 +10460,19 @@ function bnPay(kind, id){
 }
 function bnPayDo(kind, id){
   const arr=bnArr(kind), e=arr.find(x=>x.id===id); if(!e) return;
-  e.paid=true; e.paidAt=todayStr(); save(bnKey(kind), arr); closeSheet();
+  // v16.72: نتأكد إن الفترة الحالية اتحفظت في الأرشيف قبل ما نعلّمها متصرف
+  bnArchUpsert(kind);
+  // bnArchUpsert بيستبدل عنصر الأرشيف بنسخة جديدة، فبناخد العنصر تاني بالـid
+  const t = arr.find(x=>x.id===id) || e;
+  t.paid=true; t.paidAt=todayStr(); save(bnKey(kind), arr); closeSheet();
+  // v16.72: لو اللي اتصرف هو الفترة اللي شغال عليها دلوقتي، الورقة تتفضى
+  // تبدأ من أول وجديد (الأرشيف محفوظ، ومفيش أي بيانات بتضيع) — قبل كده كانت
+  // الشاشة بتفضل زي ما هي بنفس الملفات والأرقام بعد «تم الصرف».
+  const cur = kind==='aksa'? bonusData : distBonus;
+  if(String(cur.period||'').trim() === String(e.period||'').trim()){
+    if(kind==='aksa'){ bonusData = {period:'', files:{}, rates:{}, itemLine:{}}; save('bonusAksa_v1', bonusData); }
+    else { distBonus = {period:'', files:{}, cfg:{}, show:{}}; save('distBonus_v1', distBonus); }
+  }
   toast('«'+e.period+'» اتصرف واتحط في الأرشيف'); render();
 }
 function bnUnpay(kind, id){
