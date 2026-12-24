@@ -2709,6 +2709,125 @@ html[data-theme="light"] .sh-price .sp b{color:#C62828!important;-webkit-text-fi
 html[data-theme="light"] .card .sh-price .sp i,
 html[data-theme="light"] .sh-price .sp i{color:#6B5548!important;-webkit-text-fill-color:#6B5548!important;}
 html[data-theme="dark"] .card .pt-price .pp b{color:#C62828!important;-webkit-text-fill-color:#C62828!important;}
+/* ═══ v475 — الإعدادات بشكل التصميم (شاشة كاملة) ═══ */
+.toolscrim.toolscrim475{position:fixed;inset:0;z-index:299!important;}
+.toolpanel.toolpanel475{
+  position:fixed;inset:0;z-index:300!important;width:100%;max-width:none;height:100%;max-height:none;border-radius:0;
+  background:#EEF2F9;padding:0;display:flex;flex-direction:column;overflow:hidden;z-index:95;
+  animation:stslidein .18s ease both;
+}
+@keyframes stslidein{from{opacity:.6;transform:translateY(8px)}to{opacity:1;transform:none}}
+html[data-theme="dark"] .toolpanel.toolpanel475{background:var(--bg,#0B1220);}
+.toolpanel475 .st-head{
+  display:flex;align-items:center;gap:10px;padding:14px 16px 12px;background:#F7F9FD;
+  border-bottom:1px solid #E4EAF3;flex:0 0 auto;
+}
+html[data-theme="dark"] .toolpanel475 .st-head{background:var(--surface,#111A2C);border-color:var(--line,#22304A);}
+.toolpanel475 .st-ht{flex:1;min-width:0;text-align:center;}
+.toolpanel475 .st-ht b{display:block;font-size:19px;font-weight:900;color:#0B1B3A;}
+.toolpanel475 .st-ht small{display:block;font-size:12px;color:#6B7A99;font-weight:700;margin-top:1px;}
+html[data-theme="dark"] .toolpanel475 .st-ht b{color:var(--ink,#E8EEF9);}
+html[data-theme="dark"] .toolpanel475 .st-ht small{color:var(--muted,#93A3BC);}
+.toolpanel475 .st-back{
+  flex:0 0 auto;width:38px;height:38px;border-radius:12px;border:1px solid #DCE4F0;background:#fff;
+  color:#0B1B3A;display:flex;align-items:center;justify-content:center;cursor:pointer;
+}
+.toolpanel475 .st-back svg{transform:none;}
+html[data-theme="dark"] .toolpanel475 .st-back{background:var(--surface2,#16213A);border-color:var(--line,#22304A);color:var(--ink,#E8EEF9);}
+.toolpanel475 .st-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;padding:14px 14px 26px;}
+.toolpanel475 .st-profile{
+  display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #E7EDF6;border-radius:20px;
+  padding:14px;box-shadow:0 2px 8px rgba(16,42,84,.05);margin-bottom:16px;
+}
+html[data-theme="dark"] .toolpanel475 .st-profile{background:var(--card,#131E33);border-color:var(--line,#22304A);}
+.toolpanel475 .st-av{
+  flex:0 0 auto;width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,#16407F,#0B2557);
+  color:#fff;display:flex;align-items:center;justify-content:center;
+}
+.toolpanel475 .st-pi{flex:1;min-width:0;}
+.toolpanel475 .st-pi b{display:block;font-size:16.5px;font-weight:900;color:#0B1B3A;}
+.toolpanel475 .st-pi small{display:block;font-size:12.4px;color:#6B7A99;font-weight:700;margin-top:2px;}
+html[data-theme="dark"] .toolpanel475 .st-pi b{color:var(--ink,#E8EEF9);}
+html[data-theme="dark"] .toolpanel475 .st-pi small{color:var(--muted,#93A3BC);}
+.toolpanel475 .st-sec{font-size:12.5px;font-weight:900;color:#C2410C;margin:0 4px 7px;}
+html[data-theme="dark"] .toolpanel475 .st-sec{color:#F59E0B;}
+.toolpanel475 .st-group{background:#fff;border:1px solid #E7EDF6;border-radius:18px;overflow:hidden;margin-bottom:16px;box-shadow:0 2px 8px rgba(16,42,84,.04);}
+html[data-theme="dark"] .toolpanel475 .st-group{background:var(--card,#131E33);border-color:var(--line,#22304A);}
+.toolpanel475 .st-row{
+  width:100%;display:flex;align-items:center;gap:11px;padding:12px 13px;background:transparent;border:0;
+  border-bottom:1px solid #EEF2F8;font-family:inherit;text-align:right;cursor:pointer;
+}
+.toolpanel475 .st-row:last-child{border-bottom:0;}
+.toolpanel475 .st-row.static{cursor:default;}
+html[data-theme="dark"] .toolpanel475 .st-row{border-bottom-color:var(--line,#22304A);}
+.toolpanel475 .st-ic{
+  flex:0 0 auto;width:38px;height:38px;border-radius:12px;background:#F1F5FC;color:#16407F;
+  display:flex;align-items:center;justify-content:center;
+}
+html[data-theme="dark"] .toolpanel475 .st-ic{background:var(--surface2,#16213A);color:#93B4E8;}
+.toolpanel475 .st-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;}
+.toolpanel475 .st-tx b{font-size:14px;font-weight:800;color:#0F1F38;}
+.toolpanel475 .st-tx small{font-size:11.6px;color:#6B7A99;font-weight:600;}
+html[data-theme="dark"] .toolpanel475 .st-tx b{color:var(--ink,#E8EEF9);}
+html[data-theme="dark"] .toolpanel475 .st-tx small{color:var(--muted,#93A3BC);}
+.toolpanel475 .st-chev{flex:0 0 auto;color:#9AA8BE;display:flex;}
+.toolpanel475 .st-chev svg{transform:none;}
+.toolpanel475 .st-val{flex:0 0 auto;font-size:12.6px;font-weight:800;color:#16407F;}
+html[data-theme="dark"] .toolpanel475 .st-val{color:#93B4E8;}
+.toolpanel475 .st-pill{
+  flex:0 0 auto;font-size:11.4px;font-weight:900;padding:5px 10px;border-radius:999px;
+  background:#EDF2FA;color:#5B6B85;font-style:normal;
+}
+.toolpanel475 .st-pill.on{background:#E3F5EA;color:#137A44;}
+.toolpanel475 .st-pill.off{background:#F1F4F9;color:#7A8798;}
+.toolpanel475 .st-pill.ok{background:#E7EDFB;color:#1B4CA8;}
+.toolpanel475 .st-pill.warn{background:#FDECEC;color:#B42318;}
+.toolpanel475 .st-logout{
+  width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:14px;
+  background:#fff;border:1px solid #F0D9D9;border-radius:18px;color:#B42318;font-family:inherit;
+  font-size:14.5px;font-weight:900;cursor:pointer;
+}
+html[data-theme="dark"] .toolpanel475 .st-logout{background:var(--card,#131E33);border-color:#4A2530;color:#F87171;}
+
+/* ═══ v475 — ورقة الصنف بشكل التصميم (ألوان كروت كبيرة + شريط الكمية) ═══ */
+.sh-pickhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 2px 6px;}
+.sh-pickttl{font-size:14.5px;font-weight:900;color:#0B1B3A;}
+.sh-pickhint{font-size:11.4px;font-weight:700;color:#6B7A99;}
+html[data-theme="dark"] .sh-pickttl{color:var(--ink,#E8EEF9);}
+html[data-theme="dark"] .sh-pickhint{color:var(--muted,#93A3BC);}
+.sh-colorpanel{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;}
+.sh-rows{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+.sh-row{
+  display:grid!important;grid-template-columns:1fr auto;align-items:center;gap:8px;
+  background:#fff;border:1.5px solid #E3E9F2;border-radius:16px;padding:11px 12px;min-height:74px;
+  box-shadow:0 1px 3px rgba(16,42,84,.05);
+}
+.sh-row+.sh-row{margin-top:0!important;}
+.sh-row.stok{background:#EFF8F1;border-color:#BFE3CB;}
+.sh-row.unav{background:#FDF0F0;border-color:#F3C9C9;opacity:1!important;}
+.sh-row.off{background:#F6F7FA;border-color:#E3E7EE;opacity:1!important;}
+.sh-row.pick{background:#EDF3FE;border-color:#16407F;box-shadow:0 0 0 1px #16407F inset;}
+.sh-row .sh-cname{align-items:flex-start;text-align:right;gap:2px;}
+.sh-row .sh-cname b{font-size:14px;font-weight:900;color:#0F1F38;}
+.sh-row .sh-cname small{font-size:11px;font-weight:800;color:#137A44;}
+.sh-row.unav .sh-cname small{color:#C02626!important;}
+.sh-row .sh-cdot{width:22px;height:22px;border-radius:7px;border:1.5px solid rgba(0,0,0,.14);}
+.sh-ctl{grid-column:1/-1;display:flex;align-items:center;gap:6px;width:100%;}
+.sh-ctl .sh-pick,.sh-ctl .sh-add,.sh-ctl .sh-off{flex:1 1 auto;width:100%;height:34px;}
+.sh-ctl .sh-pm{flex:0 0 34px;height:34px;}
+.sh-ctl .sh-qin{flex:1 1 auto;width:auto;height:34px;}
+.sh-ctl .sh-units{flex:0 0 auto;}
+html[data-theme="dark"] .sh-row{background:var(--card,#131E33);border-color:var(--line,#22304A);}
+html[data-theme="dark"] .sh-row.stok{background:#12281C;border-color:#24503A;}
+html[data-theme="dark"] .sh-row.unav{background:#2A1618;border-color:#5A2A2E;}
+html[data-theme="dark"] .sh-row.pick{background:#16233C;border-color:#5C8CE0;}
+html[data-theme="dark"] .sh-row .sh-cname b{color:var(--ink,#E8EEF9);}
+/* مساحة شريط التنقل تحت شاشة الإعدادات */
+.toolpanel.toolpanel475{bottom:calc(var(--navh,76px) + 10px)!important;}
+.sh-row.unav .sh-cdot{background:var(--dc,#E3E9F2)!important;border-color:#E11D48!important;box-shadow:0 0 0 2px #FBE0E0!important;}
+.sh-pickhead{gap:10px;}
+.sh-pickhint{font-size:10.8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+
 </style>
 <style>/* Presentation-only sector frames. No order/auth/storage changes. */
 html .sgridpanel .homesectors{grid-auto-rows:auto!important;align-items:stretch!important;}html .sgridpanel .homesectors .sico.haslogo{height:auto!important;min-height:0!important;align-self:stretch!important;}html .sgridpanel .homesectors .sico.haslogo .sico-logo{width:100%!important;height:auto!important;aspect-ratio:1.7!important;min-height:0!important;padding:6px!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;}html .sgridpanel .homesectors .sico.haslogo .sico-logo .slogo{display:block!important;width:100%!important;height:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;border-radius:8px!important;}
@@ -2952,6 +3071,59 @@ html[data-theme="dark"] .cartfab{background:var(--surface2);color:#EAF2FF;}
 .reploading .sp{width:30px;height:30px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--navy);animation:repspin .8s linear infinite;}
 @keyframes repspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.reploading .sp{animation:none}}
+
+/* ═══ v475 — كروت الكتالوج بشكل التصميم (لازم تكون بعد قواعد v2027 عشان تكسب) ═══ */
+html .productgrid .pcard.pt{
+  background:#fff!important;border:1px solid #E9EFF7!important;border-radius:18px!important;
+  box-shadow:0 2px 10px rgba(16,42,84,.05)!important;padding:10px 8px 10px!important;
+}
+html .productgrid > .pcard.pt:nth-child(even){background:#fff!important;border-color:#E9EFF7!important;}
+html[data-theme="dark"] .productgrid .pcard.pt{background:var(--card)!important;border-color:var(--line)!important;}
+html[data-theme="dark"] .productgrid > .pcard.pt:nth-child(even){background:var(--card)!important;border-color:var(--line)!important;}
+.productgrid .pcard.pt .pt-av{
+  display:inline-block!important;align-self:center!important;margin:4px 0 2px!important;
+  padding:3px 10px!important;border-radius:999px!important;
+  background:#EEF7F0!important;color:#1E7A45!important;font-size:10.8px!important;font-weight:800!important;
+  white-space:nowrap!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;
+  font-style:normal!important;width:auto!important;
+}
+.productgrid .pcard.pt .pt-av.out{background:#FDECEC!important;color:#B42318!important;}
+.productgrid .pcard.pt .pt-name{color:var(--ink)!important;}
+html[data-theme="dark"] .productgrid .pcard.pt .pt-name{color:var(--ink)!important;}
+.productgrid .pcard.pt .pt-tag{background:#E8F1FE!important;color:#123C86!important;border-radius:999px!important;}
+html[data-theme="dark"] .productgrid .pcard.pt .pt-av{background:rgba(30,142,62,.18)!important;color:#7EE2A8!important;}
+html[data-theme="dark"] .productgrid .pcard.pt .pt-av.out{background:rgba(220,38,38,.2)!important;color:#FFA9A0!important;}
+
+/* ═══ v475 — طلباتي والسلة بشكل التصميم ═══ */
+.ordercard .adminbtnrow-compact{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:7px;}
+.ordercard .adminbtnrow-compact .delbtn{
+  width:100%;min-width:0;padding:10px 2px;font-size:11.4px;font-weight:800;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;gap:4px;background:#F4F7FC;border:1px solid #E3E9F2;color:var(--navy);
+}
+.ordercard .adminbtnrow-compact .delbtn.reorder{background:#FDF3DF;border-color:#F2DCAE;color:#8A5A00;}
+.ordercard .adminbtnrow-compact .delbtn svg{width:14px;height:14px;}
+html[data-theme="dark"] .ordercard .adminbtnrow-compact .delbtn{background:var(--surface2);border-color:var(--line);color:var(--ink);}
+/* السلة / المعاينة: ورقة بيضا بحواف مدوّرة وزرار إرسال كحلي */
+.previewmodal{border-radius:24px!important;overflow:hidden;box-shadow:0 18px 50px rgba(6,20,50,.35)!important;}
+.previewhead{background:#fff!important;color:var(--navy)!important;border-bottom:1px solid #E9EFF7!important;font-weight:800!important;}
+.previewhead .previewclose{color:var(--navy)!important;}
+html[data-theme="dark"] .previewhead{background:var(--card)!important;color:var(--ink)!important;}
+.previewfoot{background:#fff!important;border-top:1px solid #E9EFF7!important;}
+html[data-theme="dark"] .previewfoot{background:var(--card)!important;border-color:var(--line)!important;}
+.previewfoot .submitbtn{
+  background:linear-gradient(135deg,#123C86,#0B2A63)!important;color:#fff!important;border:0!important;border-radius:14px!important;
+  font-weight:800!important;
+}
+.previewfoot .savebtn{background:#fff!important;border:1.5px solid #D6E0EE!important;color:var(--navy)!important;border-radius:14px!important;font-weight:800!important;}
+
+html:is([data-theme="light"],[data-theme="dark"]) .previewfoot .submitbtn{
+  background:linear-gradient(135deg,#123C86,#0B2A63)!important;color:#fff!important;border:0!important;
+  border-radius:14px!important;box-shadow:0 8px 20px rgba(10,42,99,.28)!important;
+}
+html:is([data-theme="light"],[data-theme="dark"]) .previewfoot .savebtn{
+  background:#fff!important;color:var(--navy)!important;border:1.5px solid #D6E0EE!important;border-radius:14px!important;box-shadow:none!important;
+}
+html[data-theme="dark"]:is([data-theme="dark"]) .previewfoot .savebtn{background:var(--surface2)!important;color:var(--ink)!important;border-color:var(--line)!important;}
 </style>
 
 </head>
@@ -3460,6 +3632,7 @@ const ICONS_ = {
   bellIcon: '<path d="M6 8a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
   fileIcon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/>',
   installIcon: '<path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/>',
+  chevronLeft: '<path d="m15 5-7 7 7 7"/>',
   cloudRefresh: '<path d="M12 13v8l-4-4"/><path d="m12 21 4-4"/><path d="M4.393 15.269A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.436 8.284"/>',
   paletteIcon: '<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2Z"/>',
   plusCircle: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8"/><path d="M8 12h8"/>',
@@ -8655,7 +8828,16 @@ function renderHeader(){
   // 🏠 في الرئيسية الهيدر بيبقى بتاع الترحيب (اتجاه أ): لوجو EK + «أهلاً، الاسم» + المخزن
   const onHome_ = state.view==='home' && state.currentUser && !isAdminUser_;
   const homeName_ = asText(state.currentUser && state.currentUser.distName) || asText(state.currentUser && state.currentUser.username) || '';
-  const brandHtml_ = onHome_ ? `
+  const onCatalog_ = state.view==='order' && state.currentUser && !isAdminUser_ && !!state.mainGroup;
+  const catalogCount_ = onCatalog_ ? ((homeSectorStats_().per.get(state.mainGroup)) || 0) : 0;
+  const brandHtml_ = onCatalog_ ? `
+    <div class="brand homebrand v475">
+      <div class="brandtxt">
+        <h1>${esc(state.mainGroup)}</h1>
+        <p class="sub">${catalogCount_} صنف · اختار اللون والكمية</p>
+      </div>
+      <span class="hb-logo475">${sectorLogo_(state.mainGroup) ? `<img src="${sectorLogo_(state.mainGroup)}" alt="${esc(state.mainGroup)}" onerror="this.style.display='none'">` : `<span style="background:${sectorGrad_(state.mainGroup)};width:100%;height:100%;display:flex;align-items:center;justify-content:center;">${sectorIconSvg_(state.mainGroup,20)}</span>`}</span>
+    </div>` : onHome_ ? `
     <div class="brand homebrand v475">
       <div class="brandtxt">
         <h1>القرشي</h1>
@@ -8749,28 +8931,60 @@ async function restoreBackup359_(file){
 function renderToolsPanel_(){
   if(!state.toolsOpen) return '';
   const bioOn = isBiometricEnabledForCurrentUser();
-  // v445 (بطلب صريح): «المزيد» بقت «الإعدادات» وفيها الإعدادات بس.
-  // الطلبات الواردة وطلبات الموافقة وإدارة الأصناف اتنقلوا لشاشة الإدارة.
+  const u = state.currentUser || {};
+  const nm = asText(u.distName) || asText(u.username) || 'حسابي';
+  const uname = asText(u.username) || '';
+  const role = isClientAccount() ? 'عميل' : 'موزع';
+  const pc = pendingCount_();
+  const ver = (typeof APP_BUILD !== 'undefined' ? APP_BUILD : '');
+  // صف واحد في الإعدادات: أيقونة + عنوان + سطر توضيحي + شارة/سهم
+  const stRow_ = (act, attrs, icon, title, sub, tail) => `
+    <button type="button" class="st-row" data-act="${act}" ${attrs||''}>
+      <span class="st-ic">${ico_(icon,19)}</span>
+      <span class="st-tx"><b>${title}</b>${sub?`<small>${sub}</small>`:''}</span>
+      ${tail||`<span class="st-chev">${ico_('chevronLeft',16)}</span>`}
+    </button>`;
   return `
-    <div class="toolscrim" data-act="toggle-tools"></div>
-    <div class="toolpanel">
-      <div class="toolpanel-h">الإعدادات</div>
-      <div class="toolgrid">
-        ${isWebAuthnSupported() ? `
-        <button class="tooltile fingerbtn ${bioOn?'on':'off'}" data-act="${bioOn?'disable-biometric':'enable-biometric'}" title="${bioOn?'البصمة مفعّلة — دوس عشان تلغيها':'البصمة غير مفعّلة — دوس عشان تفعّلها'}">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>
-          <span>${bioOn?'البصمة شغالة':'فعّل البصمة'}</span>
-        </button>` : ''}
-        <button class="tooltile" data-act="goto" data-view="pending" title="طلبات لسه مستنية">${ico_('track',20)}<span>المعلّق${pendingCount_()?` <b class="tilecount">${pendingCount_()}</b>`:''}</span></button>
-        <button class="tooltile" data-act="check-send-compatibility">${ico_('checkSquare',20)}<span>فحص توافق الإرسال</span></button>
-        <button class="tooltile" data-act="force-update" title="تحديث إجباري">${ico_('cloudRefresh',20)}<span>تحديث التطبيق</span></button>
-        <button class="tooltile" data-act="backup-download359" title="نزّل ملف فيه بياناتك">${ico_('boxesIcon',20)}<span>نزّل نسخة من بياناتك</span></button>
-        <button class="tooltile" data-act="backup-restore359" title="استرجاع من ملف نسخة">${ico_('checkSquare',20)}<span>استرجاع نسخة</span></button>
-        <button class="tooltile logoutbtn" data-act="logout" title="تسجيل خروج">${ico_('door',20)}<span>تسجيل خروج</span></button>
+    <div class="toolscrim toolscrim475" data-act="toggle-tools"></div>
+    <div class="toolpanel toolpanel475">
+      <div class="st-head">
+        <div class="st-ht"><b>الإعدادات</b><small>حسابك والتطبيق</small></div>
+        <button type="button" class="st-back" data-act="toggle-tools" aria-label="إغلاق">${ico_('chevronLeft',20)}</button>
+      </div>
+      <div class="st-scroll">
+        <div class="st-profile">
+          <span class="st-av">${ico_('user',22)}</span>
+          <div class="st-pi"><b>${esc(nm)}</b><small>${esc(role)}${uname?` · ${esc(uname)}`:''}</small></div>
+        </div>
+
+        <div class="st-sec">الحساب</div>
+        <div class="st-group">
+          ${isWebAuthnSupported() ? stRow_(bioOn?'disable-biometric':'enable-biometric', `title="${bioOn?'البصمة مفعّلة — دوس عشان تلغيها':'البصمة غير مفعّلة — دوس عشان تفعّلها'}"`, 'key', 'البصمة', 'دخول أسرع من غير باسورد', `<span class="st-pill ${bioOn?'on':'off'}">${bioOn?'مفعّلة':'مقفولة'}</span>`) : ''}
+          <div class="st-row static">
+            <span class="st-ic">${ico_('user',19)}</span>
+            <span class="st-tx"><b>اسم الدخول</b><small>بيستخدم في تسجيل الدخول</small></span>
+            <span class="st-val">${esc(uname||'—')}</span>
+          </div>
+        </div>
+
+        <div class="st-sec">التطبيق</div>
+        <div class="st-group">
+          ${stRow_('force-update','title="تحديث إجباري"','cloudRefresh','تحديث النسخة',`الإصدار ${esc(ver||'—')} · دوس للتحديث`, `<span class="st-pill ok">محدّث</span>`)}
+          ${stRow_('check-send-compatibility','','checkCircle','فحص توافق الإرسال','يتأكد إن الطلبات هتوصل للسيرفر','')}
+          ${stRow_('backup-download359','title="نزّل ملف فيه بياناتك"','downloadIcon','نزّل نسخة من بياناتك','ملف فيه طلباتك وأصنافك','')}
+          ${stRow_('backup-restore359','title="استرجاع من ملف نسخة"','boxIcon','استرجاع نسخة','من ملف نسخة نزّلته قبل كده','')}
+        </div>
+
+        <div class="st-sec">الإدارة</div>
+        <div class="st-group">
+          ${stRow_('goto','data-view="ahub"','store','القرشي — لوحة الإدارة','الطلبات · المخزن · التقارير','')}
+          ${stRow_('goto','data-view="pending"','track','المعلّق','طلبات لسه مستنية', pc?`<span class="st-pill warn">${pc}</span>`:`<span class="st-chev">${ico_('chevronLeft',16)}</span>`)}
+        </div>
+
+        <button type="button" class="st-logout" data-act="logout">${ico_('door',19)}<span>تسجيل خروج</span></button>
       </div>
     </div>`;
 }
-
 // 🧭 شريط التنقل السفلي (v236) — تصميم عائم: طلباتي | الإدارة | ＋ طلب جديد | السلة | المزيد.
 // نفس الأفعال القديمة بالظبط (data-act="goto" / "open-cart-review" / "toggle-tools")
 // فمفيش منطق جديد — بس مكانها ومظهرها اتغيّروا.
@@ -9757,8 +9971,9 @@ function renderProductSheet_(s, moveChip=''){
           ? `<button type="button" class="sh-add ${inCart?'incart':''}" data-act="sh-add-color" ${kv} aria-label="ضيف ${esc(c||n)} للسلة">${inCart?'✓ في السلة':'ضيف'}</button>`
           : `<button type="button" class="sh-pick" data-act="sh-pick-color" ${kv}>اختار اللون</button>`);
     const rowAct = blocked ? `data-act="noop-unavailable"` : (picked ? '' : `data-act="sh-pick-color" ${kv}`);
-    return `<div class="sh-row ${blocked?'off unav':(stockOut?'unav':'')} ${picked?'pick':''}" ${rowAct}>${dot}
-      <span class="sh-cname"><b title="${esc(c||n)}">${esc(c||n)}</b>${stTxt?`<small>${esc(stTxt)}</small>`:''}${eq}</span>${stepper}${units}${tail}</div>`;
+    const okCls = (!blocked && !stockOut && avp && avp.tracked) ? 'stok' : '';
+    return `<div class="sh-row ${blocked?'off unav':(stockOut?'unav':'')} ${picked?'pick':''} ${okCls}" ${rowAct}>${dot}
+      <span class="sh-cname"><b title="${esc(c||n)}">${esc(c||n)}</b>${stTxt?`<small>${esc(stTxt)}</small>`:''}${eq}</span><span class="sh-ctl">${stepper}${units}${tail}</span></div>`;
   }).join('');
   const nan_ = sheetPrevKeys_.has(s.key); sheetCurKeys_.add(s.key);
   return `<div class="sh-wrap ${nan_?'nan':''}" data-stagedkey="${k}">
@@ -9770,7 +9985,7 @@ function renderProductSheet_(s, moveChip=''){
         <div class="sh-ttl"><div class="sh-title">${esc(n)}${s.isEditingExisting?' <span class="edittag">تعديل</span>':''}</div><div class="sh-sub">${pcLogo_(main)}${esc(main)}</div></div>
         <button type="button" class="sh-x" data-act="cancel-staged" data-key="${k}" aria-label="إغلاق">✕</button>
       </div>
-      <div class="sh-scroll">${moveChip}<div class="sh-colorpanel"><div class="sh-rows">${rowsHtml}</div></div></div>
+      <div class="sh-scroll">${moveChip}<div class="sh-pickhead"><span class="sh-pickttl">اختار اللون</span><span class="sh-pickhint">متاح بالأخضر · غير المتوفر بالأحمر</span></div><div class="sh-colorpanel"><div class="sh-rows">${rowsHtml}</div></div></div>
     </div></div>`;
 }
 
