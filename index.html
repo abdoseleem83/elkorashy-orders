@@ -2571,6 +2571,52 @@ html[data-theme="light"] .sh-price .sp b{color:#C62828!important;-webkit-text-fi
 html[data-theme="light"] .card .sh-price .sp i,
 html[data-theme="light"] .sh-price .sp i{color:#6B5548!important;-webkit-text-fill-color:#6B5548!important;}
 html[data-theme="dark"] .card .pt-price .pp b{color:#C62828!important;-webkit-text-fill-color:#C62828!important;}
+/* ═══ v478 (مقترح) — شاشة اختيار اللون بشكل أهدى: كارت لكل لون بسعره وحالته والزرار جواه ═══ */
+.sh-colorpanel{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;}
+.sh-rows{display:flex!important;flex-direction:column;gap:10px;}
+.sh-row{
+  display:grid!important;grid-template-columns:auto 1fr auto;align-items:center;gap:2px 10px;
+  background:#FFFFFF;border:1.5px solid #E6EDF7;border-radius:16px;padding:12px 14px;
+  box-shadow:0 1px 3px rgba(16,42,84,.05);
+}
+.sh-row+.sh-row{margin-top:0!important;}
+.sh-row .sh-cdot{grid-column:1;grid-row:1;width:28px;height:28px;border-radius:9px;border:1.5px solid rgba(0,0,0,.12);}
+.sh-row .sh-cname{grid-column:2;grid-row:1;align-items:flex-start;gap:3px;}
+.sh-row .sh-cname b{font-size:15px;font-weight:900;color:#0F1F38;}
+.sh-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+.sh-meta small{font-size:11px;font-weight:800;color:#6B7A99;}
+.sh-state{font-style:normal;font-size:10.5px;font-weight:900;padding:3px 8px;border-radius:999px;background:#EDF2FA;color:#5B6B85;}
+.sh-state.ok{background:#E7F6EC;color:#137A44;}
+.sh-state.no{background:#FDECEC;color:#B42318;}
+.sh-state.off{background:#F1F3F7;color:#6B7A99;}
+.sh-row .sh-price{grid-column:3;grid-row:1;font-size:14px;font-weight:900;color:#16407F;white-space:nowrap;}
+.sh-row .sh-price em{font-style:normal;font-size:10.5px;font-weight:800;color:#6B7A99;}
+.sh-ctl{grid-column:1/-1;grid-row:2;display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:10px;}
+.sh-row .sh-pm{flex:0 0 38px;width:38px;height:38px;border-radius:11px;font-size:19px;}
+.sh-row .sh-qin{flex:0 0 64px;width:64px;height:38px;border-radius:11px;font-size:15px;font-weight:900;text-align:center;background:#fff;border:1.5px solid #C9D5E6;color:#0B1B3A;}
+.sh-row .sh-units{gap:5px;flex:0 0 auto;}
+.sh-row .sh-unit{height:34px;padding:0 12px;font-size:11.5px;border-radius:10px;border:1.5px solid #DCE4F0;background:#fff;color:#0B1B3A;font-weight:900;}
+.sh-row .sh-unit.on{background:#16407F;border-color:#16407F;color:#fff;box-shadow:none;}
+.sh-ctl .sh-add,.sh-ctl .sh-pick{flex:1 1 auto;min-width:110px;height:38px;border-radius:11px;font-size:13px;}
+.sh-ctl .sh-add{background:linear-gradient(135deg,#123C86,#0B2A63);color:#fff;border:0;font-weight:900;box-shadow:0 6px 14px rgba(10,42,99,.20);}
+.sh-ctl .sh-add.incart{background:#E8F0FE;color:#1B4CA8;border:1px solid #BFD4F5;box-shadow:none;}
+.sh-ctl .sh-pick{background:#F4F7FC;color:#16407F;border:1.5px solid #DCE4F0;font-weight:900;}
+.sh-row.pick{border-color:#16407F!important;background:#F7FAFF;box-shadow:0 0 0 1px #16407F inset;}
+.sh-row.unav{background:#FEF7F7;border-color:#F3D6D6;}
+.sh-row.off{background:#F8F9FB;border-color:#E3E7EE;opacity:1;}
+.sh-row.grp{border-style:dashed;}
+html[data-theme="dark"] .sh-row{background:var(--card,#131E33);border-color:var(--line,#22304A);}
+html[data-theme="dark"] .sh-row .sh-cname b{color:var(--ink,#E8EEF9);}
+html[data-theme="dark"] .sh-row.pick{background:#16233C;border-color:#5C8CE0!important;}
+html[data-theme="dark"] .sh-row .sh-qin{background:var(--surface2,#16213A);border-color:var(--line,#22304A);color:var(--ink,#E8EEF9);}
+html[data-theme="dark"] .sh-row .sh-unit{background:var(--surface2,#16213A);border-color:var(--line,#22304A);color:var(--ink,#E8EEF9);}
+html[data-theme="dark"] .sh-row .sh-price{color:#93B4E8;}
+.sh-row.unav .sh-cdot{background:var(--dc,#E3E9F2)!important;border-color:#E11D48!important;box-shadow:0 0 0 2px #FBE0E0!important;}
+.sh-row .sh-cdot{font-size:13px;}
+
+.sh-empty{padding:22px 12px;text-align:center;font-size:13px;font-weight:800;color:#6B7A99;background:#F6F8FC;border:1.5px dashed #DCE4F0;border-radius:16px;}
+html[data-theme="dark"] .sh-empty{background:var(--surface2,#16213A);border-color:var(--line,#22304A);color:var(--muted,#93A3BC);}
+
 </style>
 <style>/* Presentation-only sector frames. No order/auth/storage changes. */
 html .sgridpanel .homesectors{grid-auto-rows:auto!important;align-items:stretch!important;}html .sgridpanel .homesectors .sico.haslogo{height:auto!important;min-height:0!important;align-self:stretch!important;}html .sgridpanel .homesectors .sico.haslogo .sico-logo{width:100%!important;height:auto!important;aspect-ratio:1.7!important;min-height:0!important;padding:6px!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;}html .sgridpanel .homesectors .sico.haslogo .sico-logo .slogo{display:block!important;width:100%!important;height:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;border-radius:8px!important;}
@@ -2929,7 +2975,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v478';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v479';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v358';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -9529,11 +9575,19 @@ function grpMergedColors_(main, product){
     items.forEach(it=>{ uniqueColorRows_(it.e.main, it.e.name).filter(r=>r.color).forEach(r=>{ if(!colors.includes(r.color)) colors.push(r.color); }); });
     if(!colors.length) return null;
     const list = [];
+    // v479 (بطلب صريح): صف واحد لكل لون — مفيش تكرار «بيج» و«بيج ٦» مع بعض.
+    // الترتيب: اللون في الصنف المفتوح لو متاح، وإلا أول مقاس متاح من نفس اللون،
+    // وإلا الصنف المفتوح (بيبان «غير متوفر»)، وإلا أول واحد. لو مفيش ولا مقاس
+    // متاح بيظهر صف واحد بس — مش العيلة كلها.
     colors.forEach(c=>{
       const have = [];
       items.forEach(it=>{ const r = uniqueColorRows_(it.e.main, it.e.name).find(x=>x.color===c); if(r) have.push({ r, item_name: it.e.name, len: lenOf[it.e.name] }); });
+      // v479 (بطلب صريح): الألوان غير المتوفرة تختفي خالص من القايمة، وص
+      // صف واحد بس لكل لون — مفيش «بيج» و«بيج ٦» مع بعض.
       const ok = have.filter(h=>h.r.available!==false && colorStockLevel(h.r)!=='out');
-      (ok.length ? ok : [have[0]]).forEach(h=>list.push(h));
+      if(!ok.length) return;
+      const own = ok.find(h=>h.item_name===product);
+      list.push(own || ok[0]);
     });
     return { list, lenOf };
   }catch(e){ return null; }
@@ -9541,11 +9595,14 @@ function grpMergedColors_(main, product){
 function renderProductSheet_(s, moveChip=''){
   const main = s.main, n = s.product, k = esc(s.key);
   const av = productAvail_(main, n);
-  const rows = uniqueColorRows_(main, n).filter(r=>r.color);
+  // v479: الألوان غير المتوفرة (رصيد صفر أو موقوف) ما تظهرش خالص في الورقة
+  const rowsAll = uniqueColorRows_(main, n).filter(r=>r.color);
+  const rows = rowsAll.filter(r=> r.available!==false && colorStockLevel(r)!=='out');
+  const allHidden = rowsAll.length>0 && rows.length===0;
   const mg = grpMergedColors_(main, n);   // v336: ألوان كل الأطوال في قايمة واحدة (null لو الصنف مش جزء من مجموعة)
   const dotsList = mg ? mg.list : rows.map(r=>({ r, item:null, item_name:n, len:'' }));
   // v421: صف أفقي واحد لكل لون — اسم اللون · ناقص · العدد · زائد · الوحدة · «ضيف للسلة»
-  const list = dotsList.length ? dotsList : [{ r:{ color:'', available:true }, item:null, item_name:n, len:'' }];
+  const list = dotsList.length ? dotsList : (allHidden ? [] : [{ r:{ color:'', available:true }, item:null, item_name:n, len:'' }]);
   const rowsHtml = list.map(d=>{
     const r = d.r || {}, pn = d.item_name || n, own = pn===n, avp = own ? av : productAvail_(main, pn);
     const c = r.color || '';
@@ -9571,6 +9628,10 @@ function renderProductSheet_(s, moveChip=''){
     const content = item ? (Number(item.unit)||1) : 1;
     const eq = (q>0 && ['لفة','كرتونة'].includes(unitType) && content>1) ? `<small>${q*content} عود</small>` : '';
     const stTxt = blocked ? 'موقوف' : (stockOut ? 'غير متوفر' : sheetStockTxt_(r, avp));
+    const statusTxt = blocked ? 'موقوف' : (stockOut ? 'غير متوفر' : ((avp && avp.tracked) ? 'متاح' : ''));
+    const statusCls = blocked ? 'off' : (stockOut ? 'no' : ((avp && avp.tracked) ? 'ok' : ''));
+    const priceN = item ? Number(item.price) : NaN;
+    const priceHtml = (isFinite(priceN) && priceN > 0) ? `<span class="sh-price">${invFmt_(priceN)} <em>ج.م</em></span>` : '';
     const units = (picked && s.unitOptions.length>1) ? `<span class="sh-units" role="group" aria-label="الوحدة">${s.unitOptions.map(u=>`<button type="button" class="sh-unit ${unitType===u?'on':''}" data-act="set-color-unit-btn" ${kv} data-unit="${esc(u)}">${esc(u)}</button>`).join('')}</span>` : '';
     const stepper = picked ? `
       <button type="button" class="sh-pm" data-act="staged-qty-dec" ${kv} aria-label="نقّص">−</button>
@@ -9581,8 +9642,11 @@ function renderProductSheet_(s, moveChip=''){
           ? `<button type="button" class="sh-add ${inCart?'incart':''}" data-act="sh-add-color" ${kv} aria-label="ضيف ${esc(c||n)} للسلة">${inCart?'✓ في السلة':'ضيف'}</button>`
           : `<button type="button" class="sh-pick" data-act="sh-pick-color" ${kv}>اختار اللون</button>`);
     const rowAct = blocked ? `data-act="noop-unavailable"` : (picked ? '' : `data-act="sh-pick-color" ${kv}`);
+    const ctl = (stepper || units || tail) ? `<span class="sh-ctl">${stepper}${units}${tail}</span>` : '';
     return `<div class="sh-row ${blocked?'off unav':(stockOut?'unav':'')} ${picked?'pick':''}" ${rowAct}>${dot}
-      <span class="sh-cname"><b title="${esc(c||n)}">${esc(c||n)}</b>${stTxt?`<small>${esc(stTxt)}</small>`:''}${eq}</span>${stepper}${units}${tail}</div>`;
+      <span class="sh-cname"><b title="${esc(c||n)}">${esc(c||n)}</b>
+        <span class="sh-meta">${statusTxt?`<em class="sh-state ${statusCls}">${esc(statusTxt)}</em>`:''}${stTxt&&stTxt!==statusTxt?`<small>${esc(stTxt)}</small>`:''}${eq}</span></span>
+      ${priceHtml}${ctl}</div>`;
   }).join('');
   const nan_ = sheetPrevKeys_.has(s.key); sheetCurKeys_.add(s.key);
   return `<div class="sh-wrap ${nan_?'nan':''}" data-stagedkey="${k}">
@@ -9594,7 +9658,7 @@ function renderProductSheet_(s, moveChip=''){
         <div class="sh-ttl"><div class="sh-title">${esc(n)}${s.isEditingExisting?' <span class="edittag">تعديل</span>':''}</div><div class="sh-sub">${pcLogo_(main)}${esc(main)}</div></div>
         <button type="button" class="sh-x" data-act="cancel-staged" data-key="${k}" aria-label="إغلاق">✕</button>
       </div>
-      <div class="sh-scroll">${moveChip}<div class="sh-colorpanel"><div class="sh-rows">${rowsHtml}</div></div></div>
+      <div class="sh-scroll">${moveChip}<div class="sh-colorpanel"><div class="sh-rows">${rowsHtml || `<div class="sh-empty">مفيش ألوان متاحة للصنف ده حاليًا</div>`}</div></div></div>
     </div></div>`;
 }
 
@@ -13751,7 +13815,9 @@ async function onActionInner(act, el){
       const items = grpOfItem_(pm, name) || [];
       const cur = state.staged.filter(x=>items.some(it=>it.e.main===x.main && it.e.name===x.product));
       if(cur.some(x=>x.product===name)){ break; }
-      if(cur.some(x=>x.selectedColors.length>0 || x.isEditingExisting)){ showToast('ضيف الطلب الحالي للسلة أو اقفله (✕) الأول، وبعدين اختار الطول التاني'); break; }
+      // v479: لو لسه ما كتبش كمية، التحويل للطول التاني يمشي على طول — قبل كده
+      // كان بيتوقف بمجرد ما يختار لون، فاللي يدوس على صف طول تاني مش بيحصل حاجة.
+      if(cur.some(x=>x.selectedColors.some(c=>Number(x.qtys[c])>0) || x.isEditingExisting)){ showToast('ضيف اللي اخترته للسلة أو اقفله (✕) الأول، وبعدين اختار الطول التاني'); break; }
       cur.forEach(x=>{ state.staged = state.staged.filter(y=>y.key!==x.key); });
       toggleStagedProduct(pm, name);
       const key = stagedKey(pm, name);
