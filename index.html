@@ -2857,6 +2857,57 @@ html[data-theme="dark"] .toolpanel475 .st-pill.on{background:#123024;color:#6EE7
 html[data-theme="dark"] .toolpanel475 .st-pill.ok{background:#16233C;color:#93B4E8;}
 html[data-theme="dark"] .toolpanel475 .st-pill.warn{background:#3A1A1E;color:#FCA5A5;}
 
+/* ═══ v476 — ورقة الصنف: من غير زحلقة أفقية وكروت الألوان قد بعض (كمبيوتر وموبايل) ═══ */
+.sh-scroll{overflow-x:hidden!important;}
+.sh-rows{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;min-width:0!important;}
+.sh-colorpanel,.sh-rows,.sh-row{min-width:0!important;}
+.sh-row{overflow:hidden;}
+.sh-ctl{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:5px!important;min-width:0!important;width:100%!important;}
+.sh-ctl .sh-pm{flex:0 0 30px!important;width:30px!important;height:32px!important;font-size:17px!important;}
+.sh-ctl .sh-qin{flex:1 1 30px!important;min-width:0!important;width:auto!important;height:32px!important;font-size:14px!important;}
+.sh-ctl .sh-units{flex:1 1 100%!important;display:flex!important;flex-wrap:wrap!important;gap:4px!important;}
+.sh-ctl .sh-unit{flex:0 0 auto!important;height:30px!important;font-size:10px!important;padding:0 7px!important;}
+.sh-ctl .sh-add,.sh-ctl .sh-pick,.sh-ctl .sh-off{flex:1 1 100%!important;width:100%!important;height:32px!important;font-size:11px!important;}
+.sh-pickhead{flex-wrap:nowrap!important;}
+.sh-pickhint{flex:0 1 auto!important;min-width:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;}
+@media (max-width:360px){ .sh-rows{grid-template-columns:minmax(0,1fr)!important;} }
+
+/* ═══ v476 — ورقة الصنف: اختيار ألوان متعدد + خانة كمية واضحة + زرار «إضافة» واحد تحت ═══ */
+.sh-rows{align-items:stretch!important;}
+.sh-row{align-content:start!important;}
+.sh-ctl .sh-units{order:1;}
+.sh-ctl .sh-pm{order:2;flex:0 0 36px!important;width:36px!important;height:34px!important;font-size:18px!important;border-radius:10px!important;}
+.sh-ctl .sh-qin{
+  order:3;flex:1 1 56px!important;min-width:56px!important;width:auto!important;height:34px!important;
+  text-align:center!important;font-size:15px!important;font-weight:900!important;
+  background:#fff!important;border:1.5px solid #C9D5E6!important;border-radius:10px!important;color:#0B1B3A!important;
+}
+.sh-ctl .sh-pm.plus{order:4!important;}
+.sh-ctl .sh-off{order:5;}
+.sh-foot{
+  display:flex;gap:8px;align-items:center;padding:10px 2px 4px;margin-top:6px;
+  border-top:1px solid #E9EFF7;background:#fff;flex:0 0 auto;
+}
+.sh-addall{
+  flex:2 1 auto;height:48px;border:0;border-radius:15px;display:flex;align-items:center;justify-content:center;gap:7px;
+  background:linear-gradient(135deg,#123C86,#0B2A63);color:#fff;font-family:inherit;font-size:14.5px;font-weight:900;
+  cursor:pointer;box-shadow:0 8px 18px rgba(10,42,99,.22);
+}
+.sh-addall .ico-svg{width:18px;height:18px;}
+.sh-cancelall{
+  flex:1 1 auto;height:48px;border:1.5px solid #D6E0EE;border-radius:15px;background:#fff;color:#0B1B3A;
+  font-family:inherit;font-size:14.5px;font-weight:900;cursor:pointer;
+}
+html[data-theme="dark"] .sh-foot{background:var(--card,#131E33);border-color:var(--line,#22304A);}
+html[data-theme="dark"] .sh-cancelall{background:var(--surface2,#16213A);border-color:var(--line,#22304A);color:var(--ink,#E8EEF9);}
+html[data-theme="dark"] .sh-ctl .sh-qin{background:var(--surface2,#16213A)!important;border-color:var(--line,#22304A)!important;color:var(--ink,#E8EEF9)!important;}
+
+/* v476: الوحدة المختارة كحلي زي باقي الشاشة (كانت أحمر) */
+.sh-ctl .sh-unit.on{background:#16407F!important;border-color:#123C86!important;color:#fff!important;box-shadow:none!important;}
+.sh-ctl .sh-unit{background:#fff!important;border:1.5px solid #D6E0EE!important;color:#0B1B3A!important;font-weight:900!important;}
+html[data-theme="dark"] .sh-ctl .sh-unit{background:var(--surface2,#16213A)!important;border-color:var(--line,#22304A)!important;color:var(--ink,#E8EEF9)!important;}
+html[data-theme="dark"] .sh-ctl .sh-unit.on{background:#2B4E8F!important;border-color:#5C8CE0!important;color:#fff!important;}
+
 </style>
 <style>/* Presentation-only sector frames. No order/auth/storage changes. */
 html .sgridpanel .homesectors{grid-auto-rows:auto!important;align-items:stretch!important;}html .sgridpanel .homesectors .sico.haslogo{height:auto!important;min-height:0!important;align-self:stretch!important;}html .sgridpanel .homesectors .sico.haslogo .sico-logo{width:100%!important;height:auto!important;aspect-ratio:1.7!important;min-height:0!important;padding:6px!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;}html .sgridpanel .homesectors .sico.haslogo .sico-logo .slogo{display:block!important;width:100%!important;height:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;border-radius:8px!important;}
@@ -3268,7 +3319,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v475';   // شاشات المرحلة الأولى بشكل التصميم الجديد (من بره)
+const APP_BUILD = 'v476';   // ورقة الصنف: اختيار ألوان متعدد + كمية لكل لون + زرار إضافة واحد
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v358';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -9979,16 +10030,16 @@ function renderProductSheet_(s, moveChip=''){
     const blocked = !!off;
     const stockOut = !blocked && !!(avp && avp.tracked && c && colorStockLevel(r)==='out');
     const inCart = state.cart.some(it=>it.main===main && it.product===n && String(it.color||'')===String(c));
+    const q = Number(s.qtys[c]) || 0;
+    const picked = !blocked && ((s.selectedColors||[]).includes(c) || q>0);
     const kv = `data-key="${k}" data-val="${esc(c)}"`;
-    const dot = `<span class="sh-cdot" style="--dc:${hx};--ck:${ck}">${inCart?'✓':''}</span>`;
+    const dot = `<span class="sh-cdot" style="--dc:${hx};--ck:${ck}">${(picked||inCart)?'✓':''}</span>`;
     // صنف من مجموعة أطوال تانية: الصف بيفتحه بدل ما يعدّل كميته
     if(!own){
       return `<div class="sh-row grp">${dot}<span class="sh-cname"><b>${esc(c||pn)}</b>${d.len?`<small>${esc(d.len)}</small>`:''}</span>
         <button type="button" class="sh-add ghost" data-act="grp-switch" data-prod="${esc(pn)}" data-main="${esc(main)}" data-val="${esc(c)}">اختار</button></div>`;
     }
     const unitType = s.units[c] || s.unitOptions[0];
-    const q = Number(s.qtys[c]) || 0;
-    const picked = !blocked && (s.sheetPick===c || q>0);
     const item = findCatalogItem(main, n, c);
     const content = item ? (Number(item.unit)||1) : 1;
     const eq = (q>0 && ['لفة','كرتونة'].includes(unitType) && content>1) ? `<small>${q*content} عود</small>` : '';
@@ -9998,15 +10049,14 @@ function renderProductSheet_(s, moveChip=''){
       <button type="button" class="sh-pm" data-act="staged-qty-dec" ${kv} aria-label="نقّص">−</button>
       <input class="sh-qin" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${q>0?q:''}" data-act="staged-qty-input" ${kv} aria-label="الكمية ${esc(c||n)}">
       <button type="button" class="sh-pm plus" data-act="staged-qty-inc" ${kv} aria-label="زوّد">+</button>` : '';
-    const tail = blocked ? `<span class="sh-off">موقوف</span>`
-      : (picked
-          ? `<button type="button" class="sh-add ${inCart?'incart':''}" data-act="sh-add-color" ${kv} aria-label="ضيف ${esc(c||n)} للسلة">${inCart?'✓ في السلة':'ضيف'}</button>`
-          : `<button type="button" class="sh-pick" data-act="sh-pick-color" ${kv}>اختار اللون</button>`);
-    const rowAct = blocked ? `data-act="noop-unavailable"` : (picked ? '' : `data-act="sh-pick-color" ${kv}`);
+    const tail = blocked ? `<span class="sh-off">موقوف</span>` : '';
+    const rowAct = blocked ? `data-act="noop-unavailable"` : `data-act="sh-pick-color" ${kv}`;
     const okCls = (!blocked && !stockOut && avp && avp.tracked) ? 'stok' : '';
-    return `<div class="sh-row ${blocked?'off unav':(stockOut?'unav':'')} ${picked?'pick':''} ${okCls}" ${rowAct}>${dot}
-      <span class="sh-cname"><b title="${esc(c||n)}">${esc(c||n)}</b>${stTxt?`<small>${esc(stTxt)}</small>`:''}${eq}</span><span class="sh-ctl">${stepper}${units}${tail}</span></div>`;
+    const ctl = (stepper || units || tail) ? `<span class="sh-ctl">${units}${stepper}${tail}</span>` : '';
+    return `<div class="sh-row ${blocked?'off unav':(stockOut?'unav':'')} ${picked?'pick':''} ${okCls}" ${rowAct} role="button" aria-pressed="${picked}">${dot}
+      <span class="sh-cname"><b title="${esc(c||n)}">${esc(c||n)}</b>${stTxt?`<small>${esc(stTxt)}</small>`:''}${eq}</span>${ctl}</div>`;
   }).join('');
+  const selN_ = (s.selectedColors||[]).filter(c=>Number(s.qtys[c])>0).length;
   const nan_ = sheetPrevKeys_.has(s.key); sheetCurKeys_.add(s.key);
   return `<div class="sh-wrap ${nan_?'nan':''}" data-stagedkey="${k}">
     <button type="button" class="sh-back" data-act="cancel-staged" data-key="${k}" aria-label="إغلاق"></button>
@@ -10018,6 +10068,10 @@ function renderProductSheet_(s, moveChip=''){
         <button type="button" class="sh-x" data-act="cancel-staged" data-key="${k}" aria-label="إغلاق">✕</button>
       </div>
       <div class="sh-scroll">${moveChip}<div class="sh-pickhead"><span class="sh-pickttl">اختار اللون</span><span class="sh-pickhint">متاح بالأخضر · غير المتوفر بالأحمر</span></div><div class="sh-colorpanel"><div class="sh-rows">${rowsHtml}</div></div></div>
+      <div class="sh-foot">
+        <button type="button" class="sh-addall" data-act="confirm-staged" data-key="${k}">${ico_('plus',18)}<span>إضافة${selN_?` (${selN_})`:''}</span></button>
+        <button type="button" class="sh-cancelall" data-act="cancel-staged" data-key="${k}">إلغاء</button>
+      </div>
     </div></div>`;
 }
 
@@ -14506,7 +14560,20 @@ async function onActionInner(act, el){
     case 'sh-add-color': shAddColor_(el.getAttribute('data-key'), el.getAttribute('data-val') || ''); break;
     case 'sh-pick-color': {
       const s = state.staged.find(x=>x.key===el.getAttribute('data-key'));
-      if(s){ s.sheetPick = el.getAttribute('data-val') || ''; render(); }
+      const c = el.getAttribute('data-val') || '';
+      if(s){
+        s.selectedColors = Array.isArray(s.selectedColors) ? s.selectedColors : [];
+        if(s.selectedColors.includes(c)){
+          s.selectedColors = s.selectedColors.filter(x=>x!==c);
+          if(s.qtys) s.qtys[c] = 0;
+        } else {
+          s.selectedColors.push(c);
+          if(!(s.qtys[c] > 0)) s.qtys[c] = 1;
+          s.units[c] = s.units[c] || s.unitOptions[0];
+        }
+        s.sheetPick = '';
+        render();
+      }
       break;
     }
     case 'confirm-staged': confirmStaged(el.getAttribute('data-key')); break;
