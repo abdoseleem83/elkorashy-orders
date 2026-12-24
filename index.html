@@ -970,6 +970,19 @@ html[data-theme="dark"] .inv-in input{background:#0F2140;border-color:#24406B;co
 .inv-neg{color:#B3261E;}
 .inv-pos{color:#1E8E3E;}
 .inv-note{font-size:12.4px;font-weight:800;color:#1E8E3E;padding:8px 4px;}
+.inv-note2{font-size:11.8px;font-weight:800;color:var(--muted);padding:6px 4px;}
+.inv-sec{display:flex;align-items:center;gap:8px;margin:12px 0 6px;padding:7px 10px;border-radius:10px;background:var(--card,#fff);border:1px solid var(--line);border-inline-start:6px solid #C0261F;font-size:12.8px;font-weight:900;color:var(--ink);}
+.inv-sec b{font-size:11.6px;font-weight:900;color:#fff;background:#6B7A8C;border-radius:999px;padding:1px 9px;line-height:1.6;}
+.inv-sec i{font-style:normal;font-size:11.6px;font-weight:800;color:var(--muted);margin-inline-start:auto;}
+.inv-badge{display:inline-block;margin-inline-start:6px;font-size:10.8px;font-weight:900;color:#1080C0;background:rgba(16,128,192,.12);border:1px solid rgba(16,128,192,.35);border-radius:999px;padding:1px 8px;vertical-align:middle;}
+.inv-qty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:56px;flex:0 0 auto;padding-inline-start:8px;border-inline-start:1px dashed var(--line);}
+.inv-qty b{font-size:15px;font-weight:900;color:var(--ink);line-height:1.15;}
+.inv-qty span{font-size:10.4px;font-weight:800;color:var(--muted);margin-top:2px;}
+.inv-num{direction:ltr;unicode-bidi:isolate;display:inline-block;}
+.inv-sector{display:flex;align-items:center;gap:8px;margin:14px 0 4px;padding:9px 12px;border-radius:12px;background:#0B2E5B;color:#fff;font-size:13.2px;font-weight:900;}
+.inv-sector span{flex:1;min-width:0;}
+.inv-sector i{font-style:normal;font-size:11.4px;font-weight:800;color:#BFD8FF;white-space:nowrap;}
+html[data-theme="dark"] .inv-sector{background:#123059;}
 .shq-chipwrap .shq-chips.inv-subrow{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;padding-bottom:2px;scrollbar-width:none;}
 .inv-subrow::-webkit-scrollbar{height:0;}
 .inv-diff{display:inline-block;margin-inline-start:7px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:900;white-space:nowrap;}
@@ -2975,7 +2988,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v483';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v484';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v358';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -11536,40 +11549,29 @@ function invExportRows_(){
     const act = Number((counts[n]||{}).actual)||0;
     const diff = (book==null) ? null : Math.round((act-book)*100)/100;
     const col = String(it.color||'').trim();
-    const product = (col && n.slice(-col.length) === col) ? n.slice(0, n.length-col.length).trim() : n;
+    const product = invBaseProduct_(n, col);   // v484: نفس مفتاح المطابقة بالحرف
     return { name:n, mg:it.mainGroup||'غير مصنف', color:col, product, book, act, diff };
   }).filter(r=>r.diff!=null && r.diff!==0);
 }
 
-// v483: اسم الصنف من غير اللون ومن غير الطول — عشان التبديل يشتغل بين الأطوال
+// v484: مفتاح التبديل = اسم الصنف من غير كلمة اللون — يعني نفس الصنف بنفس المقاس.
+// «بوكيلر مفصلي NEW بيج» و«باني 15 سم NEW ابيض» مفاتيحهم مختلفة → عمرهم ما يتقابلوا،
+// ونفس الصنف بمقاسين مختلفين برضه مبيتقابلوش. اللون هو الفرق الوحيد المسموح.
 function invBaseProduct_(name, color){
-  let t = String(name||'').trim();
+  const toks = String(name||'').split(/\s+/).filter(Boolean);
   const col = String(color||'').trim();
-  if(col && t.slice(-col.length) === col) t = t.slice(0, t.length-col.length).trim();
-  // «طول ٥٫٨ سم» أو «٦٫٥ م» في آخر الاسم = نفس الصنف بطول تاني. بنشيلها عشان
-  // التبديل يشتغل بين الأطوال. المقاسات المكتوبة جوه الاسم (زي «بار 5 سم») مش بتتشال.
-  t = t.replace(/\s*طول\s*[\d\u0660-\u0669]+([.,][\d\u0660-\u0669]+)?\s*(سم|م|متر|مترو)?\s*$/,'').trim();
-  t = t.replace(/\s*[\d\u0660-\u0669]+([.,][\d\u0660-\u0669]+)?\s*(م|متر|مترو)\s*$/,'').trim();
-  return t || String(name||'').trim();
+  const rest = col ? toks.filter(t=>t !== col) : toks;
+  return ((rest.length ? rest : toks).join(' ')).trim() || String(name||'').trim();
 }
-// مقاس الطول من اسم الصنف («طول ٦٫٥ م» أو «٦ م» في الآخر) — بيتعرض في سطر التبديل
-function invLenLabel_(name){
-  const t = String(name||'');
-  const m = t.match(/طول\s*([\d\u0660-\u0669]+([.,][\d\u0660-\u0669]+)?\s*(سم|م|متر)?)/);
-  if(m) return m[1].replace(/\s+/g,' ').trim();
-  const m2 = t.match(/([\d\u0660-\u0669]+([.,][\d\u0660-\u0669]+)?\s*(م|متر))\s*$/);
-  if(m2) return m2[1].trim();
-  return '';
-}
-function invExportModel_(){
-  const { rows } = { rows: invExportRows_() };
-  const wh = invWhSel_();
+// v484: القطاع الأول — كل قطاع لوحده في ورقة، وجواه التلات مجموعات بالترتيب
+const INV_SECTOR_ORDER_ = ['قطاعات كرافت لاين','نيو لاين','اكسسوارات pvc اكسا','قطاعات PVC كومبن','جيفز','ماكينات','شاتر','ابواب WPC','اكسسوارات خارجيه'];
+function invSectorRank_(mg){ const i = INV_SECTOR_ORDER_.indexOf(String(mg||'').trim()); return i<0 ? 99 : i; }
+function invSectorTitle_(mg){ return 'جرد ' + (String(mg||'').trim() || 'غير مصنف'); }
+
+// مطابقة التبديل جوه قطاع واحد: نفس الصنف بنفس المقاس، اللون بس مختلف
+function invSectorModel_(rows){
   const byProduct = new Map();
-  rows.forEach(r=>{
-    const key = invBaseProduct_(r.name, r.color);
-    if(!byProduct.has(key)) byProduct.set(key, []);
-    byProduct.get(key).push(r);
-  });
+  rows.forEach(r=>{ const key = r.product; if(!byProduct.has(key)) byProduct.set(key, []); byProduct.get(key).push(r); });
   const swaps = [], deficits = [], surpluses = [];
   byProduct.forEach(function(list, product){
     const plus  = list.filter(r=>r.diff>0).map(r=>Object.assign({}, r, {left:r.diff})).sort((a,b)=>b.left-a.left);
@@ -11579,9 +11581,9 @@ function invExportModel_(){
       const q = Math.round(Math.min(plus[i].left, minus[j].left)*100)/100;
       if(q > 0){
         swaps.push({ product:product, mg:plus[i].mg,
-          addColor:plus[i].color||'—', addLen:invLenLabel_(plus[i].name), addName:plus[i].name,
-          delColor:minus[j].color||'—', delLen:invLenLabel_(minus[j].name), delName:minus[j].name,
-          qty:q });
+          addColor:plus[i].color||'—', addName:plus[i].name, addDiff:plus[i].diff,
+          delColor:minus[j].color||'—', delName:minus[j].name, delDiff:minus[j].diff,
+          qty:q, _p:plus[i], _m:minus[j] });
         plus[i].left = Math.round((plus[i].left-q)*100)/100;
         minus[j].left = Math.round((minus[j].left-q)*100)/100;
       }
@@ -11591,58 +11593,96 @@ function invExportModel_(){
     plus.forEach(r=>{ if(r.left>0.001) surpluses.push(Object.assign({}, r, {diff:r.left})); });
     minus.forEach(r=>{ if(r.left>0.001) deficits.push(Object.assign({}, r, {diff:-r.left})); });
   });
+  // الباقي بعد التبديل — بيتعرض مرة واحدة على أول سطر تبديل للصنف
+  const firstAdd = new Set(), firstDel = new Set();
+  swaps.forEach(s2=>{
+    const al = Math.round(s2._p.left*100)/100, dl = Math.round(s2._m.left*100)/100;
+    s2.addLeft = (!firstAdd.has(s2.addName) && al>0.001) ? al : 0;
+    s2.delLeft = (!firstDel.has(s2.delName) && dl>0.001) ? dl : 0;
+    firstAdd.add(s2.addName); firstDel.add(s2.delName);
+    delete s2._p; delete s2._m;
+  });
   const sum = arr => Math.round(arr.reduce((t,r)=>t+Math.abs(r.diff||0),0)*100)/100;
-  return { wh:wh.name, swaps:swaps, deficits:deficits, surpluses:surpluses, totalDef:sum(deficits), totalExc:sum(surpluses), totalSwap:sum(swaps.map(x=>({diff:x.qty}))) };
+  return { swaps:swaps, deficits:deficits, surpluses:surpluses,
+    totalSwap: Math.round(swaps.reduce((t,s2)=>t+s2.qty,0)*100)/100,
+    totalDef: sum(deficits), totalExc: sum(surpluses) };
 }
 
-function invExportHTML_(model){
+function invExportModel_(){
+  const rows = invExportRows_();
+  const wh = invWhSel_();
+  const bySec = new Map();
+  rows.forEach(r=>{ const k = String(r.mg||'').trim() || 'غير مصنف'; if(!bySec.has(k)) bySec.set(k, []); bySec.get(k).push(r); });
+  const sectors = [];
+  bySec.forEach((list, mg)=>{
+    const m = invSectorModel_(list);
+    // القطاع اللي مفيش فيه فروق مبيطلعش ورقة فاضية
+    if(m.swaps.length || m.deficits.length || m.surpluses.length)
+      sectors.push(Object.assign({ sector:mg, title:invSectorTitle_(mg) }, m));
+  });
+  sectors.sort((a,b)=> invSectorRank_(a.sector)-invSectorRank_(b.sector) || String(a.sector).localeCompare(String(b.sector)));
+  const flat = k => sectors.reduce((t,s2)=>t.concat(s2[k]), []);
+  const swaps = flat('swaps'), deficits = flat('deficits'), surpluses = flat('surpluses');
+  const sum = arr => Math.round(arr.reduce((t,r)=>t+Math.abs(r.diff||0),0)*100)/100;
+  return { wh: wh.name, sectors: sectors, swaps: swaps, deficits: deficits, surpluses: surpluses,
+    totalSwap: Math.round(sectors.reduce((t,s2)=>t+s2.totalSwap,0)*100)/100,
+    totalDef: sum(deficits), totalExc: sum(surpluses) };
+}
+
+function invExportHTML_(s, model){
   const esc2 = esc;
   const th = 'border:1px solid #DCE4EC;background:#EAF3FB;padding:6px 4px;text-align:center;font-size:12px;font-weight:800;color:#002050;white-space:nowrap;';
   const td = 'border:1px solid #E3E9F0;padding:4px 6px;text-align:center;font-size:12.4px;color:#0F1F38;';
-  const head = (txt, color, count) => '<tr><td colspan="5" style="border:1px solid #DCE4EC;border-right:8px solid '+color+';background:#F4F7FB;padding:6px 8px;text-align:right;font-size:13px;font-weight:800;color:#002050;">'+txt
-    + ' <span style="color:#6B7A8C;font-weight:700;font-size:11.6px;">· '+count+' سطر</span></td></tr>';
+  const leftTxt = r => [r.addLeft?'باقي زيادة '+invFmt_(r.addLeft):'', r.delLeft?'باقي عجز '+invFmt_(r.delLeft):''].filter(Boolean).join(' · ');
   const rowSwap = (r,i)=>'<tr>'
     + '<td style="'+td+'">'+(i+1)+'</td>'
     + '<td style="'+td+';text-align:right;font-weight:700;">'+esc2(r.product)+'</td>'
-    + '<td style="'+td+';color:#127A3E;font-weight:800;">'+esc2(r.addColor)+(r.addLen?' <span style="font-weight:700;color:#0F1F38;font-size:11.4px;">'+esc2(r.addLen)+'</span>':'')+'</td>'
-    + '<td style="'+td+';color:#C0261F;font-weight:800;">'+esc2(r.delColor)+(r.delLen?' <span style="font-weight:700;color:#0F1F38;font-size:11.4px;">'+esc2(r.delLen)+'</span>':'')+'</td>'
+    + '<td style="'+td+';color:#127A3E;font-weight:800;">'+esc2(r.addColor)+' <span style="font-weight:700;color:#0F1F38;font-size:11.4px;direction:ltr;unicode-bidi:isolate;">+'+invFmt_(Math.abs(r.addDiff))+'</span></td>'
+    + '<td style="'+td+';color:#C0261F;font-weight:800;">'+esc2(r.delColor)+' <span style="font-weight:700;color:#0F1F38;font-size:11.4px;direction:ltr;unicode-bidi:isolate;">−'+invFmt_(Math.abs(r.delDiff))+'</span></td>'
     + '<td style="'+td+';font-weight:800;">'+invFmt_(r.qty)+'</td>'
-    + '<td style="'+td+';font-weight:800;color:#1080C0;">تبديل لون</td></tr>';
+    + '<td style="'+td+';font-weight:700;color:#1080C0;">'+(leftTxt(r) || 'مكتمل')+'</td></tr>';
   const rowOne = (r,i,sign)=>'<tr>'
     + '<td style="'+td+'">'+(i+1)+'</td>'
     + '<td style="'+td+';text-align:right;font-weight:700;">'+esc2(r.product||r.name)+'</td>'
     + '<td style="'+td+'">'+esc2(r.color||'—')+'</td>'
-    + '<td style="'+td+';font-weight:800;color:'+(sign>0?'#127A3E':'#C0261F')+';">'+(sign>0?'+':'−')+invFmt_(Math.abs(r.diff))+'</td>'
+    + '<td style="'+td+';font-weight:800;color:'+(sign>0?'#127A3E':'#C0261F')+';direction:ltr;unicode-bidi:isolate;">'+(sign>0?'+':'−')+invFmt_(Math.abs(r.diff))+'</td>'
     + '<td style="'+td+'">'+esc2(r.mg||'')+'</td></tr>';
   const tableSwap = (rowsHtml) => '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">'
-    + '<thead><tr><th style="'+th+'width:34px;">م</th><th style="'+th+'">الصنف</th><th style="'+th+'width:120px;">لون زيادة</th><th style="'+th+'width:120px;">لون عجز</th><th style="'+th+'width:86px;">المقدار</th><th style="'+th+'width:96px;">ملاحظة</th></tr></thead>'
+    + '<thead><tr><th style="'+th+'width:34px;">م</th><th style="'+th+'text-align:right;padding-right:8px;">الصنف</th><th style="'+th+'width:118px;">لون زيادة</th><th style="'+th+'width:118px;">لون عجز</th><th style="'+th+'width:74px;">المقدار</th><th style="'+th+'width:150px;">الباقي بعد التبديل</th></tr></thead>'
     + '<tbody>'+rowsHtml+'</tbody></table>';
   const table = (rowsHtml, label) => '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">'
-    + '<thead><tr><th style="'+th+'width:34px;">م</th><th style="'+th+'">الصنف</th><th style="'+th+'width:104px;">اللون</th><th style="'+th+'width:78px;">'+label+'</th><th style="'+th+'width:120px;">المجموعة</th></tr></thead>'
+    + '<thead><tr><th style="'+th+'width:34px;">م</th><th style="'+th+'text-align:right;padding-right:8px;">الصنف</th><th style="'+th+'width:104px;">اللون</th><th style="'+th+'width:78px;">'+label+'</th><th style="'+th+'width:120px;">المجموعة</th></tr></thead>'
     + '<tbody>'+rowsHtml+'</tbody></table>';
   const parts = [];
   parts.push('<div style="padding:22px 26px;direction:rtl;">'
     + '<div style="display:flex;align-items:center;gap:12px;border-bottom:3px solid #1080C0;padding-bottom:10px;margin-bottom:12px;">'
     +   '<img src="'+logoSrc_()+'" style="width:46px;height:46px;border-radius:9px;object-fit:contain;background:#fff;border:1px solid #DCE4EC;padding:3px;">'
-    +   '<div style="flex:1;"><div style="font-size:19px;font-weight:800;color:#002050;">تصدير الجرد — مخزن '+esc2(model.wh||'')+'</div>'
-    +   '<div style="font-size:12.2px;color:#6B7A8C;margin-top:2px;">'+esc2(new Date().toLocaleDateString('ar-EG'))+' · عجز '+invFmt_(model.totalDef)+' · زيادة '+invFmt_(model.totalExc)+' · تبديل ألوان '+model.swaps.length+'</div></div>'
+    +   '<div style="flex:1;"><div style="font-size:19px;font-weight:800;color:#002050;">'+esc2(s.title)+'</div>'
+    +   '<div style="font-size:12.2px;color:#6B7A8C;margin-top:2px;">مخزن '+esc2(model.wh||'')+' · '+esc2(new Date().toLocaleDateString('ar-EG'))+' · تبديل '+invFmt_(s.totalSwap)+' قطعة في '+s.swaps.length+' زوج · عجز '+invFmt_(s.totalDef)+' · زيادة '+invFmt_(s.totalExc)+'</div>'
+    +   '<div style="font-size:11.6px;color:#93A2B4;margin-top:1px;">إجمالي الجرد: تبديل '+invFmt_(model.totalSwap)+' قطعة · عجز '+invFmt_(model.totalDef)+' · زيادة '+invFmt_(model.totalExc)+'</div></div>'
     + '</div>');
-  parts.push('<div style="font-size:13px;font-weight:800;color:#C0261F;margin:8px 0 4px;">تبديل الألوان ('+model.swaps.length+')</div>');
-  parts.push(model.swaps.length ? tableSwap(model.swaps.map(rowSwap).join('')) : '<div style="font-size:12px;color:#6B7A8C;">مفيش تبديل ألوان</div>');
-  parts.push('<div style="font-size:13px;font-weight:800;color:#C0261F;margin:12px 0 4px;">العجز ('+model.deficits.length+') — إجمالي '+invFmt_(model.totalDef)+'</div>');
-  parts.push(model.deficits.length ? table(model.deficits.map((r,i)=>rowOne(r,i,-1)).join(''), 'العجز') : '<div style="font-size:12px;color:#6B7A8C;">مفيش عجز</div>');
-  parts.push('<div style="font-size:13px;font-weight:800;color:#127A3E;margin:12px 0 4px;">الزيادة ('+model.surpluses.length+') — إجمالي '+invFmt_(model.totalExc)+'</div>');
-  parts.push(model.surpluses.length ? table(model.surpluses.map((r,i)=>rowOne(r,i,1)).join(''), 'الزيادة') : '<div style="font-size:12px;color:#6B7A8C;">مفيش زيادة</div>');
+  if(s.swaps.length){
+    parts.push('<div style="font-size:13px;font-weight:800;color:#C0261F;margin:8px 0 4px;">تبديل الألوان — '+invFmt_(s.totalSwap)+' قطعة في '+s.swaps.length+' زوج</div>');
+    parts.push(tableSwap(s.swaps.map(rowSwap).join('')));
+  }
+  if(s.deficits.length){
+    parts.push('<div style="font-size:13px;font-weight:800;color:#C0261F;margin:12px 0 4px;">العجز — إجمالي '+invFmt_(s.totalDef)+' في '+s.deficits.length+' صنف</div>');
+    parts.push(table(s.deficits.map((r,i)=>rowOne(r,i,-1)).join(''), 'العجز'));
+  }
+  if(s.surpluses.length){
+    parts.push('<div style="font-size:13px;font-weight:800;color:#127A3E;margin:12px 0 4px;">الزيادة — إجمالي '+invFmt_(s.totalExc)+' في '+s.surpluses.length+' صنف</div>');
+    parts.push(table(s.surpluses.map((r,i)=>rowOne(r,i,1)).join(''), 'الزيادة'));
+  }
   parts.push('</div>');
   return parts.join('');
 }
 
-async function buildInvExportCanvas_(){
+async function buildInvExportCanvas_(s, model){
   if(!(await ensureLibs_('html2canvas'))){ showToast('مكتبة الصورة مش جاهزة، جرّب تاني'); return null; }
   await preloadLogos_([logoSrc_()]);
   const wrap = document.createElement('div');
   wrap.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:760px;background:#fff;color:#0F1F38;font-family:Cairo,sans-serif;direction:rtl;letter-spacing:0;';
-  wrap.innerHTML = invExportHTML_(invExportModel_());
+  wrap.innerHTML = invExportHTML_(s, model);
   document.body.appendChild(wrap);
   try{
     await ensurePdfFonts_();
@@ -11650,19 +11690,41 @@ async function buildInvExportCanvas_(){
     return c;
   } finally { wrap.remove(); }
 }
+// v484: صورة/PDF لكل قطاع لوحده — ورقة مستقلة
+async function buildInvExportCanvases_(){
+  const model = invExportModel_();
+  const out = [];
+  for(const s of model.sectors){
+    const c = await buildInvExportCanvas_(s, model);
+    if(c) out.push({ sector:s, canvas:c });
+  }
+  return { model:model, sheets:out };
+}
 
 async function invExportImage_(){
   if(state.invExportBusy) return;
   state.invExportBusy = 'image'; render();
   try{
-    const canvas = await buildInvExportCanvas_();
-    if(!canvas) return;
-    const blob = await canvasToPngBlob_(canvas);
+    const built = await buildInvExportCanvases_();
+    if(!built.sheets.length) return;
+    // v484: كل قطاع ورقة مستقلة — بنلزقهم في صورة واحدة بفاصل بين الورق
+    const gap = 34;
+    const w = Math.max.apply(null, built.sheets.map(x=>x.canvas.width));
+    const h = built.sheets.reduce((t,x)=>t+x.canvas.height, 0) + gap*(built.sheets.length-1);
+    const out = document.createElement('canvas'); out.width = w; out.height = h;
+    const cx = out.getContext('2d'); cx.fillStyle = '#ffffff'; cx.fillRect(0,0,w,h);
+    let y = 0;
+    built.sheets.forEach((x,i)=>{
+      if(i){ cx.fillStyle = '#DCE4EC'; cx.fillRect(0, y - gap + 16, w, 2); }
+      cx.drawImage(x.canvas, Math.round((w - x.canvas.width)/2), y);
+      y += x.canvas.height + gap;
+    });
+    const blob = await canvasToPngBlob_(out);
     const fname = 'جرد_'+asText(invWhSel_().name)+'_'+new Date().toISOString().slice(0,10)+'.png';
     if(canNativeShareFiles_([new File([blob], fname, {type:'image/png'})])){
       try{ await navigator.share({ files:[new File([blob], fname, {type:'image/png'})], title:'تصدير الجرد' }); return; }catch(e){ if(e && e.name==='AbortError') return; }
     }
-    state.previewModal = { imgUrl: canvas.toDataURL('image/png'), blob: blob, filename: fname, kind:'image', stockGeneration:null };
+    state.previewModal = { imgUrl: out.toDataURL('image/png'), blob: blob, filename: fname, kind:'image', stockGeneration:null };
     render();
   }catch(e){ showToast(friendlyErr_(e,'مش قادر أجهّز الصورة')); }
   finally{ state.invExportBusy=''; render(); }
@@ -11673,23 +11735,30 @@ async function invExportPdf_(){
   state.invExportBusy = 'pdf'; render();
   try{
     if(!(await ensureLibs_('jspdf'))){ showToast('مكتبة الـ PDF مش جاهزة، جرّب تاني'); return; }
-    const canvas = await buildInvExportCanvas_();
-    if(!canvas) return;
+    const built = await buildInvExportCanvases_();
+    if(!built.sheets.length) return;
+    const pageHeight = 297;
+    const sheets = built.sheets.map(x=>{
+      let imgWidth = 210, imgHeight = x.canvas.height * imgWidth / x.canvas.width;
+      if(imgHeight > pageHeight - 6 && imgHeight <= (pageHeight - 6) * 1.12){ const k=(pageHeight-6)/imgHeight; imgWidth=210*k; imgHeight=imgHeight*k; }
+      return { canvas:x.canvas, imgWidth:imgWidth, imgHeight:imgHeight };
+    });
+    const totalPages = sheets.reduce((t,sh)=>t + pdfPageCount_(sh.imgHeight, pageHeight), 0);
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF('p','mm','a4');
-    const pageHeight = 297;
-    let imgWidth = 210, imgHeight = canvas.height * imgWidth / canvas.width;
-    if(imgHeight > pageHeight - 6 && imgHeight <= (pageHeight - 6) * 1.12){ const k=(pageHeight-6)/imgHeight; imgWidth=210*k; imgHeight=imgHeight*k; }
-    const imgX = (210 - imgWidth) / 2;
-    const totalPages = pdfPageCount_(imgHeight, pageHeight);
-    const jpg = canvas.toDataURL('image/jpeg', 0.95);
-    let heightLeft = imgHeight, position = 0, pageNum = 1;
-    doc.addImage(jpg,'JPEG',imgX,position,imgWidth,imgHeight); stampPdfFooter_(doc,pageNum,totalPages);
-    heightLeft -= pageHeight;
-    while(heightLeft > 0){ position = heightLeft - imgHeight; doc.addPage(); pageNum++; doc.addImage(jpg,'JPEG',imgX,position,imgWidth,imgHeight); stampPdfFooter_(doc,pageNum,totalPages); heightLeft -= pageHeight; }
+    let pageNum = 0;
+    sheets.forEach((sh, idx)=>{
+      const imgX = (210 - sh.imgWidth) / 2;
+      const jpg = sh.canvas.toDataURL('image/jpeg', 0.95);
+      let heightLeft = sh.imgHeight, position = 0;
+      if(idx) doc.addPage();
+      doc.addImage(jpg,'JPEG',imgX,position,sh.imgWidth,sh.imgHeight); pageNum++; stampPdfFooter_(doc,pageNum,totalPages);
+      heightLeft -= pageHeight;
+      while(heightLeft > 0){ position = heightLeft - sh.imgHeight; doc.addPage(); pageNum++; doc.addImage(jpg,'JPEG',imgX,position,sh.imgWidth,sh.imgHeight); stampPdfFooter_(doc,pageNum,totalPages); heightLeft -= pageHeight; }
+    });
     const blob = doc.output('blob');
     const fname = 'جرد_'+asText(invWhSel_().name)+'_'+new Date().toISOString().slice(0,10)+'.pdf';
-    state.previewModal = { imgUrl: canvas.toDataURL('image/png'), blob: blob, filename: fname, kind:'pdf', stockGeneration:null };
+    state.previewModal = { imgUrl: sheets[0].canvas.toDataURL('image/png'), blob: blob, filename: fname, kind:'pdf', stockGeneration:null };
     render();
   }catch(e){ showToast(friendlyErr_(e,'مش قادر أجهّز الـ PDF')); }
   finally{ state.invExportBusy=''; render(); }
@@ -11701,25 +11770,44 @@ async function invExportExcel_(){
   try{
     if(!(await ensureLibs_('exceljs'))){ showToast('مكتبة الإكسل مش جاهزة، جرّب تاني'); return; }
     const model = invExportModel_();
+    if(!model.sectors.length) return;
     const wb = new ExcelJS.Workbook();
-    const mk = function(name, head, rows){
-      const ws = wb.addWorksheet(name, { views:[{ rightToLeft:true }] });
-      ws.addRow(head);
-      ws.getRow(1).font = { bold:true };
-      rows.forEach(r=>ws.addRow(r));
-      ws.columns.forEach((c,i)=>{ c.width = i===1 ? 42 : 16; });
-      return ws;
+    const used = new Set();
+    const sheetName = (s, i) => {
+      let base = String(s.sector||'غير مصنف').replace(/[\\\/\?\*\[\]:]/g,' ').replace(/\s+/g,' ').trim().slice(0,28) || ('قطاع '+(i+1));
+      let nm = base, k = 2; while(used.has(nm)){ nm = base.slice(0,26)+' '+k; k++; }
+      used.add(nm); return nm;
     };
-    mk('تبديل الألوان', ['م','الصنف','لون زيادة','لون عجز','المقدار','ملاحظة'],
-      model.swaps.map((r,i)=>[i+1, r.product, r.addColor+(r.addLen?' · '+r.addLen:''), r.delColor+(r.delLen?' · '+r.delLen:''), r.qty, 'تبديل لون']));
-    mk('العجز', ['م','الصنف','اللون','العجز','المجموعة'],
-      model.deficits.map((r,i)=>[i+1, r.product||r.name, r.color||'—', -r.diff, r.mg||'']));
-    mk('الزيادة', ['م','الصنف','اللون','الزيادة','المجموعة'],
-      model.surpluses.map((r,i)=>[i+1, r.product||r.name, r.color||'—', r.diff, r.mg||'']));
+    model.sectors.forEach((s, si)=>{
+      const ws = wb.addWorksheet(sheetName(s, si), { views:[{ rightToLeft:true }] });
+      ws.columns = [{width:6},{width:42},{width:20},{width:20},{width:12},{width:24}];
+      ws.addRow([s.title]).font = { bold:true, size:14 };
+      ws.addRow(['المخزن', model.wh, 'تبديل', s.totalSwap+' قطعة في '+s.swaps.length+' زوج', 'عجز', s.totalDef, 'زيادة', s.totalExc]);
+      if(s.swaps.length){
+        ws.addRow([]);
+        ws.addRow(['تبديل الألوان']).font = { bold:true, color:{argb:'FFC0261F'} };
+        ws.addRow(['م','الصنف','لون زيادة','لون عجز','المقدار','الباقي بعد التبديل']).font = { bold:true };
+        s.swaps.forEach((r,i)=>ws.addRow([i+1, r.product, r.addColor+' +'+invFmt_(Math.abs(r.addDiff)), r.delColor+' −'+invFmt_(Math.abs(r.delDiff)), r.qty,
+          ([r.addLeft?'باقي زيادة '+invFmt_(r.addLeft):'', r.delLeft?'باقي عجز '+invFmt_(r.delLeft):''].filter(Boolean).join(' · ') || 'مكتمل')]));
+      }
+      if(s.deficits.length){
+        ws.addRow([]);
+        ws.addRow(['العجز — إجمالي '+invFmt_(s.totalDef)]).font = { bold:true, color:{argb:'FFC0261F'} };
+        ws.addRow(['م','الصنف','اللون','العجز','المجموعة']).font = { bold:true };
+        s.deficits.forEach((r,i)=>ws.addRow([i+1, r.product||r.name, r.color||'—', -r.diff, r.mg||'']));
+      }
+      if(s.surpluses.length){
+        ws.addRow([]);
+        ws.addRow(['الزيادة — إجمالي '+invFmt_(s.totalExc)]).font = { bold:true, color:{argb:'FF127A3E'} };
+        ws.addRow(['م','الصنف','اللون','الزيادة','المجموعة']).font = { bold:true };
+        s.surpluses.forEach((r,i)=>ws.addRow([i+1, r.product||r.name, r.color||'—', r.diff, r.mg||'']));
+      }
+    });
     const summary = wb.addWorksheet('ملخص', { views:[{ rightToLeft:true }] });
-    summary.addRow(['المخزن', model.wh]); summary.addRow(['إجمالي العجز', model.totalDef]);
-    summary.addRow(['إجمالي الزيادة', model.totalExc]); summary.addRow(['عدد تبديلات الألوان', model.swaps.length]);
-    summary.columns.forEach(c=>{ c.width = 24; });
+    summary.columns = [{width:26},{width:18},{width:18},{width:18}];
+    summary.addRow(['القطاع','تبديل (قطعة)','عجز','زيادة']).font = { bold:true };
+    model.sectors.forEach(s=>summary.addRow([s.sector, s.totalSwap, s.totalDef, s.totalExc]));
+    summary.addRow(['الإجمالي', model.totalSwap, model.totalDef, model.totalExc]).font = { bold:true };
     const buf = await wb.xlsx.writeBuffer();
     const blob = new Blob([buf], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     const fname = 'جرد_'+asText(invWhSel_().name)+'_'+new Date().toISOString().slice(0,10)+'.xlsx';
@@ -11733,8 +11821,8 @@ async function invExportExcel_(){
   finally{ state.invExportBusy=''; render(); }
 }
 
-function invExportBarHtml_(){
-  const model = invExportModel_();
+function invExportBarHtml_(model){
+  model = model || invExportModel_();
   const n = model.swaps.length + model.deficits.length + model.surpluses.length;
   if(!n) return '';
   const b = state.invExportBusy;
@@ -11742,7 +11830,7 @@ function invExportBarHtml_(){
     + '<button type="button" class="shq-img" data-act="inv-export-pdf" '+(b?'disabled':'')+'>'+ico_('fileIcon',14)+'<span>'+(b==='pdf'?'جارٍ التجهيز…':'PDF')+'</span></button>'
     + '<button type="button" class="shq-img" data-act="inv-export-image" '+(b?'disabled':'')+'>'+ico_('imageIcon',14)+'<span>'+(b==='image'?'جارٍ التجهيز…':'صورة')+'</span></button>'
     + '<button type="button" class="shq-img" data-act="inv-export-excel" '+(b?'disabled':'')+'>'+ico_('fileIcon',14)+'<span>'+(b==='excel'?'جارٍ التجهيز…':'Excel')+'</span></button>'
-    + '<span class="lbl" style="margin-inline-start:6px;">'+model.swaps.length+' تبديل · عجز '+model.deficits.length+' · زيادة '+model.surpluses.length+'</span>'
+    + '<span class="lbl" style="margin-inline-start:6px;">تبديل '+invFmt_(model.totalSwap)+' قطعة · عجز '+invFmt_(model.totalDef)+' · زيادة '+invFmt_(model.totalExc)+'</span>'
     + '</div></div>';
 }
 
@@ -11754,6 +11842,9 @@ function renderInventoryView(){
   const wh = invWhSel_(); state.inv.wh = wh.name;
   const t = invTotals_();
   const tab = Number(state.inv.tab)||0;
+  // v484: في تبويب النتيجة الأرقام اللي فوق بقت بعد التبديل — نفس أرقام التصدير بالحرف
+  const expModel = (tab===2) ? invExportModel_() : null;
+  if(expModel){ t.diffDef = expModel.totalDef; t.diffExc = expModel.totalExc; }
   const gsel = state.inv.groups||[];
   const groups = invGroups_().map(g=>{
     const on = gsel.indexOf(g)>=0;
@@ -11770,7 +11861,7 @@ function renderInventoryView(){
   let body='';
   if(tab===0) body = renderInvEntryList_();
   else if(tab===1) body = renderInvDoneList_();
-  else body = invExportBarHtml_() + renderInvResult_();
+  else body = invExportBarHtml_(expModel) + renderInvResult_(expModel);
   return `<main class="invwrap">
     <div class="shq-titlerow">
       <h2>الجرد</h2>
@@ -11783,8 +11874,9 @@ function renderInventoryView(){
       <div class="shq-tot">
         <div class="shq-tots">
           <span>مجرود <b>${t.counted}</b> من <b>${t.total}</b></span>
-          ${t.diffDef?`<i>·</i><span>ناقص <b>${invFmt_(t.diffDef)}</b></span>`:''}
+          ${t.diffDef?`<i>·</i><span>${tab===2?'عجز':'ناقص'} <b>${invFmt_(t.diffDef)}</b></span>`:''}
           ${t.diffExc?`<i>·</i><span>زيادة <b>${invFmt_(t.diffExc)}</b></span>`:''}
+          ${(expModel&&expModel.swaps.length)?`<i>·</i><span>تبديل <b>${invFmt_(expModel.totalSwap)}</b></span>`:''}
         </div>
         <button type="button" class="shq-reset" data-act="inv-new">جرد جديد</button>
       </div>
@@ -11871,28 +11963,48 @@ function renderInvDoneList_(){
   }).join('') + more;
 }
 
-function renderInvResult_(){
+function renderInvResult_(model){
   const wh = invWhSel_();
   const counts = invCountsOf_(wh.id).counts;
-  const items = invItems_();
-  const byName = new Map(items.map(i=>[i.name,i]));
-  const rows = Object.keys(counts).map(n=>{
-    const it = byName.get(n) || {name:n, mainGroup:'غير مصنف', rollQty:1};
-    const book = invBook_(wh.name, it);
-    const act = Number((counts[n]||{}).actual)||0;
-    return { n, mg: it.mainGroup, book, act, diff: book==null? null : act-book };
-  });
-  if(!rows.length) return `<div class="shq-empty">لسه ماتجردش أي صنف — النتيجة بتظهر بعد الإدخال</div>`;
-  const diffs = rows.filter(r=>r.diff!=null && r.diff!==0);
-  const show = diffs.length? diffs : rows;
-  return (diffs.length? '' : `<div class="inv-note">كل الأصناف المجرودة مطابقة ✔</div>`) + show.map(r=>`
+  if(!Object.keys(counts).length) return `<div class="shq-empty">لسه ماتجردش أي صنف — النتيجة بتظهر بعد الإدخال</div>`;
+  // v484: الشاشة بقت بنفس تقسيم التصدير بالحرف — قطاع، وجواه تبديل / عجز / زيادة،
+  // والأرقام بعد التبديل عشان اللي فوق يطابق الصفوف اللي تحت.
+  model = model || invExportModel_();
+  const noBook = Object.keys(counts).filter(n=>{
+    const it = invItems_().find(x=>x.name===n);
+    return !it || invBook_(wh.name, it)==null;
+  }).length;
+  const noteNoBook = noBook ? `<div class="inv-note2">${noBook} صنف مجرود مالوش رصيد في الدفتر — مش داخل في المقارنة</div>` : '';
+  if(!model.sectors.length) return noteNoBook + `<div class="inv-note">كل الأصناف المجرودة مطابقة ✔</div>`;
+  const sub = (label, color, pieces, sub2)=>`<div class="inv-sec" style="border-inline-start-color:${color};"><span>${label}</span><b>${invFmt_(pieces)} قطعة</b><i>${sub2}</i></div>`;
+  const one = (r, kind)=>`
     <div class="shq-row inv-row">
       <div class="inv-main">
-        <div class="inv-name">${esc(r.n)}</div>
-        <div class="inv-bal">رصيد <b>${r.book==null?'—':invFmt_(r.book)}</b> · جرد <b>${invFmt_(r.act)}</b> · الفرق
-          <b class="${r.diff<0?'inv-neg':(r.diff>0?'inv-pos':'')}">${r.diff==null?'—':(r.diff>0?'+':'')+invFmt_(r.diff)}</b></div>
+        <div class="inv-name">${esc(r.name)}</div>
+        <div class="inv-bal">رصيد <b class="inv-num" dir="ltr">${r.book==null?'—':invFmt_(r.book)}</b> · جرد <b class="inv-num" dir="ltr">${invFmt_(r.act)}</b></div>
       </div>
-    </div>`).join('');
+      <div class="inv-qty"><b class="${kind==='neg'?'inv-neg':'inv-pos'}"><span class="inv-num">${kind==='neg'?'−':'+'}${invFmt_(Math.abs(r.diff))}</span></b><span>${kind==='neg'?'عجز':'زيادة'}</span></div>
+    </div>`;
+  const swapRow = (r)=>{
+    const left = [r.addLeft?'باقي زيادة '+invFmt_(r.addLeft):'', r.delLeft?'باقي عجز '+invFmt_(r.delLeft):''].filter(Boolean).join(' · ');
+    return `
+    <div class="shq-row inv-row">
+      <div class="inv-main">
+        <div class="inv-name">${esc(r.product)}<span class="inv-badge">تبديل لون</span></div>
+        <div class="inv-bal">زيادة <b class="inv-pos">${esc(r.addColor)}</b> <span class="inv-num">+${invFmt_(Math.abs(r.addDiff))}</span> · عجز <b class="inv-neg">${esc(r.delColor)}</b> <span class="inv-num">−${invFmt_(Math.abs(r.delDiff))}</span></div>
+        <div class="inv-bal">${left ? left : 'التبديل مكتمل، مفيش باقي'}</div>
+      </div>
+      <div class="inv-qty"><b>${invFmt_(r.qty)}</b><span>اتبدل</span></div>
+    </div>`;
+  };
+  const parts = [];
+  model.sectors.forEach(s=>{
+    parts.push(`<div class="inv-sector"><span>${esc(s.sector)}</span><i>تبديل ${invFmt_(s.totalSwap)} · عجز ${invFmt_(s.totalDef)} · زيادة ${invFmt_(s.totalExc)}</i></div>`);
+    if(s.swaps.length){ parts.push(sub('تبديل الألوان','#1080C0',s.totalSwap,s.swaps.length+' زوج')); parts.push(s.swaps.map(swapRow).join('')); }
+    if(s.deficits.length){ parts.push(sub('العجز','#C0261F',s.totalDef,s.deficits.length+' صنف')); parts.push(s.deficits.map(r=>one(r,'neg')).join('')); }
+    if(s.surpluses.length){ parts.push(sub('الزيادة','#127A3E',s.totalExc,s.surpluses.length+' صنف')); parts.push(s.surpluses.map(r=>one(r,'pos')).join('')); }
+  });
+  return noteNoBook + parts.join('');
 }
 
 function renderShortageView(){
