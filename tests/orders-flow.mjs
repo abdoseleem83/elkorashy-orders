@@ -31,10 +31,10 @@ await page.click('[data-act="login-submit"]'); await page.waitForTimeout(1500);
 
 // ── الرئيسية (اتجاه أ): بحث + طلبك الأخير + كروت القطاعات (من غير «اللي بتطلبه كتير»)
 ok('مفيش قسم «اللي بتطلبه كتير» ولا شريط إضافة سريعة', (await page.$('.qrow'))===null && (await page.$('.quickbar'))===null);
-ok('بلوك «طلبك الأخير» ظاهر على الرئيسية (تصميم v475)', (await page.$('.lastorder'))!==null);
+ok('بلوك «طلبك الأخير» متشال من الرئيسية (v286 عن قصد)', (await page.$('.lastorder'))===null);
 ok('من غير مخزن: الرئيسية بتطلب المخزن الأول (والأيقونات مش ظاهرة)', (await page.$('.homewh'))!==null && (await page.$('.homesectors'))===null);
 await page.click('.homewh .whtile[data-val="طنطا"]'); await page.waitForTimeout(300);
-ok('بعد اختيار المخزن: كروت الأقسام ظهرت على الرئيسية', (await page.$$('.brandgrid .bcard')).length>=3 && (await page.$('.homewh'))===null);
+ok('بعد اختيار المخزن: أيقونات القطاعات ظهرت على الرئيسية', (await page.$$('.homesectors .sico')).length>=3 && (await page.$('.homewh'))===null);
 await page.evaluate(()=>{ state.view='myorders'; render(); }); await page.waitForTimeout(400);
 await page.click('[data-act="reorder"][data-id="a1"]'); await page.waitForTimeout(500);
 let st = await page.evaluate(()=>({view:state.view, cart:state.cart.map(c=>c.product+':'+c.qty+':'+c.unitType)}));

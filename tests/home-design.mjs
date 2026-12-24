@@ -41,14 +41,14 @@ for(const theme of ['light','dark']){
       appW: Math.round(app.width),
       quick: document.querySelectorAll('.qrow,.quickbar,.homehero').length,
       last: document.querySelectorAll('.lastorder').length,
-      sectors: document.querySelectorAll('.brandgrid .bcard').length,
+      sectors: document.querySelectorAll('.homesectors .sico').length,
       search: document.querySelectorAll('[data-act="home-search"]').length };
   });
   ok(`[${theme}] اسم المستخدم في هيدر الرئيسية ظاهر`, r.name && r.name!=='rgba(0, 0, 0, 0)', r.name);
   ok(`[${theme}] أيقونة «الرئيسية» النشطة بيضا`, rgb(r.icon)==='255,255,255', r.icon);
   ok(`[${theme}] الشاشة الرئيسية في عمود ≤ 980px على الكمبيوتر`, r.appW<=980, r.appW+'px');
   ok(`[${theme}] مفيش «اللي بتطلبه كتير» ولا كارت أزرق ولا شريط سريع`, r.quick===0, String(r.quick));
-  ok(`[${theme}] كروت الأقسام والبحث و«طلبك الأخير» ظهروا (تصميم v475)`, r.last===1 && r.sectors>=1 && r.search===1, JSON.stringify(r));
+  ok(`[${theme}] كروت القطاعات والبحث ظهروا وبلوك «طلبك الأخير» متشال (v286)`, r.last===0 && r.sectors>=1 && r.search===1, JSON.stringify(r));
   await ctx.close();
 }
 
