@@ -2990,7 +2990,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v487';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v488';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v358';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -10810,6 +10810,8 @@ function shqSave_(){
   });
   state._shqSnap = Object.assign({}, S.qty);
   shqWriteLocal_();
+  // v488: مسودة النواقص بقت بتتزامن مع الأجهزة التانية (elk_shortage2_<المخزن>)
+  try{ invSyncTouch_([shqStoreKey_()]); }catch(e){}
   if(touched) shqSyncPush_();
 }
 
@@ -10954,12 +10956,12 @@ function shqPatchRow_(rid){
     row.replaceWith(fresh);
     const t = shqTotals_();
     const tots = document.querySelector('.shq-tots');
-    if(tots) tots.innerHTML = `<span>أصناف <b>${t.count}</b></span><i>·</i><span>لفة <b>${shqFmt_(t.rolls)}</b></span><i>·</i><span>عود <b>${shqFmt_(t.sticks)}</b></span>${t.cartons?`<i>·</i><span>كرتونة <b>${shqFmt_(t.cartons)}</b></span>`:''}`;
+    if(tots) tots.innerHTML = `<span>أصناف <b>${t.count}</b></span><i>·</i><span>لفة <b>${shqFmt_(t.rolls)}</b></span><i>·</i><span>عود <b>${shqFmt_(t.sticks)}</b></span>${t.cartons?`<i>·</i><span>كرتونة <b>${shqFmt_(t.cartons)}</b></span>`:''}${t.units?`<i>·</i><span>عدد <b>${shqFmt_(t.units)}</b></span>`:''}`;
     const bar = document.querySelector('.shq-bar');
     if(bar){
       bar.style.display = t.count ? '' : 'none';
       const txt = bar.querySelector('.shq-bar-txt');
-      if(txt) txt.textContent = [t.count+' صنف', t.rolls>0?shqFmt_(t.rolls)+' لفة':'', t.sticks>0?shqFmt_(t.sticks)+' عود':'', t.cartons>0?shqFmt_(t.cartons)+' كرتونة':''].filter(Boolean).join(' · ');
+      if(txt) txt.textContent = [t.count+' صنف', t.rolls>0?shqFmt_(t.rolls)+' لفة':'', t.sticks>0?shqFmt_(t.sticks)+' عود':'', t.cartons>0?shqFmt_(t.cartons)+' كرتونة':'', t.units>0?shqFmt_(t.units)+' عدد':''].filter(Boolean).join(' · ');
     }
     return true;
   }catch(e){ return false; }
@@ -10976,17 +10978,18 @@ function shqRepaintList_(){
   wrap.innerHTML = shown.length ? shown.map(renderShortageRow_).join('') : '<div class="shq-empty">مفيش أصناف بالفلتر ده</div>';
   const t = shqTotals_();
   const tots = document.querySelector('.shq-tots');
-  if(tots) tots.innerHTML = `<span>أصناف <b>${t.count}</b></span><i>·</i><span>لفة <b>${shqFmt_(t.rolls)}</b></span><i>·</i><span>عود <b>${shqFmt_(t.sticks)}</b></span>${t.cartons?`<i>·</i><span>كرتونة <b>${shqFmt_(t.cartons)}</b></span>`:''}`;
+  if(tots) tots.innerHTML = `<span>أصناف <b>${t.count}</b></span><i>·</i><span>لفة <b>${shqFmt_(t.rolls)}</b></span><i>·</i><span>عود <b>${shqFmt_(t.sticks)}</b></span>${t.cartons?`<i>·</i><span>كرتونة <b>${shqFmt_(t.cartons)}</b></span>`:''}${t.units?`<i>·</i><span>عدد <b>${shqFmt_(t.units)}</b></span>`:''}`;
   const bar = document.querySelector('.shq-bar');
   if(bar){
     bar.style.display = t.count ? '' : 'none';
     const txt = bar.querySelector('.shq-bar-txt');
-    if(txt) txt.textContent = [t.count+' صنف', t.rolls>0?shqFmt_(t.rolls)+' لفة':'', t.sticks>0?shqFmt_(t.sticks)+' عود':'', t.cartons>0?shqFmt_(t.cartons)+' كرتونة':''].filter(Boolean).join(' · ');
+    if(txt) txt.textContent = [t.count+' صنف', t.rolls>0?shqFmt_(t.rolls)+' لفة':'', t.sticks>0?shqFmt_(t.sticks)+' عود':'', t.cartons>0?shqFmt_(t.cartons)+' كرتونة':'', t.units>0?shqFmt_(t.units)+' عدد':''].filter(Boolean).join(' · ');
   }
   return true;
 }
 function shqTotals_(){
-  let count=0, rolls=0, sticks=0, cartons=0, pieces=0;
+  // v488: كل وحدة بتتحسب لوحدها — «عدد» مايتسمّاش «كرتونة»، والوحدات ما تتجمعش مع بعض
+  let count=0, rolls=0, sticks=0, cartons=0, units=0;
   shqRows_().forEach(it=>{
     const st = shqSticks_(it); if(!st) return;
     count++;
@@ -10995,10 +10998,10 @@ function shqTotals_(){
       const r = Math.floor(st/info.content + 1e-9);
       rolls += r; sticks += Math.round((st - r*info.content)*100)/100;
     } else {
-      cartons += st; pieces += 0;
+      units += st;
     }
   });
-  return { count, rolls: Math.round(rolls*100)/100, sticks: Math.round(sticks*100)/100, cartons: Math.round(cartons*100)/100 };
+  return { count, rolls: Math.round(rolls*100)/100, sticks: Math.round(sticks*100)/100, cartons: Math.round(cartons*100)/100, units: Math.round(units*100)/100 };
 }
 // ═══ v460: تعديل الكمية في شاشة النواقص من غير إعادة رسم الشاشة ═══
 // قبل كده كل حرف كان بيعمل render() للشاشة كلها: القايمة تتبني من الأول، التركيز
@@ -11047,9 +11050,9 @@ function shqAfterQty_(rid){
 function shqRefreshTotals_(){
   const t = shqTotals_();
   const rows = shqRows_();
-  const txt = [t.count+' صنف', t.rolls>0?shqFmt_(t.rolls)+' لفة':'', t.sticks>0?shqFmt_(t.sticks)+' عود':'', t.cartons>0?shqFmt_(t.cartons)+' كرتونة':''].filter(Boolean).join(' · ');
+  const txt = [t.count+' صنف', t.rolls>0?shqFmt_(t.rolls)+' لفة':'', t.sticks>0?shqFmt_(t.sticks)+' عود':'', t.cartons>0?shqFmt_(t.cartons)+' كرتونة':'', t.units>0?shqFmt_(t.units)+' عدد':''].filter(Boolean).join(' · ');
   const tots = document.querySelector('.shq-tots');
-  if(tots) tots.innerHTML = '<span>أصناف <b>'+t.count+'</b></span><i>·</i><span>لفة <b>'+shqFmt_(t.rolls)+'</b></span><i>·</i><span>عود <b>'+shqFmt_(t.sticks)+'</b></span>' + (t.cartons ? '<i>·</i><span>كرتونة <b>'+shqFmt_(t.cartons)+'</b></span>' : '');
+  if(tots) tots.innerHTML = '<span>أصناف <b>'+t.count+'</b></span><i>·</i><span>لفة <b>'+shqFmt_(t.rolls)+'</b></span><i>·</i><span>عود <b>'+shqFmt_(t.sticks)+'</b></span>' + (t.cartons ? '<i>·</i><span>كرتونة <b>'+shqFmt_(t.cartons)+'</b></span>' : '') + (t.units ? '<i>·</i><span>عدد <b>'+shqFmt_(t.units)+'</b></span>' : '');
   const lbls = document.querySelectorAll('.shq-orow .lbl');
   if(lbls.length > 1) lbls[lbls.length-1].textContent = t.count + ' من ' + rows.length + ' صنف';
   const bar = document.querySelector('.shq-bar');
@@ -11248,7 +11251,7 @@ function renderShqConfirm_(){
         ${sent ? `<div style="text-align:center;padding:10px 0 4px;">
             <div style="font-size:34px;line-height:1;">✓</div>
             <div style="font-size:15px;font-weight:900;color:var(--navy);margin-top:6px;">تم إرسال الطلب رقم ${esc(state.shqSentNo)}</div>
-            <div style="font-size:12.5px;color:var(--muted);font-weight:700;margin-top:4px;">${[t.count+' صنف', t.rolls>0?shqFmt_(t.rolls)+' لفة':'', t.sticks>0?shqFmt_(t.sticks)+' عود':'', t.cartons>0?shqFmt_(t.cartons)+' كرتونة':''].filter(Boolean).join(' · ')}</div>
+            <div style="font-size:12.5px;color:var(--muted);font-weight:700;margin-top:4px;">${[t.count+' صنف', t.rolls>0?shqFmt_(t.rolls)+' لفة':'', t.sticks>0?shqFmt_(t.sticks)+' عود':'', t.cartons>0?shqFmt_(t.cartons)+' كرتونة':'', t.units>0?shqFmt_(t.units)+' عدد':''].filter(Boolean).join(' · ')}</div>
           </div>` : `
           <div style="font-size:12.8px;font-weight:800;color:var(--navy);margin-bottom:8px;">ملخص الطلب</div>
           <div style="display:flex;flex-direction:column;gap:6px;font-size:12.8px;font-weight:800;color:var(--muted);">
@@ -11256,6 +11259,7 @@ function renderShqConfirm_(){
             ${t.rolls>0?`<div style="display:flex;justify-content:space-between;"><span>لفة</span><b style="color:var(--navy);">${shqFmt_(t.rolls)}</b></div>`:''}
             ${t.sticks>0?`<div style="display:flex;justify-content:space-between;"><span>عود</span><b style="color:var(--navy);">${shqFmt_(t.sticks)}</b></div>`:''}
             ${t.cartons>0?`<div style="display:flex;justify-content:space-between;"><span>كرتونة</span><b style="color:var(--navy);">${shqFmt_(t.cartons)}</b></div>`:''}
+            ${t.units>0?`<div style="display:flex;justify-content:space-between;"><span>عدد</span><b style="color:var(--navy);">${shqFmt_(t.units)}</b></div>`:''}
             <div style="display:flex;justify-content:space-between;border-top:1px dashed var(--line);padding-top:6px;"><span>المخزن</span><b style="color:var(--navy);">${esc(asText(shqWh_())||'—')}</b></div>
             <div style="display:flex;justify-content:space-between;"><span>الموزع</span><b style="color:var(--navy);">${esc(asText(state.distName)||'—')}</b></div>
           </div>
@@ -11866,6 +11870,18 @@ function invExportBarHtml_(model){
 //   • مفيش أي تعديل على سيرفر المزامنة ولا سيرفر الطلبات.
 // ═══════════════════════════════════════════════════════════════════
 const INV_SYNC_KEYS_ = ['invCounts_v1','invDraft_v1','whStock_v1','items_v1'];
+// v488: المفاتيح بقت ديناميكية — الجرد + مسودة «طلب النواقص» لكل مخزن (elk_shortage2_<المخزن>)
+function invSyncKeys_(){
+  const out = INV_SYNC_KEYS_.slice();
+  try{
+    ['طنطا','اكسا'].forEach(w=>{ const k = 'elk_shortage2_' + w; if(out.indexOf(k) < 0) out.push(k); });
+    for(let i = 0; i < localStorage.length; i++){
+      const k = localStorage.key(i) || '';
+      if(k.indexOf('elk_shortage2_') === 0 && out.indexOf(k) < 0) out.push(k);
+    }
+  }catch(e){}
+  return out;
+}
 const INV_SYNC_PREFIX_ = 'elk2:';
 const INV_SYNC_INDEX_ = INV_SYNC_PREFIX_ + 'index';
 const INV_SYNC_URL_ = 'https://script.google.com/macros/s/AKfycbyOOLyOIBu8vl6LyTlCaEJJQceCP1l285yio0_aT18-xDBEKxFiyaEAtShuv1I3YUoNlQ/exec';
@@ -11932,7 +11948,7 @@ let invSyncBusy = false, invSyncAgain = false, invSyncTimer = null, invSyncLastE
 function invSyncState_(){ return state.invSync || (state.invSync = { s:'idle', at:0, clash:[] }); }
 function invSyncSet_(patch){
   state.invSync = Object.assign(invSyncState_(), patch);
-  if(state.view === 'inv' && state.adminUnlocked) render();
+  if((state.view === 'inv' || state.view === 'shortage') && state.adminUnlocked) render();
 }
 async function invSyncApi_(payload, isGet, cfg){
   const tk = cfg.key || '';
@@ -11965,7 +11981,7 @@ async function invSyncNow(quiet){
       const r0 = await invSyncApi_({ action:'get', key:INV_SYNC_INDEX_ }, true, cfg);
       if(r0 && r0.ok) Object.assign(idx, JSON.parse(r0.value || '{}') || {});
     }catch(e){ if(e.needKey) throw e; }
-    for(const k of INV_SYNC_KEYS_){
+    for(const k of invSyncKeys_()){
       const mine = revs[k] || 0, theirs = idx[k] || 0, base = pulled[k] || 0;
       if(mine <= base && theirs <= base) continue;
       const iChanged = mine > base, theyChanged = theirs > base;
@@ -11994,8 +12010,8 @@ async function invSyncNow(quiet){
           // ما نرفعش فاضي فوق بيانات موجودة: ننزّل نسخة السيرفر بدل ما نمسح
           const srv = await getServer();
           if(srv !== undefined && !invIsEmpty_(srv)){
-            setLocal(srv); revs[k] = theirs; pulled[k] = theirs; invSetJson_('_syncPulled_', pulled);
-            clash.push(k);
+            setLocal(srv); revs[k] = theirs; pulled[k] = theirs; invSyncSaveBook_(revs, pulled);
+            try{ showToast('الجهاز كان فاضي — نزّلنا نسخة السيرفر'); }catch(e){}
           } else { await pushVal(local, mine); invWriteBase_(k, local); }
         } else { await pushVal(local, mine); invWriteBase_(k, local); }
       } else if(!iChanged && theyChanged){
@@ -12346,9 +12362,11 @@ function renderShortageView(){
     <div class="shq-stick">
       <div class="shq-tot">
         <div class="shq-tots">
-          <span>أصناف <b>${t.count}</b></span><i>·</i>
-          <span>لفة <b>${shqFmt_(t.rolls)}</b></span><i>·</i>
-          <span>عود <b>${shqFmt_(t.sticks)}</b></span>${t.cartons?`<i>·</i><span>كرتونة <b>${shqFmt_(t.cartons)}</b></span>`:''}
+          <span>أصناف <b>${t.count}</b></span>
+          ${t.rolls?`<i>·</i><span>لفة <b>${shqFmt_(t.rolls)}</b></span>`:''}
+          ${t.sticks?`<i>·</i><span>عود <b>${shqFmt_(t.sticks)}</b></span>`:''}
+          ${t.units?`<i>·</i><span>عدد <b>${shqFmt_(t.units)}</b></span>`:''}
+          ${t.cartons?`<i>·</i><span>كرتونة <b>${shqFmt_(t.cartons)}</b></span>`:''}
         </div>
         <button type="button" class="shq-reset" data-act="shq-reset">تصفير</button>
       </div>
@@ -12359,13 +12377,14 @@ function renderShortageView(){
         <span class="lbl">${t.count} من ${rows.length} صنف</span>
       </div>
     </div>
+    ${invSyncPillHtml_() ? `<div style="display:flex;justify-content:flex-start;margin:6px 0 0;">${invSyncPillHtml_()}</div>` : ''}
     <div class="shq-chipwrap"><div class="chips shq-chips">${groups}</div></div>
     <div class="shq-chipwrap">${colorsHtml}</div>
     <div class="shq-list">
       ${shown.length ? shown.map(renderShortageRow_).join('') : '<div class="shq-empty">مفيش أصناف بالفلتر ده</div>'}
     </div>
     ${`<div class="shq-bar"${t.count?'':' style="display:none"'}>
-      <span class="shq-bar-txt">${[t.count+' صنف', t.rolls>0?shqFmt_(t.rolls)+' لفة':'', t.sticks>0?shqFmt_(t.sticks)+' عود':'', t.cartons>0?shqFmt_(t.cartons)+' كرتونة':''].filter(Boolean).join(' · ')}</span>
+      <span class="shq-bar-txt">${[t.count+' صنف', t.rolls>0?shqFmt_(t.rolls)+' لفة':'', t.sticks>0?shqFmt_(t.sticks)+' عود':'', t.cartons>0?shqFmt_(t.cartons)+' كرتونة':'', t.units>0?shqFmt_(t.units)+' عدد':''].filter(Boolean).join(' · ')}</span>
       <button type="button" class="shq-send" data-act="shq-open-confirm">إرسال الطلب</button>
     </div>`}
     ${renderShqConfirm_()}
@@ -14752,7 +14771,7 @@ async function onActionInner(act, el){
     case 'inv-sync-now':{ invSyncNow(false); break; }
     case 'inv-sync-restore':{
       const st = invSyncState_();
-      const keys = (st.clash && st.clash.length) ? st.clash : INV_SYNC_KEYS_;
+      const keys = (st.clash && st.clash.length) ? st.clash : invSyncKeys_();
       let best = null;
       try{
         for(let i = 0; i < localStorage.length; i++){
