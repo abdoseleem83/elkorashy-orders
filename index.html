@@ -979,6 +979,8 @@ html[data-theme="dark"] .inv-in input{background:#0F2140;border-color:#24406B;co
 .inv-qty b{font-size:15px;font-weight:900;color:var(--ink);line-height:1.15;}
 .inv-qty span{font-size:10.4px;font-weight:800;color:var(--muted);margin-top:2px;}
 .inv-num{direction:ltr;unicode-bidi:isolate;display:inline-block;}
+.invsync{display:inline-flex;align-items:center;gap:5px;border:1px solid #DCE4EC;border-radius:999px;padding:5px 11px;font-family:inherit;font-size:11.8px;font-weight:900;cursor:pointer;max-width:100%;}
+.invsync span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .inv-sector{display:flex;align-items:center;gap:8px;margin:14px 0 4px;padding:9px 12px;border-radius:12px;background:#0B2E5B;color:#fff;font-size:13.2px;font-weight:900;}
 .inv-sector span{flex:1;min-width:0;}
 .inv-sector i{font-style:normal;font-size:11.4px;font-weight:800;color:#BFD8FF;white-space:nowrap;}
@@ -2988,7 +2990,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v485';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v486';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v358';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -11296,6 +11298,8 @@ function invDraftStore_(){ try{ return JSON.parse(localStorage.getItem(INV_DRAFT
 function invSaveStores_(counts, drafts){
   try{ if(counts) localStorage.setItem(INV_COUNTS_KEY_, JSON.stringify(counts)); }catch(e){}
   try{ if(drafts) localStorage.setItem(INV_DRAFT_KEY_, JSON.stringify(drafts)); }catch(e){}
+  // v486: أي كتابة جرد بترفع ختم المفتاح وتجدول مزامنة
+  try{ invSyncTouch_([counts?INV_COUNTS_KEY_:null, drafts?INV_DRAFT_KEY_:null]); }catch(e){}
 }
 function invCountsOf_(whId){
   const all = invCountsStore_();
@@ -11850,6 +11854,281 @@ function invExportBarHtml_(model){
     + '</div></div>';
 }
 
+// ═══════════════════════════════════════════════════════════════════
+// v486 — مزامنة شاشة الجرد من غير ما حد يفتح التقارير.
+// بنستخدم نفس بروتوكول برنامج التقارير بالحرف (elk2:<مفتاح> + elk2:index)
+// ونفس دفتر الحسابات المشترك (_syncRevs_ · _syncPulled_ · _base_<مفتاح>)،
+// عشان المحركين ما يتخانقوش: أي مزامنة من هنا التقارير شايفاها والعكس.
+// قواعد ثابتة:
+//   • الكتابة على الجهاز الأول دايمًا — النت بيقطع، والشغل مايضيعش.
+//   • التعارض: دمج بند ببند، والأحدث يكسب، ونسخة الخاسر بتتحفظ على الجهاز.
+//   • قيمة فاضية مايتمسحش بيها سيرفر فيه بيانات.
+//   • مفيش أي تعديل على سيرفر المزامنة ولا سيرفر الطلبات.
+// ═══════════════════════════════════════════════════════════════════
+const INV_SYNC_KEYS_ = ['invCounts_v1','invDraft_v1','whStock_v1','items_v1'];
+const INV_SYNC_PREFIX_ = 'elk2:';
+const INV_SYNC_INDEX_ = INV_SYNC_PREFIX_ + 'index';
+const INV_SYNC_URL_ = 'https://script.google.com/macros/s/AKfycbyOOLyOIBu8vl6LyTlCaEJJQceCP1l285yio0_aT18-xDBEKxFiyaEAtShuv1I3YUoNlQ/exec';
+
+function invJson_(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
+function invSetJson_(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } }
+function invSyncCfg_(){
+  const c = invJson_('_sync_', {}) || {};
+  return { url: c.off ? '' : (c.url || INV_SYNC_URL_), key: String(c.key || c.token || '').trim() };
+}
+const invIsObj_ = v => !!(v && typeof v === 'object' && !Array.isArray(v));
+const invSame_ = (a,b) => JSON.stringify(a===undefined?null:a) === JSON.stringify(b===undefined?null:b);
+const invIdArr_ = v => Array.isArray(v) && v.length > 0 && v.every(x => invIsObj_(x) && x.id !== undefined);
+// v486: حارس القيمة الفاضية (نفس فكرة التقارير) — قايمة فاضية ما تمسحش بيانات على السيرفر
+const invIsEmpty_ = v=>{
+  const e1 = x=> x===null || x===undefined || x==='' || (Array.isArray(x) && !x.length) || (invIsObj_(x) && !Object.keys(x).length);
+  if(e1(v)) return true;
+  if(invIsObj_(v)) return Object.keys(v).every(k=> e1(v[k]));
+  return false;
+};
+// نفس دالة الدمج بتاعة التقارير (بند ببند) — منقولة بالحرف
+function invMerge3_(mine, theirs, base, mineWins){
+  if(invSame_(mine, theirs)) return {val: mine, clash: false};
+  if(invSame_(mine, base))   return {val: theirs, clash: false};
+  if(invSame_(theirs, base)) return {val: mine,   clash: false};
+  if(invIsObj_(mine) && invIsObj_(theirs)){
+    const b = invIsObj_(base) ? base : {};
+    const out = {}; let clash = false;
+    for(const k of new Set([...Object.keys(mine), ...Object.keys(theirs), ...Object.keys(b)])){
+      const hm = Object.prototype.hasOwnProperty.call(mine, k);
+      const ht = Object.prototype.hasOwnProperty.call(theirs, k);
+      const hb = Object.prototype.hasOwnProperty.call(b, k);
+      if(!hm && !ht) continue;
+      if(hb && !hm && invSame_(theirs[k], b[k])) continue;
+      if(hb && !ht && invSame_(mine[k], b[k])) continue;
+      if(!hm){ out[k] = theirs[k]; continue; }
+      if(!ht){ out[k] = mine[k]; continue; }
+      const r = invMerge3_(mine[k], theirs[k], hb ? b[k] : undefined, mineWins);
+      out[k] = r.val; clash = clash || r.clash;
+    }
+    return {val: out, clash};
+  }
+  if(invIdArr_(mine) && invIdArr_(theirs)){
+    const toMap = a=>{ const m = {}; (a||[]).forEach(x=>{ if(invIsObj_(x) && x.id !== undefined) m[x.id] = x; }); return m; };
+    const r = invMerge3_(toMap(mine), toMap(theirs), invIdArr_(base) ? toMap(base) : {}, mineWins);
+    const order = [], seen = new Set();
+    [...mine, ...theirs].forEach(x=>{ const id = x && x.id;
+      if(id !== undefined && !seen.has(String(id)) && r.val[id]){ seen.add(String(id)); order.push(r.val[id]); } });
+    return {val: order, clash: r.clash};
+  }
+  if(Array.isArray(mine) && Array.isArray(theirs) && !invIdArr_(mine) && !invIdArr_(theirs)){
+    const bs = Array.isArray(base) ? base : [];
+    const out = [...mine];
+    theirs.forEach(x=>{ if(!out.some(y=> invSame_(x,y)) && !bs.some(y=> invSame_(x,y))) out.push(x); });
+    return {val: out.filter(x=> !bs.some(y=>invSame_(x,y)) || theirs.some(y=>invSame_(x,y))), clash:false};
+  }
+  return {val: mineWins ? mine : theirs, clash: true};
+}
+const invBaseKey_ = k => '_base_' + k;
+function invReadBase_(k){ const v = (function(){ try{ return localStorage.getItem(invBaseKey_(k)); }catch(e){ return null; } })(); return v ? JSON.parse(v) : undefined; }
+function invWriteBase_(k, v){ try{ localStorage.setItem(invBaseKey_(k), JSON.stringify(v)); }catch(e){} }
+
+let invSyncBusy = false, invSyncAgain = false, invSyncTimer = null, invSyncLastErr = '';
+function invSyncState_(){ return state.invSync || (state.invSync = { s:'idle', at:0, clash:[] }); }
+function invSyncSet_(patch){
+  state.invSync = Object.assign(invSyncState_(), patch);
+  if(state.view === 'inv' && state.adminUnlocked) render();
+}
+async function invSyncApi_(payload, isGet, cfg){
+  const tk = cfg.key || '';
+  const url = cfg.url + (isGet ? ('?' + new URLSearchParams(Object.assign({token:tk}, payload))) : '');
+  const body = isGet ? '' : JSON.stringify(Object.assign({token:tk}, payload));
+  const opt = isGet ? {} : { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body };
+  if(!isGet && body.length < 60000) opt.keepalive = true;
+  const r = await fetch(url, opt);
+  if(!r.ok) throw new Error('HTTP ' + r.status);
+  const d = await r.json();
+  if(d && d.ok === false && (d.needKey || d.error === 'unauthorized' || d.error === 'no_key_set' || d.error === 'locked')){
+    const e = new Error('needkey'); e.needKey = true; throw e;
+  }
+  return d;
+}
+// مزامنة واحدة: فهرس السيرفر ← مقارنة ثلاثية لكل مفتاح ← رفع/تنزيل/دمج
+async function invSyncNow(quiet){
+  const cfg = invSyncCfg_();
+  if(!cfg.url) return;
+  if(!cfg.key){ invSyncSet_({ s:'needkey' }); return; }
+  if(navigator.onLine === false){ invSyncSet_({ s:'offline' }); return; }
+  if(invSyncBusy){ invSyncAgain = true; return; }
+  invSyncBusy = true; invSyncSet_({ s:'busy' });
+  const revs = invJson_('_syncRevs_', {}) || {};
+  const pulled = invJson_('_syncPulled_', {}) || {};
+  const idx = {};
+  const clash = [];
+  try{
+    try{
+      const r0 = await invSyncApi_({ action:'get', key:INV_SYNC_INDEX_ }, true, cfg);
+      if(r0 && r0.ok) Object.assign(idx, JSON.parse(r0.value || '{}') || {});
+    }catch(e){ if(e.needKey) throw e; }
+    for(const k of INV_SYNC_KEYS_){
+      const mine = revs[k] || 0, theirs = idx[k] || 0, base = pulled[k] || 0;
+      if(mine <= base && theirs <= base) continue;
+      const iChanged = mine > base, theyChanged = theirs > base;
+      const local = invJson_(k, null);
+      const getServer = async ()=>{
+        const r = await invSyncApi_({ action:'get', key:INV_SYNC_PREFIX_ + k }, true, cfg);
+        if(!r || !r.ok) return undefined;
+        const v = JSON.parse(r.value || 'null');
+        return (v === null || v === undefined) ? undefined : v;
+      };
+      const setLocal = (val)=>{
+        try{ localStorage.setItem(k, JSON.stringify(val)); }catch(e){}
+        invWriteBase_(k, val);
+      };
+      const pushVal = async (val, rev)=>{
+        const w = await invSyncApi_({ action:'set', key:INV_SYNC_PREFIX_ + k, value: JSON.stringify(val) }, false, cfg);
+        if(!w || w.ok !== true) throw new Error('no-ack');
+        idx[k] = rev;
+        const ix = await invSyncApi_({ action:'set', key:INV_SYNC_INDEX_, value: JSON.stringify(idx) }, false, cfg);
+        if(!ix || ix.ok !== true) throw new Error('no-index-ack');
+        pulled[k] = rev;
+        invSetJson_('_syncPulled_', pulled);
+      };
+      if(iChanged && !theyChanged){
+        if(invIsEmpty_(local)){
+          // ما نرفعش فاضي فوق بيانات موجودة: ننزّل نسخة السيرفر بدل ما نمسح
+          const srv = await getServer();
+          if(srv !== undefined && !invIsEmpty_(srv)){
+            setLocal(srv); revs[k] = theirs; pulled[k] = theirs; invSetJson_('_syncPulled_', pulled);
+            clash.push(k);
+          } else { await pushVal(local, mine); invWriteBase_(k, local); }
+        } else { await pushVal(local, mine); invWriteBase_(k, local); }
+      } else if(!iChanged && theyChanged){
+        const srv = await getServer();
+        if(srv === undefined){
+          // السيرفر فاضي والجهاز فيه بيانات: نرفع اللي عندنا بدل ما نمسح
+          if(!invIsEmpty_(local)){ await pushVal(local, Math.max(mine, theirs) + 1); invWriteBase_(k, local); }
+        } else if(invIsEmpty_(srv) && !invIsEmpty_(local)){
+          await pushVal(local, Math.max(mine, theirs) + 1);
+          invWriteBase_(k, local);
+        } else {
+          // الأحدث (السيرفر) بيكسب — والنسخة المحلية القديمة بتتحفظ على الجهاز
+          if(!invIsEmpty_(local) && !invSame_(local, srv)){
+            try{ localStorage.setItem('_backup_' + k + '_' + mine, JSON.stringify(local)); }catch(e){}
+            if(!pulled[k]) clash.push(k);   // مسودة عمرها ما اترفعت → تنبيه + زرار رجوع
+          }
+          setLocal(srv); revs[k] = theirs; pulled[k] = theirs; invSetJson_('_syncPulled_', pulled);
+        }
+      } else {
+        const srv = await getServer();
+        if(srv === undefined){
+          await pushVal(local, mine);
+          invWriteBase_(k, local);
+        } else {
+          const r = invMerge3_(local, srv, invReadBase_(k), mine >= theirs);
+          if(r.clash){ try{ localStorage.setItem('_backup_' + k + '_' + mine, JSON.stringify(local)); }catch(e){} clash.push(k); }
+          setLocal(r.val);
+          const rev = Math.max(mine, theirs) + 1;
+          revs[k] = rev;
+          await pushVal(r.val, rev);
+        }
+      }
+      invSetJson_('_syncRevs_', revs);
+    }
+    invSyncLastErr = '';
+    invSyncSet_({ s: clash.length ? 'clash' : 'ok', at: Date.now(), clash: clash });
+  }catch(e){
+    invSyncLastErr = String((e && e.message) || e);
+    invSyncSet_({ s: (e && e.needKey) ? 'needkey' : 'err' });
+  }finally{
+    invSetJson_('_syncRevs_', revs);
+    invSetJson_('_syncPulled_', pulled);
+    invSyncBusy = false;
+    if(invSyncAgain){ invSyncAgain = false; setTimeout(()=>invSyncNow(true), 600); }
+  }
+}
+// أي كتابة على مفاتيح الجرد بترفع ختم المفتاح وتجدول مزامنة بعد ٤ ثواني
+function invSyncTouch_(keys){
+  try{
+    const revs = invJson_('_syncRevs_', {}) || {};
+    const now = Date.now();
+    (keys || []).filter(Boolean).forEach(k=>{ revs[k] = now; });
+    invSetJson_('_syncRevs_', revs);
+    clearTimeout(invSyncTimer);
+    invSyncTimer = setTimeout(()=> invSyncNow(true), 4000);
+  }catch(e){}
+}
+function invSyncClock_(t){
+  const d = new Date(t || 0);
+  if(!t) return '';
+  return d.getHours() + ':' + String(d.getMinutes()).padStart(2,'0');
+}
+function invSyncPillHtml_(){
+  const cfg = invSyncCfg_();
+  const st = invSyncState_();
+  const b = (act, txt, color, bg, bd) => `<button type="button" class="invsync" data-act="${act}" style="color:${color};background:${bg};border-color:${bd};">${txt}</button>`;
+  if(!cfg.url) return '';
+  if(!cfg.key || st.s === 'needkey') return b('inv-sync-open', ico_('key',13) + '<span>فعّل المزامنة</span>', '#8A5A00', '#FFF7EA', '#F0DDB6');
+  if(st.s === 'busy') return b('inv-sync-now', ico_('refresh',13) + '<span>بيزامن…</span>', '#002050', '#F2F9FF', '#BBD8F0');
+  if(st.s === 'offline') return b('inv-sync-now', ico_('refresh',13) + '<span>مستني نت — هيزامن لوحده</span>', '#6B7A8C', '#F4F7FB', '#DCE4EC');
+  if(st.s === 'clash') return b('inv-sync-restore', ico_('xCircle',13) + '<span>فيه تعارض — راجع النسخة المحفوظة</span>', '#C0261F', '#FDEDEC', '#F3C9C5');
+  if(st.s === 'err') return b('inv-sync-now', ico_('xCircle',13) + '<span>المزامنة واقفة — اضغط للمحاولة</span>', '#C0261F', '#FDEDEC', '#F3C9C5');
+  if(st.at) return b('inv-sync-now', ico_('checkCircle',13) + '<span>متزامن · آخر مزامنة ' + invSyncClock_(st.at) + '</span>', '#1E7A3E', '#EDF9F1', '#C6E8D2');
+  return b('inv-sync-now', ico_('refresh',13) + '<span>مزامن</span>', '#002050', '#F2F9FF', '#BBD8F0');
+}
+function invSyncSaveKey_(){
+  const inp = document.querySelector('[data-act=inv-sync-key]');
+  const v = String((state.invSyncKeyDraft != null ? state.invSyncKeyDraft : ((inp && inp.value) || '')) || '').trim();
+  if(!v){ showToast('اكتب المفتاح الأول'); return; }
+  const cur = invJson_('_sync_', {}) || {};
+  invSetJson_('_sync_', Object.assign({}, cur, { key: v, token: v }));
+  state.invSyncSheet = false; state.invSyncKeyDraft = null;
+  render();
+  showToast('بيجرّب المفتاح مع السيرفر…');
+  invSyncNow(false);
+  setTimeout(()=>{ if(invSyncState_().s === 'needkey') showToast('المفتاح مش مقبول — راجع المفتاح من التقارير'); }, 2500);
+}
+function renderInvSyncSheet_(){
+  if(!state.invSyncSheet) return '';
+  const cfg = invSyncCfg_();
+  return `<div class="modalbg" data-act="inv-sync-close">
+    <div class="previewmodal" data-act="noop" style="max-width:430px;">
+      <div class="previewhead">
+        <span>${ico_('key',16)} فعّل المزامنة على الجهاز</span>
+        <button class="previewclose" data-act="inv-sync-close">✕</button>
+      </div>
+      <div class="previewbody">
+        <div style="font-size:12.6px;line-height:1.9;color:var(--muted);margin-bottom:12px;">
+          السيرفر بيرفض أي جهاز من غير مفتاح، عشان بيانات المخازن ما تبقاش مفتوحة لأي حد معاه الرابط.
+          المفتاح بيتكتب <b>مرة واحدة على كل جهاز</b>، وهو نفسه المفتاح اللي في التقارير.
+        </div>
+        <label style="display:block;font-size:12.4px;font-weight:800;color:var(--ink);margin-bottom:5px;">مفتاح المزامنة</label>
+        <input data-act="inv-sync-key" type="password" value="${esc(state.invSyncKeyDraft != null ? state.invSyncKeyDraft : (cfg.key || ''))}" oninput="state.invSyncKeyDraft=this.value" placeholder="الصق المفتاح هنا" autocomplete="off" spellcheck="false"
+          style="width:100%;box-sizing:border-box;direction:ltr;text-align:left;border:1px solid var(--line);border-radius:10px;padding:11px;font-family:inherit;font-size:13px;background:var(--card);color:var(--ink);">
+        <div style="font-size:11.8px;line-height:1.8;color:var(--muted);margin-top:9px;">
+          المفتاح عند اللي ظبط التقارير: التقارير ← ⚙️ ← «مفتاح المزامنة»، أو من لينك المزامنة اللي اتبعتلك.
+          لو مش معاك، اطلبه من صاحب الحساب واكتبه هنا مرة واحدة.
+        </div>
+      </div>
+      <div class="previewfoot" style="display:flex;gap:8px;align-items:stretch;">
+        <button type="button" class="savebtn" style="flex:1 1 0;width:auto;min-width:0;white-space:nowrap;min-height:46px;padding:0 10px;" onclick="invSyncSaveKey_()">ربط الجهاز</button>
+        <button type="button" class="savebtn" style="flex:0 0 auto;width:auto;white-space:nowrap;min-height:46px;padding:0 16px;background:transparent;border:1px solid var(--line);" onclick="state.invSyncSheet=false;render();">إغلاق</button>
+      </div>
+    </div>
+  </div>`;
+}
+// رابط فيه المفتاح: #k=... — بيسجّله ويمسحه من العنوان (نفس فكرة التقارير)
+function invSyncHashKey_(){
+  try{
+    const h = String(location.hash || '');
+    const m = h.match(/[#&]k=([^&]+)/);
+    if(!m) return;
+    const key = decodeURIComponent(m[1] || '').trim();
+    if(key){
+      const cur = invJson_('_sync_', {}) || {};
+      invSetJson_('_sync_', Object.assign({}, cur, { key: key, token: key }));
+      try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+    }
+  }catch(e){}
+}
+invSyncHashKey_();
+setInterval(()=>{ try{ if(state.view === 'inv' && state.adminUnlocked && document.visibilityState !== 'hidden') invSyncNow(true); }catch(e){} }, 60000);
+
 function renderInventoryView(){
   if(!state.adminUnlocked) return renderAdminView();
   state.inv = state.inv || { wh:null, tab:0, q:'', groups:[], subs:[] };
@@ -11886,6 +12165,7 @@ function renderInventoryView(){
         <button type="button" class="inv-zero ${invHideZero_()?'':'on'}" data-act="inv-zero" aria-pressed="${invHideZero_()?'true':'false'}" title="${invHideZero_()?'إظهار الأرصدة الصفرية':'إخفاء الأرصدة الصفرية'}" aria-label="${invHideZero_()?'إظهار الأرصدة الصفرية':'إخفاء الأرصدة الصفرية'}">${invHideZero_()? ico_('eyeOffIcon',16) : ico_('eyeIcon',16)}<b>0</b></button>
       </div>
     </div>
+    ${invSyncPillHtml_() ? `<div style="display:flex;justify-content:flex-start;margin:6px 0 0;">${invSyncPillHtml_()}</div>` : ''}
     <div class="shq-stick">
       <div class="shq-tot">
         <div class="shq-tots">
@@ -11902,6 +12182,7 @@ function renderInventoryView(){
     </div>
     ${tab===0?`<div class="shq-chipwrap"><div class="chips shq-chips">${groups||'<span class="lbl">مفيش مجموعات</span>'}</div></div>${subsHtml}`:''}
     <div class="shq-list">${body}</div>
+    ${renderInvSyncSheet_()}
   </main>`;
 }
 
@@ -12078,6 +12359,7 @@ function renderShortageView(){
     </div>`}
     ${renderShqConfirm_()}
     ${renderShqImgMenu_()}
+    ${renderInvSyncSheet_()}
   </main>`;
 }
 
@@ -12093,7 +12375,7 @@ function renderShortageView(){
 //   • الرقم السري بيتحقق منه السيرفر (adminLogin) — مفيش أي رقم متخزن في التطبيق
 //   • التقارير بتتحمّل عند الطلب بس (iframe) — فتح التطبيق ما بيتقلش
 // ═══════════════════════════════════════════════════════════════
-const REPORTS_VER_ = '1672';   // v16.70+: نفس ملف التقارير + إصلاح إشعار الإرسال التلقائي (بلوك v446)
+const REPORTS_VER_ = '1673';   // v16.70+: نفس ملف التقارير + إصلاح إشعار الإرسال التلقائي (بلوك v446)
 const REPORTS_CARDS_ = [
   { m:'sales',      name:'المبيعات',     icon:'repReceipt',   c:'#1E5FD0', bg:'rgba(30,95,208,.12)',  bd:'rgba(30,95,208,.30)' },
   { m:'warehouses', name:'المخازن',      icon:'repWarehouse', c:'#0E7C66', bg:'rgba(14,124,102,.12)', bd:'rgba(14,124,102,.30)' },
@@ -14453,6 +14735,36 @@ async function onActionInner(act, el){
       const arr = (state.inv.subs||[]).slice(); const i = arr.indexOf(v);
       if(i>=0) arr.splice(i,1); else arr.push(v);
       state.inv.subs = arr; render(); break;
+    }
+    case 'inv-sync-open':{ state.invSyncSheet = true; state.invSyncKeyDraft = null; render(); break; }
+    case 'inv-sync-close':{ state.invSyncSheet = false; state.invSyncKeyDraft = null; render(); break; }
+    case 'inv-sync-now':{ invSyncNow(false); break; }
+    case 'inv-sync-restore':{
+      const st = invSyncState_();
+      const keys = (st.clash && st.clash.length) ? st.clash : INV_SYNC_KEYS_;
+      let best = null;
+      try{
+        for(let i = 0; i < localStorage.length; i++){
+          const k = localStorage.key(i) || '';
+          const m = k.match(/^_backup_(.+)_(\d+)$/);
+          if(!m || keys.indexOf(m[1]) < 0) continue;
+          const rev = Number(m[2]) || 0;
+          if(!best || rev > best.rev) best = { k: k, key: m[1], rev: rev };
+        }
+      }catch(e){}
+      if(!best){ showToast('مفيش نسخة محفوظة على الجهاز'); break; }
+      if(!confirm('فيه نسخة محفوظة من «' + best.key + '» وقت التعارض. ترجّعها؟ (هتترفع للسيرفر بعد كده)')) break;
+      try{
+        const val = JSON.parse(localStorage.getItem(best.k));
+        localStorage.setItem(best.key, JSON.stringify(val));
+        const revs = invJson_('_syncRevs_', {}) || {};
+        revs[best.key] = Date.now();
+        invSetJson_('_syncRevs_', revs);
+        invSyncSet_({ s:'idle', clash: [] });
+        showToast('اترجعت النسخة المحفوظة');
+        invSyncNow(true);
+      }catch(e){ showToast('النسخة المحفوظة تالفة'); }
+      break;
     }
     case 'inv-commit-all':{
       const wh = invWhSel_();
