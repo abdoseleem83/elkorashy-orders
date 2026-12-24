@@ -944,7 +944,34 @@ html[data-theme="dark"] .shq-stick{background:#0B1220;}
 .shq-tots{font-size:12px;gap:6px;}
 .shq-tots b{font-size:13.5px;}
 .shq-reset{padding:5px 9px;font-size:11.5px;border-radius:9px;}
-.shq-chipwrap{overflow:hidden;padding-top:10px;}   /* v459: مسافة تحت الشريط اللاصق — صف الشيبس ما يبقاش ملزوق فيه */
+.shq-chipwrap{overflow:hidden;padding-top:10px;}
+/* ═══ v468 — شاشة الجرد الأصلية (نفس لغة شاشة النواقص) ═══ */
+.invwrap{padding-bottom:110px;}
+.inv-tabs{display:flex;gap:6px;margin-top:8px;}
+.inv-tab{flex:1;border:1px solid var(--line);background:var(--card,#fff);color:var(--navy);font-family:inherit;font-size:12.4px;font-weight:900;padding:7px 6px;border-radius:11px;cursor:pointer;}
+.inv-tab.on{background:#1E5BD8;color:#fff;border-color:#1E5BD8;}
+html[data-theme="dark"] .inv-tab{background:#0F2140;border-color:#24406B;color:#EAF2FF;}
+html[data-theme="dark"] .inv-tab.on{background:#1E5BD8;border-color:#1E5BD8;color:#fff;}
+.inv-search{margin-top:8px;}
+.inv-search input{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:11px;padding:9px 11px;font-family:inherit;font-size:13px;background:var(--card,#fff);color:var(--ink);}
+html[data-theme="dark"] .inv-search input{background:#0F2140;border-color:#24406B;color:#EAF2FF;}
+.inv-row{align-items:center;}
+.inv-main{flex:1;min-width:0;}
+.inv-name{font-size:13px;font-weight:900;color:var(--ink);}
+.inv-bal{font-size:11.8px;color:var(--muted);margin-top:2px;}
+.inv-ok{color:#1E8E3E;font-size:11px;font-weight:900;}
+.inv-in{display:flex;gap:8px;margin-top:7px;}
+.inv-in label{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);}
+.inv-in input{width:66px;border:1px solid var(--line);border-radius:9px;padding:6px 8px;font-family:inherit;font-size:13px;text-align:center;background:var(--card,#fff);color:var(--ink);}
+html[data-theme="dark"] .inv-in input{background:#0F2140;border-color:#24406B;color:#EAF2FF;}
+.inv-save{border:1px solid var(--line);background:var(--surface2,#F2F6FC);border-radius:11px;padding:10px 12px;font-size:16px;cursor:pointer;flex:0 0 auto;}
+.inv-save.undo{padding:8px 10px;font-size:14px;}
+.inv-neg{color:#B3261E;}
+.inv-pos{color:#1E8E3E;}
+.inv-note{font-size:12.4px;font-weight:800;color:#1E8E3E;padding:8px 4px;}
+.inv-more{width:100%;margin:10px 0 4px;border:1px dashed var(--line);background:transparent;color:var(--navy);font-family:inherit;font-size:12.6px;font-weight:900;padding:10px;border-radius:12px;cursor:pointer;}
+
+   /* v459: مسافة تحت الشريط اللاصق — صف الشيبس ما يبقاش ملزوق فيه */
 .shq-chips{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin:0 0 7px;padding-bottom:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
 .shq-chips::-webkit-scrollbar{display:none;}
 .shq-chips .chip{flex:0 0 auto;white-space:nowrap;margin:0;padding:6px 11px;font-size:11.8px;border-radius:11px;}
@@ -2889,7 +2916,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v467';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v468';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v358';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -10684,7 +10711,19 @@ async function shqSyncPushNow_(){
 function shqRowId_(it){ return [it.main, it.product, it.color||''].join('|'); }
 function shqGroupsSel_(){ const S = state.shortage || {}; return Array.isArray(S.groups) ? S.groups : []; }
 function shqColorsSel_(){ const S = state.shortage || {}; return Array.isArray(S.colors) ? S.colors : []; }
+let __shqRowsCache=null, __shqRowsKey='';
+function shqRowsKey_(){
+  let hid=''; try{ hid = String(Object.keys(state.hiddenProducts||{}).length) + ':' + (state.hiddenSig||''); }catch(e){}
+  return (CATALOG?CATALOG.length:0) + '|' + (window.__catVer||0) + '|' + shqGroupsSel_().join(',') + '|' + shqColorsSel_().join(',') + '|' + hid;
+}
 function shqRows_(){
+  const __k = shqRowsKey_();
+  if(__shqRowsCache && __shqRowsKey===__k) return __shqRowsCache;
+  const __res = shqRowsCompute_();
+  __shqRowsCache = __res; __shqRowsKey = __k;
+  return __res;
+}
+function shqRowsCompute_(){
   // v458: شرائح الأقسام وشرائح الألوان بقوا اختيار متعدد — الفلتر بيطبّق على كل المختار
   const gsel = shqGroupsSel_();
   const gtests = SHQ_GROUPS_.filter(g=>g.id!=='all' && gsel.indexOf(g.id)>=0);
@@ -10716,6 +10755,74 @@ function shqInfo_(it){
 function shqSticks_(it){ const S=state.shortage||{}; return Number((S.qty||{})[shqRowId_(it)])||0; }
 function shqQty_(it){ return shqSticks_(it); }
 function shqFmt_(n){ const v = Math.round((Number(n)||0)*100)/100; return String(v).replace(/\.0+$/,''); }
+/* v468: الشرائح بقت بتعيد رسم نفسها والقايمة بس — مش التطبيق كله */
+function shqRepaintChips_(){
+  try{
+    const wraps = document.querySelectorAll('.shq-chipwrap');
+    if(!wraps.length) return false;
+    const S = state.shortage||{};
+    const gsel = shqGroupsSel_(), csel = shqColorsSel_();
+    const tick = '<b class="shq-tick" aria-hidden="true">✓</b>';
+    const groups = SHQ_GROUPS_.map(g=>{
+      const on = g.id==='all' ? !gsel.length : gsel.indexOf(g.id)>=0;
+      return `<button type="button" class="chip ${on?'active':''}" data-act="shq-group" data-val="${g.id}" aria-pressed="${on?'true':'false'}"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${g.color};margin-inline-end:5px;"></i>${esc(g.label)}${on?tick:''}</button>`;
+    }).join('');
+    const colors = SHQ_COLORS_.map((c,i)=>{
+      const on = i===0 ? !csel.length : csel.indexOf(i)>=0;
+      return `<button type="button" class="chip ${on?'active':''}" data-act="shq-color" data-val="${i}" aria-pressed="${on?'true':'false'}">${esc(c)}${on?tick:''}</button>`;
+    }).join('');
+    const chips0 = wraps[0] && wraps[0].querySelector('.shq-chips');
+    if(chips0) chips0.innerHTML = groups;
+    const chips1 = wraps[1] && wraps[1].querySelector('.shq-chips');
+    if(chips1) chips1.innerHTML = colors;
+    return shqRepaintList_();
+  }catch(e){ return false; }
+}
+/* v468: تحديث صف واحد بس بعد +/- الكمية — مش القايمة كلها ولا التطبيق كله */
+function shqPatchRow_(rid){
+  try{
+    const row = document.querySelector('.shq-row[data-row="'+CSS.escape(rid)+'"]');
+    if(!row) return false;
+    const it = (CATALOG||[]).find(x=>shqRowId_(x)===rid);
+    if(!it) return false;
+    const html = renderShortageRow_(it);
+    const tmp = document.createElement('div'); tmp.innerHTML = html;
+    const fresh = tmp.firstElementChild;
+    if(!fresh) return false;
+    row.replaceWith(fresh);
+    const t = shqTotals_();
+    const tots = document.querySelector('.shq-tots');
+    if(tots) tots.innerHTML = `<span>أصناف <b>${t.count}</b></span><i>·</i><span>لفة <b>${shqFmt_(t.rolls)}</b></span><i>·</i><span>عود <b>${shqFmt_(t.sticks)}</b></span>${t.cartons?`<i>·</i><span>كرتونة <b>${shqFmt_(t.cartons)}</b></span>`:''}`;
+    const bar = document.querySelector('.shq-bar');
+    if(bar){
+      bar.style.display = t.count ? '' : 'none';
+      const txt = bar.querySelector('.shq-bar-txt');
+      if(txt) txt.textContent = [t.count+' صنف', t.rolls>0?shqFmt_(t.rolls)+' لفة':'', t.sticks>0?shqFmt_(t.sticks)+' عود':'', t.cartons>0?shqFmt_(t.cartons)+' كرتونة':''].filter(Boolean).join(' · ');
+    }
+    return true;
+  }catch(e){ return false; }
+}
+/* v468: بدل ما نعيد رسم التطبيق كله (٣٠٠٠ عنصر) مع كل ضغطة كمية، بنعيد رسم
+   قايمة النواقص وعداداتها بس. بترجّع false لو الشاشة مش ظاهرة، وساعتها
+   بنرجع للرسم الكامل. */
+function shqRepaintList_(){
+  const wrap = document.querySelector('.shq-list');
+  if(!wrap) return false;
+  const S = state.shortage || {};
+  const rows = shqRows_();
+  const shown = S.only ? rows.filter(it=>shqQty_(it)>0) : rows;
+  wrap.innerHTML = shown.length ? shown.map(renderShortageRow_).join('') : '<div class="shq-empty">مفيش أصناف بالفلتر ده</div>';
+  const t = shqTotals_();
+  const tots = document.querySelector('.shq-tots');
+  if(tots) tots.innerHTML = `<span>أصناف <b>${t.count}</b></span><i>·</i><span>لفة <b>${shqFmt_(t.rolls)}</b></span><i>·</i><span>عود <b>${shqFmt_(t.sticks)}</b></span>${t.cartons?`<i>·</i><span>كرتونة <b>${shqFmt_(t.cartons)}</b></span>`:''}`;
+  const bar = document.querySelector('.shq-bar');
+  if(bar){
+    bar.style.display = t.count ? '' : 'none';
+    const txt = bar.querySelector('.shq-bar-txt');
+    if(txt) txt.textContent = [t.count+' صنف', t.rolls>0?shqFmt_(t.rolls)+' لفة':'', t.sticks>0?shqFmt_(t.sticks)+' عود':'', t.cartons>0?shqFmt_(t.cartons)+' كرتونة':''].filter(Boolean).join(' · ');
+  }
+  return true;
+}
 function shqTotals_(){
   let count=0, rolls=0, sticks=0, cartons=0, pieces=0;
   shqRows_().forEach(it=>{
@@ -11002,6 +11109,250 @@ function renderShqConfirm_(){
     </div>
   </div>`;
 }
+/* ═══════════════════════════════════════════════════════════════
+   v468 — شاشة «الجرد» بقت شاشة أصلية جوه التطبيق بنفس شكل وترتيب
+   شاشة «طلب النواقص» (نفس الشرائح والبحث والتثبيت والكروت)، بدل ما
+   كانت جوه إطار التقارير. بقرا وتكتب نفس مفاتيح التقارير
+   (invCounts_v1 / invDraft_v1) عشان الجرد يفضل واحد في الاتنين.
+   ═══════════════════════════════════════════════════════════════ */
+const INV_WH_KEY_ = 'warehouses_v1', INV_COUNTS_KEY_ = 'invCounts_v1', INV_DRAFT_KEY_ = 'invDraft_v1';
+let __invWhRaw='', __invWhCache=null;
+function invWhList_(){
+  let raw=''; try{ raw = localStorage.getItem(INV_WH_KEY_)||''; }catch(e){ raw=''; }
+  let list=[];
+  if(__invWhRaw!==raw){ __invWhRaw = raw; try{ __invWhCache = JSON.parse(raw||'[]')||[]; }catch(e){ __invWhCache = []; } }
+  list = __invWhCache||[];
+  if(!Array.isArray(list) || !list.length) list = [{id:'w1',name:'طنطا'},{id:'w2',name:'الاسكندرية'}];
+  return list.filter(w=>w && w.name);
+}
+function invWhSel_(){
+  const list = invWhList_();
+  const s = state.inv && state.inv.wh;
+  const hit = list.find(w=>w.name===s);
+  return hit || list[0];
+}
+function invCountsStore_(){ try{ return JSON.parse(localStorage.getItem(INV_COUNTS_KEY_)||'{}')||{}; }catch(e){ return {}; } }
+function invDraftStore_(){ try{ return JSON.parse(localStorage.getItem(INV_DRAFT_KEY_)||'{}')||{}; }catch(e){ return {}; } }
+function invSaveStores_(counts, drafts){
+  try{ if(counts) localStorage.setItem(INV_COUNTS_KEY_, JSON.stringify(counts)); }catch(e){}
+  try{ if(drafts) localStorage.setItem(INV_DRAFT_KEY_, JSON.stringify(drafts)); }catch(e){}
+}
+function invCountsOf_(whId){
+  const all = invCountsStore_();
+  if(!all[whId] || typeof all[whId]!=='object') all[whId] = {date:'', counts:{}};
+  if(!all[whId].counts || typeof all[whId].counts!=='object') all[whId].counts = {};
+  return all[whId];
+}
+function invDraftOf_(whId){
+  const all = invDraftStore_();
+  if(!all[whId] || typeof all[whId]!=='object') all[whId] = {};
+  return all[whId];
+}
+/* قايمة الأصناف: نفس أصناف برنامج التقارير لو موجودة، وإلا من الكتالوج */
+let __invRaw='', __invItemsCache=null;
+let __whRaw='', __whStockCache=null;
+function invWhStock_(){
+  let raw=''; try{ raw = localStorage.getItem('whStock_v1')||'{}'; }catch(e){ raw='{}'; }
+  if(__whRaw!==raw){ __whRaw = raw; try{ __whStockCache = JSON.parse(raw)||{}; }catch(e){ __whStockCache = {}; } }
+  return __whStockCache;
+}
+function invItems_(){
+  let raw=''; try{ raw = localStorage.getItem('items_v1')||''; }catch(e){ raw=''; }
+  if(__invRaw!==raw){
+    __invRaw = raw;
+    let list=[]; try{ list = JSON.parse(raw||'[]')||[]; }catch(e){ list=[]; }
+    __invItemsCache = list;
+  }
+  const list = __invItemsCache||[];
+  if(Array.isArray(list) && list.length){
+    return list.map(it=>({ name: String(it.name||'').trim(), mainGroup: it.mainGroup||'غير مصنف', rollQty: Number(it.rollQty)||1 }))
+      .filter(it=>it.name);
+  }
+  return invItemsFromCatalog_();
+}
+function invItemsFromCatalog_(){
+  if(Array.isArray(list) && list.length){
+    return list.map(it=>({ name: String(it.name||'').trim(), mainGroup: it.mainGroup||'غير مصنف', rollQty: Number(it.rollQty)||1 }))
+      .filter(it=>it.name);
+  }
+  if(__invCatCache && __invCatVer===((CATALOG||[]).length)) return __invCatCache;
+  const seen = new Set(), out = [];
+  (CATALOG||[]).forEach(c=>{
+    const nm = mergedProductName_(c.product) + (c.color? ' '+c.color : '');
+    if(seen.has(nm)) return; seen.add(nm);
+    out.push({ name: nm, mainGroup: c.main||'غير مصنف', rollQty: Number(c.unit)||1, _cat:c });
+  });
+  __invCatCache = out; __invCatVer = (CATALOG||[]).length;
+  return out;
+}
+let __invCatCache=null, __invCatVer=-1;
+/* رصيد الدفتر: من رصيد المخازن لو مرفوع، وإلا رصيد طنطا من الكتالوج */
+function invBook_(whName, it){
+  try{
+    const wh = invWhList_().find(w=>w.name===whName);
+    const st = wh ? invWhStock_() : {};
+    const row = wh && st[wh.id] && st[wh.id][it.name];
+    if(row && row.balance!=null && isFinite(Number(row.balance))) return Number(row.balance);
+  }catch(e){}
+  const c = it._cat || findCatalogItem(it.mainGroup, it.name, '');
+  if(c && c.stock!=null && isFinite(Number(c.stock))) return Number(c.stock);
+  return null;
+}
+function invRows_(){
+  const wh = invWhSel_();
+  const counts = invCountsOf_(wh.id).counts;
+  const draft = invDraftOf_(wh.id);
+  const q = asText((state.inv||{}).q).trim();
+  const gsel = (state.inv&&state.inv.groups)||[];
+  return invItems_().filter(it=>{
+    if(gsel.length && gsel.indexOf(it.mainGroup)<0) return false;
+    if(q && it.name.indexOf(q)<0) return false;
+    return true;
+  }).map(it=>({ it, book: invBook_(wh.name, it), done: !!counts[it.name], val: counts[it.name] || draft[it.name] || null }));
+}
+function invTotals_(){
+  const wh = invWhSel_();
+  const counts = invCountsOf_(wh.id).counts;
+  const names = Object.keys(counts);
+  let diffDef=0, diffExc=0;
+  const items = invItems_();
+  const byName = new Map(items.map(i=>[i.name,i]));
+  names.forEach(n=>{
+    const it = byName.get(n) || {name:n, mainGroup:'غير مصنف', rollQty:1};
+    const book = invBook_(wh.name, it);
+    const act = Number((counts[n]||{}).actual)||0;
+    if(book==null) return;
+    const d = act - book;
+    if(d<0) diffDef += -d; else if(d>0) diffExc += d;
+  });
+  return { counted: names.length, total: items.length, diffDef, diffExc };
+}
+function invGroups_(){
+  const set = new Set(); invItems_().forEach(i=>set.add(i.mainGroup));
+  return Array.from(set);
+}
+function invFmt_(n){ return String(Math.round((Number(n)||0)*100)/100); }
+
+function renderInventoryView(){
+  if(!state.adminUnlocked) return renderAdminView();
+  state.inv = state.inv || { wh:null, tab:0, q:'', groups:[] };
+  const wh = invWhSel_(); state.inv.wh = wh.name;
+  const t = invTotals_();
+  const tab = Number(state.inv.tab)||0;
+  const gsel = state.inv.groups||[];
+  const groups = invGroups_().map(g=>{
+    const on = gsel.indexOf(g)>=0;
+    return `<button type="button" class="chip ${on?'active':''}" data-act="inv-group" data-val="${esc(g)}" aria-pressed="${on?'true':'false'}">${esc(g)}${on?'<b class="shq-tick" aria-hidden="true">✓</b>':''}</button>`;
+  }).join('');
+  const tabBtn = (n,label)=>`<button type="button" class="inv-tab ${tab===n?'on':''}" data-act="inv-tab" data-val="${n}">${label}</button>`;
+  let body='';
+  if(tab===0) body = renderInvEntryList_();
+  else if(tab===1) body = renderInvDoneList_();
+  else body = renderInvResult_();
+  return `<main class="invwrap">
+    <div class="shq-titlerow">
+      <h2>الجرد</h2>
+      <div class="shq-wh">
+        ${invWhList_().map(w=>`<button type="button" class="${wh.name===w.name?'on':''}" data-act="inv-wh" data-val="${esc(w.name)}">${esc(w.name)}</button>`).join('')}
+      </div>
+    </div>
+    <div class="shq-stick">
+      <div class="shq-tot">
+        <div class="shq-tots">
+          <span>مجرود <b>${t.counted}</b> من <b>${t.total}</b></span>
+          ${t.diffDef?`<i>·</i><span>ناقص <b>${invFmt_(t.diffDef)}</b></span>`:''}
+          ${t.diffExc?`<i>·</i><span>زيادة <b>${invFmt_(t.diffExc)}</b></span>`:''}
+        </div>
+        <button type="button" class="shq-reset" data-act="inv-new">جرد جديد</button>
+      </div>
+      <div class="inv-tabs">${tabBtn(0,'إدخال الجرد')}${tabBtn(1,'تم الجرد ('+t.counted+')')}${tabBtn(2,'النتيجة')}</div>
+      ${tab===0?`<div class="inv-search"><input type="text" value="${esc(state.inv.q||'')}" placeholder="ابحث باسم الصنف…" data-act="inv-q" aria-label="بحث"></div>`:''}
+    </div>
+    ${tab===0?`<div class="shq-chipwrap"><div class="chips shq-chips">${groups||'<span class="lbl">مفيش مجموعات</span>'}</div></div>`:''}
+    <div class="shq-list">${body}</div>
+  </main>`;
+}
+
+function invInputsHtml_(row, whId, disabled){
+  const it = row.it, rq = Number(it.rollQty)||1;
+  const v = row.val||{};
+  const dis = disabled?' disabled':'';
+  const num = 'inputmode="numeric"';
+  if(rq>1){
+    return `<div class="inv-in">
+      <label><span>لفة</span><input type="number" ${num} min="0" value="${v.big!=null?esc(v.big):''}" data-act="inv-draft" data-name="${esc(it.name)}" data-kind="big"${dis}></label>
+      <label><span>عود</span><input type="number" ${num} min="0" value="${v.small!=null?esc(v.small):''}" data-act="inv-draft" data-name="${esc(it.name)}" data-kind="small"${dis}></label>
+    </div>`;
+  }
+  return `<div class="inv-in">
+    <label><span>العدد</span><input type="number" ${num} min="0" value="${v.actual!=null?esc(v.actual):''}" data-act="inv-draft" data-name="${esc(it.name)}" data-kind="q"${dis}></label>
+  </div>`;
+}
+
+function renderInvEntryList_(){
+  const wh = invWhSel_();
+  const all = invRows_().filter(r=>!r.done);
+  if(!all.length) return `<div class="shq-empty">${invRows_().length? 'كل أصناف الاختيار ده اتجردت — شوفها في «تم الجرد»' : 'مفيش أصناف مطابقة'}</div>`;
+  const lim = Math.max(40, Number((state.inv||{}).limit)||80);
+  const rows = all.slice(0, lim);
+  const more = all.length > rows.length
+    ? `<button type="button" class="inv-more" data-act="inv-more">عرض المزيد (${rows.length} من ${all.length})</button>` : '';
+  return rows.map(r=>`
+    <div class="shq-row inv-row">
+      <div class="inv-main">
+        <div class="inv-name">${esc(r.it.name)}</div>
+        <div class="inv-bal">الرصيد: <b>${r.book==null? '—' : invFmt_(r.book)}</b>${Number(r.it.rollQty)>1?` · اللفة ${invFmt_(r.it.rollQty)}`:''}</div>
+        ${invInputsHtml_(r, wh.id, false)}
+      </div>
+      <button type="button" class="inv-save" data-act="inv-save" data-name="${esc(r.it.name)}" title="حفظ ونقله لتم الجرد">💾</button>
+    </div>`).join('') + more;
+}
+
+function renderInvDoneList_(){
+  const wh = invWhSel_();
+  const counts = invCountsOf_(wh.id).counts;
+  const items = invItems_();
+  const byName = new Map(items.map(i=>[i.name,i]));
+  const names = Object.keys(counts);
+  if(!names.length) return `<div class="shq-empty">لسه ماتجردش أي صنف — اكتب الكميات في «إدخال الجرد»</div>`;
+  return names.map(n=>{
+    const it = byName.get(n) || {name:n, mainGroup:'غير مصنف', rollQty:1};
+    const row = { it, book: invBook_(wh.name, it), done:true, val: counts[n] };
+    return `
+    <div class="shq-row inv-row done">
+      <div class="inv-main">
+        <div class="inv-name">${esc(n)} <span class="inv-ok">✅ اتجرد</span></div>
+        <div class="inv-bal">الرصيد: <b>${row.book==null?'—':invFmt_(row.book)}</b> · الجرد: <b>${invFmt_(Number((counts[n]||{}).actual)||0)}</b></div>
+      </div>
+      <button type="button" class="inv-save undo" data-act="inv-uncount" data-name="${esc(n)}" title="رجّعه لقايمة الجرد">↩</button>
+    </div>`;
+  }).join('');
+}
+
+function renderInvResult_(){
+  const wh = invWhSel_();
+  const counts = invCountsOf_(wh.id).counts;
+  const items = invItems_();
+  const byName = new Map(items.map(i=>[i.name,i]));
+  const rows = Object.keys(counts).map(n=>{
+    const it = byName.get(n) || {name:n, mainGroup:'غير مصنف', rollQty:1};
+    const book = invBook_(wh.name, it);
+    const act = Number((counts[n]||{}).actual)||0;
+    return { n, mg: it.mainGroup, book, act, diff: book==null? null : act-book };
+  });
+  if(!rows.length) return `<div class="shq-empty">لسه ماتجردش أي صنف — النتيجة بتظهر بعد الإدخال</div>`;
+  const diffs = rows.filter(r=>r.diff!=null && r.diff!==0);
+  const show = diffs.length? diffs : rows;
+  return (diffs.length? '' : `<div class="inv-note">كل الأصناف المجرودة مطابقة ✔</div>`) + show.map(r=>`
+    <div class="shq-row inv-row">
+      <div class="inv-main">
+        <div class="inv-name">${esc(r.n)}</div>
+        <div class="inv-bal">رصيد <b>${r.book==null?'—':invFmt_(r.book)}</b> · جرد <b>${invFmt_(r.act)}</b> · الفرق
+          <b class="${r.diff<0?'inv-neg':(r.diff>0?'inv-pos':'')}">${r.diff==null?'—':(r.diff>0?'+':'')+invFmt_(r.diff)}</b></div>
+      </div>
+    </div>`).join('');
+}
+
 function renderShortageView(){
   if(!state.adminUnlocked) return renderAdminView();
   const S = state.shortage || { groups:[], colors:[], only:false, qty:{}, unit:{} };
@@ -11128,7 +11479,7 @@ function renderAdminHub_(){
       </button>
     </div>
     <div class="hub-grid">
-      <button class="hubcard" data-act="open-report-wh" data-wh="inventory" style="--hc:#6B2FD6;--hc-bg:rgba(107,47,214,.12);--hc-bd:rgba(107,47,214,.30)">
+      <button class="hubcard" data-act="open-inv" style="--hc:#6B2FD6;--hc-bg:rgba(107,47,214,.12);--hc-bd:rgba(107,47,214,.30)">
         <span class="hubcard-ic">${ico_('clipboard',20)}</span>
         <span class="hubcard-tx"><b>الجرد</b><small>جرد المخزن ونتيجته</small></span>
       </button>
@@ -12484,6 +12835,7 @@ function render(){
     else if(state.view==='pending') view = renderPendingView_();
     else if(state.view==='manage') view = renderManageView();
     else if(state.view==='shortage') view = renderShortageView();
+    else if(state.view==='inv') view = renderInventoryView();
     else if(state.view==='ahub') view = renderAdminHub_();
     else if(state.view==='reports') view = renderReportsView_();
     else view = renderAdminView();
@@ -12859,6 +13211,34 @@ function onInputChange(act, el, val){
   const selStart = el.selectionStart, selEnd = el.selectionEnd;
 
   switch(act){
+    // v468 — شاشة الجرد: البحث والمسودة
+    case 'inv-q':{
+      state.inv = state.inv||{}; state.inv.q = val;
+      clearTimeout(window.__invQT);
+      window.__invQT = setTimeout(function(){
+        const inp0 = document.querySelector('[data-act="inv-q"]');
+        const pos = inp0 ? inp0.selectionStart : null;
+        render();
+        const inp = document.querySelector('[data-act="inv-q"]');
+        if(inp){ try{ inp.focus(); if(pos!=null) inp.setSelectionRange(pos,pos); }catch(e){} }
+      }, 220);
+      break;
+    }
+    case 'inv-draft':{
+      const wh = invWhSel_(), name = el.getAttribute('data-name')||'', kind = el.getAttribute('data-kind')||'q';
+      const dr = invDraftStore_(); const wd = dr[wh.id] || (dr[wh.id]={});
+      const it = invItems_().find(x=>x.name===name); const rq = it? (Number(it.rollQty)||1) : 1;
+      const v = String(val==null?'':val).replace(/[^\d.]/g,'');
+      if(kind==='q'){ if(v==='') delete wd[name]; else wd[name] = {actual:Number(v)}; }
+      else {
+        const c = wd[name] || {};
+        if(v==='') delete c[kind]; else c[kind] = Number(v);
+        if(c.big===undefined && c.small===undefined) delete wd[name];
+        else { c.actual = (Number(c.big)||0)*rq + (Number(c.small)||0); wd[name]=c; }
+      }
+      invSaveStores_(null, dr);
+      break;
+    }
     case 'search-product': state.productSearch = val; break;
     case 'home-search': state.homeSearch = val; break;
     case 'set-manage-pin': state.managePinInput = val; break;
@@ -13373,6 +13753,49 @@ async function onActionInner(act, el){
     }
     // v450: كروت «الجرد» و«مقارنات المخازن» بقت بره المخازن، وبيفتحوا نفس شاشاتهم
     // جوه قسم المخازن في التقارير (نفس الإطار، بنوجهه للشاشة المطلوبة بعد التحميل).
+    case 'open-inv':{
+      if(!state.adminUnlocked){ state.view='ahub'; render(); break; }
+      state.view = 'inv'; render(); break;
+    }
+    case 'inv-wh': state.inv = state.inv||{}; state.inv.wh = el.getAttribute('data-val')||''; state.inv.limit=80; render(); break;
+    case 'inv-more': state.inv = state.inv||{}; state.inv.limit = (Number(state.inv.limit)||80) + 120; render(); break;
+    case 'inv-tab': state.inv = state.inv||{}; state.inv.tab = Number(el.getAttribute('data-val'))||0; render(); break;
+    case 'inv-group':{
+      state.inv = state.inv||{}; const g = el.getAttribute('data-val')||'';
+      const arr = (state.inv.groups||[]).slice(); const i = arr.indexOf(g);
+      if(i>=0) arr.splice(i,1); else arr.push(g);
+      state.inv.groups = arr; render(); break;
+    }
+    case 'inv-new':{
+      const wh = invWhSel_();
+      if(!confirm('بدء جرد جديد لمخزن ' + wh.name + '؟ هيتمسح الجرد الحالي للمخزن ده.')) break;
+      const all = invCountsStore_(); all[wh.id] = {date:new Date().toISOString().slice(0,10), counts:{}};
+      const dr = invDraftStore_(); dr[wh.id] = {};
+      invSaveStores_(all, dr); render(); break;
+    }
+    case 'inv-save':{
+      const wh = invWhSel_();
+      const name = el.getAttribute('data-name')||'';
+      const all = invCountsStore_(), dr = invDraftStore_();
+      const d = (dr[wh.id]||{})[name];
+      if(!d || d.actual===undefined || d.actual===null || isNaN(Number(d.actual))){ showToast('اكتب الكمية الأول'); break; }
+      all[wh.id] = all[wh.id] || {date:new Date().toISOString().slice(0,10), counts:{}};
+      all[wh.id].counts = all[wh.id].counts || {};
+      all[wh.id].counts[name] = d;
+      delete (dr[wh.id]||{})[name];
+      invSaveStores_(all, dr);
+      showToast('اتحفظ ✅ — في «تم الجرد»');
+      render(); break;
+    }
+    case 'inv-uncount':{
+      const wh = invWhSel_();
+      const name = el.getAttribute('data-name')||'';
+      const all = invCountsStore_();
+      if(all[wh.id] && all[wh.id].counts){ delete all[wh.id].counts[name]; }
+      invSaveStores_(all, null);
+      showToast('رجع لقايمة الجرد');
+      render(); break;
+    }
     case 'open-report-wh':{
       if(!state.adminUnlocked){ state.view='ahub'; render(); break; }
       const whKind = el.getAttribute('data-wh') || 'inventory';
@@ -13427,14 +13850,14 @@ async function onActionInner(act, el){
       const arr = shqGroupsSel_().slice();
       if(v==='all'){ arr.length = 0; }
       else { const i = arr.indexOf(v); if(i>=0) arr.splice(i,1); else arr.push(v); }
-      state.shortage.groups = arr; shqSave_(); render(); break;
+      state.shortage.groups = arr; shqSave_(); if(!shqRepaintChips_()) render(); break;
     }
     case 'shq-color':{
       const i = parseInt(el.getAttribute('data-val'))||0;
       const arr = shqColorsSel_().slice();
       if(i===0){ arr.length = 0; }
       else { const k = arr.indexOf(i); if(k>=0) arr.splice(k,1); else arr.push(i); }
-      state.shortage.colors = arr; shqSave_(); render(); break;
+      state.shortage.colors = arr; shqSave_(); if(!shqRepaintChips_()) render(); break;
     }
     case 'shq-only': state.shortage.only = !state.shortage.only; shqSave_(); render(); break;
     case 'shq-warehouse': {
@@ -13461,7 +13884,8 @@ async function onActionInner(act, el){
       const next = Math.max(0, Math.round(((el.getAttribute('data-act')==='shq-inc') ? cur+step : cur-step)*100)/100);
       state.shortage.qty = state.shortage.qty || {};
       if(next>0) state.shortage.qty[rid] = next; else delete state.shortage.qty[rid];
-      shqSave_(); render();
+      shqSave_();
+      if(!shqPatchRow_(rid) && !shqRepaintList_()) render();
       break;
     }
     case 'set-color-unit-btn': setStagedColorUnit(el.getAttribute('data-key'), el.getAttribute('data-val'), el.getAttribute('data-unit')); break;
