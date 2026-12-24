@@ -2929,7 +2929,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v473';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v477';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v358';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -13408,7 +13408,10 @@ function onInputChange(act, el, val){
       }
       invSaveStores_(null, dr);
       invPatchRowDiff_(name);   // الفرق يظهر فورًا جنب الصنف من غير إعادة رسم
-      break;
+      // v477: مفيش إعادة رسم هنا — قبل كده كان بينزل لآخر onInputChange اللي
+      // بيعمل render() ويعيد بناء الشاشة، فالخانة كانت بتفقد التركيز بعد أول رقم
+      // والرقم اللي بعده كان بيروح لأول خانة في الشاشة («لفة» بتاعة أول صنف).
+      return;
     }
     case 'search-product': state.productSearch = val; break;
     case 'home-search': state.homeSearch = val; break;
