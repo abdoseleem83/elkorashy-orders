@@ -2916,7 +2916,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v468';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v469';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v358';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -11304,7 +11304,7 @@ function renderInvEntryList_(){
         <div class="inv-bal">الرصيد: <b>${r.book==null? '—' : invFmt_(r.book)}</b>${Number(r.it.rollQty)>1?` · اللفة ${invFmt_(r.it.rollQty)}`:''}</div>
         ${invInputsHtml_(r, wh.id, false)}
       </div>
-      <button type="button" class="inv-save" data-act="inv-save" data-name="${esc(r.it.name)}" title="حفظ ونقله لتم الجرد">💾</button>
+      <button type="button" class="inv-save" data-act="inv-save" data-name="${esc(r.it.name)}" title="حفظ ونقله لتم الجرد" aria-label="حفظ">${ico_('checkCircle',19)}</button>
     </div>`).join('') + more;
 }
 
@@ -11315,18 +11315,23 @@ function renderInvDoneList_(){
   const byName = new Map(items.map(i=>[i.name,i]));
   const names = Object.keys(counts);
   if(!names.length) return `<div class="shq-empty">لسه ماتجردش أي صنف — اكتب الكميات في «إدخال الجرد»</div>`;
-  return names.map(n=>{
+  // v469: نفس تقطيع قايمة الإدخال — ما نرسمش ألف سطر مرة واحدة
+  const lim = Math.max(40, Number((state.inv||{}).limit)||80);
+  const shown = names.slice(0, lim);
+  const more = names.length > shown.length
+    ? `<button type="button" class="inv-more" data-act="inv-more">عرض المزيد (${shown.length} من ${names.length})</button>` : '';
+  return shown.map(n=>{
     const it = byName.get(n) || {name:n, mainGroup:'غير مصنف', rollQty:1};
     const row = { it, book: invBook_(wh.name, it), done:true, val: counts[n] };
     return `
     <div class="shq-row inv-row done">
       <div class="inv-main">
-        <div class="inv-name">${esc(n)} <span class="inv-ok">✅ اتجرد</span></div>
+        <div class="inv-name">${esc(n)} <span class="inv-ok">${ico_('checkCircle',12)} اتجرد</span></div>
         <div class="inv-bal">الرصيد: <b>${row.book==null?'—':invFmt_(row.book)}</b> · الجرد: <b>${invFmt_(Number((counts[n]||{}).actual)||0)}</b></div>
       </div>
-      <button type="button" class="inv-save undo" data-act="inv-uncount" data-name="${esc(n)}" title="رجّعه لقايمة الجرد">↩</button>
+      <button type="button" class="inv-save undo" data-act="inv-uncount" data-name="${esc(n)}" title="رجّعه لقايمة الجرد" aria-label="رجوع">${ico_('backArrow',17)}</button>
     </div>`;
-  }).join('');
+  }).join('') + more;
 }
 
 function renderInvResult_(){
