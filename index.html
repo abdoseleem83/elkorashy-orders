@@ -2828,6 +2828,35 @@ html[data-theme="dark"] .sh-row .sh-cname b{color:var(--ink,#E8EEF9);}
 .sh-pickhead{gap:10px;}
 .sh-pickhint{font-size:10.8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
 
+/* ═══ v475 — شاشة معاينة الطلب بشكل التصميم ═══ */
+.previewmodal .pv-h{display:flex;flex-direction:column;gap:1px;text-align:right;}
+.previewmodal .pv-h b{font-size:16px;font-weight:900;}
+.previewmodal .pv-h small{font-size:11.4px;font-weight:700;color:#6B7A99;}
+.pv-copys{padding:10px 12px 0;}
+.pv-copyh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 7px;}
+.pv-copyh b{font-size:13.5px;font-weight:900;color:#0B1B3A;}
+.pv-copyh span{font-size:11.4px;font-weight:700;color:#6B7A99;}
+.pv-copyrow{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+.pv-copyrow .chip{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  min-height:64px!important;border-radius:16px!important;border:1.5px solid #E3E9F2!important;
+  background:#F7F9FD!important;color:#0B1B3A!important;font-size:14px!important;font-weight:900!important;
+  box-shadow:none!important;
+}
+.pv-copyrow .chip.active{border-color:#16407F!important;background:#EDF3FE!important;box-shadow:0 0 0 1px #16407F inset!important;}
+.pv-copyrow .chip.active::after{
+  content:"";position:absolute;top:9px;left:10px;width:15px;height:15px;border-radius:5px;
+  background:#16407F;box-shadow:inset 0 0 0 2px #fff;
+}
+html[data-theme="dark"] .pv-copyrow .chip{background:var(--surface2,#16213A)!important;border-color:var(--line,#22304A)!important;color:var(--ink,#E8EEF9)!important;}
+html[data-theme="dark"] .pv-copyrow .chip.active{background:#16233C!important;border-color:#5C8CE0!important;}
+html[data-theme="dark"] .pv-copyh b{color:var(--ink,#E8EEF9);}
+html[data-theme="dark"] .pv-copyh span,html[data-theme="dark"] .previewmodal .pv-h small{color:var(--muted,#93A3BC);}
+html[data-theme="dark"] .toolpanel475 .st-pill{background:var(--surface2,#16213A);color:var(--muted,#93A3BC);}
+html[data-theme="dark"] .toolpanel475 .st-pill.on{background:#123024;color:#6EE7A8;}
+html[data-theme="dark"] .toolpanel475 .st-pill.ok{background:#16233C;color:#93B4E8;}
+html[data-theme="dark"] .toolpanel475 .st-pill.warn{background:#3A1A1E;color:#FCA5A5;}
+
 </style>
 <style>/* Presentation-only sector frames. No order/auth/storage changes. */
 html .sgridpanel .homesectors{grid-auto-rows:auto!important;align-items:stretch!important;}html .sgridpanel .homesectors .sico.haslogo{height:auto!important;min-height:0!important;align-self:stretch!important;}html .sgridpanel .homesectors .sico.haslogo .sico-logo{width:100%!important;height:auto!important;aspect-ratio:1.7!important;min-height:0!important;padding:6px!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;}html .sgridpanel .homesectors .sico.haslogo .sico-logo .slogo{display:block!important;width:100%!important;height:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;border-radius:8px!important;}
@@ -3239,7 +3268,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v474';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v475';   // شاشات المرحلة الأولى بشكل التصميم الجديد (من بره)
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v358';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -7251,12 +7280,15 @@ function renderOrderPreviewModal_(){
   <div class="modalbg" data-act="close-order-preview">
     <div class="previewmodal" data-act="noop" style="max-width:600px;">
       <div class="previewhead">
-        <span>${ico_('eyeIcon',16)} معاينة الطلب</span>
+        <span class="pv-h"><b>معاينة الطلب</b><small>${pv.sent ? 'الطلب ده اتسجل واتبعت خلاص' : 'لسه ما اتبعتش · زي ما هيتبعت بالظبط'}</small></span>
         <button class="previewclose" data-act="close-order-preview">✕</button>
       </div>
-      <div style="display:flex;gap:8px;padding:10px 12px 0;">
-        ${copyBtn('customer','نسخة العميل · بالأسعار')}
-        ${copyBtn('factory','نسخة المصنع · بدون أسعار')}
+      <div class="pv-copys">
+        <div class="pv-copyh"><b>النسخة اللي هتتبعت</b><span>اختار واحدة</span></div>
+        <div class="pv-copyrow">
+          ${copyBtn('customer','طلب بسعر')}
+          ${copyBtn('factory','طلب بدون سعر')}
+        </div>
       </div>
       <div style="display:flex;gap:8px;padding:8px 12px 0;">
         ${tabBtn('image','الصورة')}
