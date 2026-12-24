@@ -13159,10 +13159,10 @@ function renderAuthView(){
   const changed = state.lastAuthMode !== mode;
   state.lastAuthMode = mode;
   const welcome = mode==='register'
-    ? { h:'يلا نبدأ! 🚀', s:'املا بياناتك عشان نفعّل حسابك' }
+    ? { h:'يلا نبدأ!', s:'املا بياناتك عشان نفعّل حسابك' }
     : mode==='forgot'
-      ? { h:'محتاج مساعدة؟ 🔑', s:'هنبعت طلب تغيير الباسورد للأدمن' }
-      : { h:'أهلًا بيك تاني! 👋', s:'سجّل دخولك عشان تكمّل طلبيتك' };
+      ? { h:'محتاج مساعدة؟', s:'هنبعت طلب تغيير الباسورد للأدمن' }
+      : { h:'أهلًا بيك تاني!', s:'سجّل دخولك عشان تكمّل طلبيتك' };
   return `
   <div class="authwrap authv474">
     <div class="authcard${changed?' cardslide':''} authsheet" style="text-align:right;">
@@ -13179,11 +13179,11 @@ function renderAuthView(){
       </div>` : ''}
       ${mode==='login' ? `
       <div class="authfeat2027">
-        <button type="button" class="mini2027 s-green${state.postLoginView==='order'?' on':''}" data-act="login-dest" data-val="order"><b>⚡</b><span>طلب سريع</span></button>
-        <button type="button" class="mini2027 s-purple${state.postLoginView==='myorders'?' on':''}" data-act="login-dest" data-val="myorders"><b>📦</b><span>تابع طلباتك</span></button>
-        <button type="button" class="mini2027 s-gold${state.postLoginView==='shortage'?' on':''}" data-act="login-dest" data-val="shortage"><b>📋</b><span>نواقص</span></button>
+        <button type="button" class="mini2027 s-green${state.postLoginView==='order'?' on':''}" data-act="login-dest" data-val="order"><b>${ico_('newOrder',18)}</b><span>طلب سريع</span></button>
+        <button type="button" class="mini2027 s-purple${state.postLoginView==='myorders'?' on':''}" data-act="login-dest" data-val="myorders"><b>${ico_('track',18)}</b><span>تابع طلباتك</span></button>
+        <button type="button" class="mini2027 s-gold${state.postLoginView==='shortage'?' on':''}" data-act="login-dest" data-val="shortage"><b>${ico_('clipboard',18)}</b><span>نواقص</span></button>
       </div>
-      ${state.postLoginView ? `<div class="destHint2027">🎯 بعد الدخول هتروح لـ: <b>${state.postLoginView==='order'?'طلب سريع':(state.postLoginView==='myorders'?'تابع طلباتك':'نواقص (من طلباتك)')}</b></div>` : ''}` : ''}
+      ${state.postLoginView ? `<div class="destHint2027">بعد الدخول هتروح لـ: <b>${state.postLoginView==='order'?'طلب سريع':(state.postLoginView==='myorders'?'تابع طلباتك':'نواقص (من طلباتك)')}</b></div>` : ''}` : ''}
       <div class="authbody">${inner}</div>
       <div class="authfoot474">شركة القرشي · UPVC · الإصدار ${esc(APP_BUILD||'')}</div>
       </div>
