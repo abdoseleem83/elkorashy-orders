@@ -2975,7 +2975,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v480';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v481';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v358';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -9620,15 +9620,18 @@ function renderProductSheet_(s, moveChip=''){
     if(!own){
       // v480: صف لون من طول تاني — لو اللون ده مش متاح في الطول ده بيظهر «غير متوفر» ومش بيتضغط
       const avpG = productAvail_(main, pn);
-      const deadG = blocked || !!(avpG && avpG.tracked && c && colorStockLevel(r)==='out');
-      const lenTxt = deadG ? '' : (d.len || '');
+      const outG = !!(avpG && avpG.tracked && c && colorStockLevel(r)==='out');
+      const deadG = blocked;
+      const lenTxt = blocked ? '' : (outG ? 'غير متوفر' : (d.len || ''));
       return `<div class="sh-row grp ${deadG?'off unav':''}" ${deadG?'data-act="noop-unavailable"':''}>${dot}<span class="sh-cname"><b>${esc(c||pn)}</b>${lenTxt?`<small>${esc(lenTxt)}</small>`:''}</span>
-        ${deadG ? '<span class="sh-off">غير متوفر</span>' : `<button type="button" class="sh-add ghost" data-act="grp-switch" data-prod="${esc(pn)}" data-main="${esc(main)}" data-val="${esc(c)}">اختار</button>`}</div>`;
+        ${deadG ? '<span class="sh-off">موقوف</span>' : `${outG ? '<span class="sh-off">غير متوفر</span>' : ''}<button type="button" class="sh-add ghost" data-act="grp-switch" data-prod="${esc(pn)}" data-main="${esc(main)}" data-val="${esc(c)}">اختار</button>`}</div>`;
     }
     const unitType = s.units[c] || s.unitOptions[0];
     const q = Number(s.qtys[c]) || 0;
-    const dead = blocked || stockOut;   // v480: غير المتوفر بيظهر بس مش بيتضغط
-    const picked = !dead && (s.sheetPick===c || q>0);
+    // v481 (بطلب صريح): «غير متوفر» زي «موقوف»؟ لأ — غير المتوفر بيتطلب عادي
+    // زي المتاح بالظبط، وبيظهر عليه تنبيه «غير متوفر» في كل مكان. «موقوف» بس هو المقفول.
+    const dead = blocked;
+    const picked = !blocked && (s.sheetPick===c || q>0);
     const item = findCatalogItem(main, n, c);
     const content = item ? (Number(item.unit)||1) : 1;
     const eq = (q>0 && ['لفة','كرتونة'].includes(unitType) && content>1) ? `<small>${q*content} عود</small>` : '';
