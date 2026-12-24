@@ -2990,7 +2990,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v489';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v490';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v358';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -6524,36 +6524,6 @@ function cartTotalsHtml_(cart){
 function defaultUnitLabel_(main, product){
   try{ const u = unitOptionsForGroup(main, product); return (u && u[0]) || ''; }catch(e){ return ''; }
 }
-function priceRowsCard_(main, product, lenHint){
-  const pi = itemPriceInfo_(main, product, '');
-  if(!pi) return '';
-  const def = defaultUnitLabel_(main, product);
-  const smallOn = (pi.big==null) || def===pi.smallLabel;
-  const bigOn = !smallOn;
-  // v382: السعرين بنفس الحجم بالظبط — بناخد طول أطول رقم فيهم ونطبق نفس الكلاس على الاتنين
-  const lenOf_ = v => fmtMoney_(v).length;
-  // v387: سطر لكل سعر — الوحدة يمين والرقم شمال (شكل الكارت المختار)
-  const clsOf_ = v => lenOf_(v) >= 10 ? 'xlng' : (lenOf_(v) >= 8 ? 'lng' : '');
-  // v387: لو الصنف ليه أكتر من طول، خانة العود بتقول الطول اللي السعر بتاعه
-  const uSmall = esc(pi.smallLabel) + (lenHint ? ' · ' + esc(lenHint) : '');
-  const small = `<span class="pp ${smallOn?'on':''}"><i>${uSmall}</i><b class="${clsOf_(pi.small)}">${fmtMoney_(pi.small)}</b></span>`;
-  const big = pi.big!=null
-    ? `<span class="pp ${bigOn?'on':''}"><i>${esc(pi.bigLabel)} · ${pi.content}</i><b class="${clsOf_(pi.big)}">${fmtMoney_(pi.big)}</b></span>`
-    : '';
-  return `<div class="pt-price">${small}${big}</div>`;
-}
-function shPriceStrip_(main, product, skey, scolor, sunit){
-  const pi = itemPriceInfo_(main, product, '');
-  if(!pi) return '';
-  const on = sunit || pi.smallLabel;
-  const len2_ = v => fmtMoney_(v).length;
-  const bothLen2_ = Math.max(len2_(pi.small), pi.big!=null ? len2_(pi.big) : 0);
-  const clsBoth2_ = bothLen2_ >= 10 ? 'xlng' : (bothLen2_ >= 8 ? 'lng' : '');
-  const small = `<span class="sp ${on===pi.smallLabel?'on':''}"><i>${esc(pi.smallLabel)}</i><span class="pv"><b class="${clsBoth2_}">${fmtMoney_(pi.small)}</b><u>ج.م</u></span></span>`;
-  const big = pi.big!=null ? `<span class="sp ${on===pi.bigLabel?'on':''}"><i>${esc(pi.bigLabel)} · ${pi.content} ${esc(pi.smallLabel)}</i><span class="pv"><b class="${clsBoth2_}">${fmtMoney_(pi.big)}</b><u>ج.م</u></span></span>` : '';
-  return `<div class="sh-salah">اللهم صل على سيدنا محمد</div>
-  <div class="sh-price">${small}${big}</div>`;
-}
 // 📱 شاشة المشاركة الأصلية (navigator.share) للموبايل بس. على الكمبيوتر متصفحات
 // كتير (كروم/إيدج على ويندوز) بتعرّف navigator.canShare وبتفتح قايمة مشاركة النظام
 // اللي مفيهاش واتساب — فكانت الصور «مابتتبعتش». على الكمبيوتر بنرجع للتنزيل + واتساب.
@@ -9179,99 +9149,6 @@ function renderQtyCompact_(s, color){
   </div>`;
 }
 
-
-function renderStagedBlock(s){
-  return `
-  <div class="stagedblock ${s.cancelling?'cancelling':''}" data-stagedkey="${esc(s.key)}">
-    <div class="stagedhead">
-      <div>
-        <div class="stagedname">${esc(s.product)} ${s.isEditingExisting?`<span class="edittag">${ico_('editIcon',12)} تعديل</span>`:''}</div>
-        <div class="stagedmain">${esc(s.main)}</div>
-      </div>
-    </div>
-    ${s.colorRequired ? `
-    <label>الألوان (اختار أكتر من واحد)</label>
-    <div class="chipwrap chipgrid4 chipsquares" style="margin-bottom:10px;grid-template-columns:repeat(${Math.min(Math.max(s.availableColors.length,1),5)}, minmax(0,1fr));">
-      ${s.availableColors.map(c=>{
-        const unavailable = isColorUnavailable(s.main, s.product, c);
-        if(unavailable){
-          return `<button class="chip disabled" data-act="noop-unavailable" disabled>${esc(c)}<small>موقوف</small></button>`;
-        }
-        const sel = s.selectedColors.includes(c) ? 'active' : '';
-        // ⚠️ في مخازن العاشر/المنصورة، أو لو الداخل عميل، الرصيد مالوش معنى —
-        // اللون بيتعرض عادي (شكل افتراضي، مفيش لون تلوين ولا لافتة خالص).
-        if(!warehouseAffectsStock(s.main)){
-          return `<button class="chip ${sel}" data-act="toggle-color" data-key="${esc(s.key)}" data-val="${esc(c)}">${esc(c)}</button>`;
-        }
-        const lvl = colorStockLevel(findCatalogItem(s.main, s.product, c));
-        // أحمر: أقل من لفة (أو صفر) · أصفر: أقل من 5 لفات · عادي: كفاية
-        if(lvl === 'unknown'){return `<button class="chip ${sel}" data-act="toggle-color" data-key="${esc(s.key)}" data-val="${esc(c)}">${esc(c)}<small>الرصيد تحت المراجعة</small></button>`;}
-        if(lvl === 'out'){
-          return `<button class="chip nostockchip ${sel}" data-act="toggle-color" data-key="${esc(s.key)}" data-val="${esc(c)}">${esc(c)}<small>غير متاح</small></button>`;
-        }
-        if(lvl === 'crit'){
-          return `<button class="chip outstockchip ${sel}" data-act="toggle-color" data-key="${esc(s.key)}" data-val="${esc(c)}">${esc(c)}<small>متاح اعواد</small></button>`;
-        }
-        if(lvl === 'low'){
-          return `<button class="chip gold lowstockchip ${sel}" data-act="toggle-color" data-key="${esc(s.key)}" data-val="${esc(c)}">${esc(c)}<small>كمية قليلة</small></button>`;
-        }
-        return `<button class="chip greenchip ${sel}" data-act="toggle-color" data-key="${esc(s.key)}" data-val="${esc(c)}">${esc(c)}</button>`;
-      }).join('')}
-    </div>
-    ${(()=>{
-      // ⚠️ كان فيه تناقض هنا: لون "مفيش رصيد خالص" (out) كان بياخد نفس رسالة
-      // "الكمية قليلة" بتاعة لون فيه رصيد جزئي (low/crit) — وده مضلل، لأن
-      // "قليلة" بتوحي إن فيه حاجة، والصفر مفيهوش حاجة أصلاً. بنفصل الرسالتين.
-      const outs = s.selectedColors.filter(c => colorStockLevel(findCatalogItem(s.main, s.product, c)) === 'out');
-      const partial = s.selectedColors.filter(c => {
-        const l = colorStockLevel(findCatalogItem(s.main, s.product, c));
-        return l === 'low' || l === 'crit';
-      });
-      let html = '';
-      if(outs.length){
-        html += `<div class="lowstocknote" style="background:#FDECEC;border-color:var(--danger);color:#8A1F1F;">🚫 مفيش رصيد خالص في: ${
-          outs.map(c=>esc(c)).join(' · ')
-        } — لسه ينفع تطلبه</div>`;
-      }
-      if(partial.length){
-        html += `<div class="lowstocknote">⚠️ الكمية مش كتيرة في: ${
-          partial.map(c=>esc(c)).join(' · ')
-        } — يفضل تتأكد الأول</div>`;
-      }
-      return html;
-    })()}` : ''}
-    ${s.selectedColors.length>0 ? `
-    <div class="colorqtytable stacked">
-      ${s.selectedColors.map(c=>{
-        const unitType = s.units[c] || s.unitOptions[0];
-        const rawQty = s.qtys[c];
-        const hasQty = rawQty != null && rawQty > 0;
-        const qty = hasQty ? rawQty : 0;
-        const shortageMsg = hasQty ? stockShortageWarning_(s.main, s.product, c, unitType, qty) : '';
-        return `
-        <div class="cqrow2">
-          <div class="cqrow2-color">${c?esc(c):esc(s.product)}</div>
-          <div class="cqrow2-line">
-            ${s.unitOptions.length>1 ? `
-            <select class="cqselect" data-act="set-color-unit" data-key="${esc(s.key)}" data-val="${esc(c)}">
-              ${s.unitOptions.map(u=>`<option value="${esc(u)}" ${s.units[c]===u?'selected':''}>${esc(u)}</option>`).join('')}
-            </select>` : `<span class="cqunitfixed">${esc(s.unitOptions[0])}</span>`}
-            <div class="qtystepper small">
-              <button data-act="staged-qty-dec" data-key="${esc(s.key)}" data-val="${esc(c)}" type="button">−</button>
-              <input type="text" inputmode="numeric" pattern="[0-9]*" min="1" placeholder="حدد الكمية" value="${hasQty ? qty : ''}" data-act="staged-qty-input" data-key="${esc(s.key)}" data-val="${esc(c)}">
-              <button data-act="staged-qty-inc" data-key="${esc(s.key)}" data-val="${esc(c)}" type="button">+</button>
-            </div>
-          </div>
-          ${shortageMsg ? `<div class="qty3-shortage">${esc(shortageMsg)}</div>` : ''}
-        </div>`;
-      }).join('')}
-    </div>` : ''}
-    <div class="stagedbtns">
-      <button class="confirmbtn" data-act="confirm-staged" data-key="${esc(s.key)}">${s.isEditingExisting?'✓ حفظ التعديل':'✓ تمام، ضيفه للسلة'}</button>
-      <button class="cancelbtn" data-act="cancel-staged" data-key="${esc(s.key)}">✖ إلغاء</button>
-    </div>
-  </div>`;
-}
 
 // ===== كارت الصنف (اتجاه أ): الاسم + دواير الألوان (اختيار أكتر من لون) + المتاح/غير المتوفر بأعداد حقيقية =====
 // لون الدايرة: بنطلعه من نفس خريطة ألوان الشرايح (COLOR_STYLES_MAP) — لو اللون مش فيها بنرجّع رمادي هادي.
@@ -12007,7 +11884,7 @@ function invSyncTouch_(keys){
     (keys || []).filter(Boolean).forEach(k=>{ revs[k] = now; });
     invSetJson_('_syncRevs_', revs);
     clearTimeout(invSyncTimer);
-    invSyncTimer = setTimeout(()=> invSyncNow(true), 4000);
+    invSyncTimer = setTimeout(()=> invSyncNow(true), 10000);
   }catch(e){}
 }
 // v487: التقارير وبلوك الجرد بيكتبوا نفس _syncRevs_/_syncPulled_ في نفس المتصفح —
@@ -12347,7 +12224,7 @@ function renderShortageView(){
 //   • الرقم السري بيتحقق منه السيرفر (adminLogin) — مفيش أي رقم متخزن في التطبيق
 //   • التقارير بتتحمّل عند الطلب بس (iframe) — فتح التطبيق ما بيتقلش
 // ═══════════════════════════════════════════════════════════════
-const REPORTS_VER_ = '1674';   // v16.70+: نفس ملف التقارير + إصلاح إشعار الإرسال التلقائي (بلوك v446)
+const REPORTS_VER_ = '1676';   // v16.70+: نفس ملف التقارير + إصلاح إشعار الإرسال التلقائي (بلوك v446)
 const REPORTS_CARDS_ = [
   { m:'sales',      name:'المبيعات',     icon:'repReceipt',   c:'#1E5FD0', bg:'rgba(30,95,208,.12)',  bd:'rgba(30,95,208,.30)' },
   { m:'warehouses', name:'المخازن',      icon:'repWarehouse', c:'#0E7C66', bg:'rgba(14,124,102,.12)', bd:'rgba(14,124,102,.30)' },
@@ -12464,6 +12341,7 @@ function renderReportsView_(){
     <div class="repbar">
       <button class="repback" data-act="reports-close">${ico_('backArrow',16)} رجوع</button>
       <span class="reptitle">${esc(reportsTitle_(m))}</span>
+      <button class="repsync" id="repbackup" data-act="reports-backup" title="نسخة احتياطية على ملف" aria-label="نسخة احتياطية على ملف">${ico_('downloadIcon',15)}</button>
       <button class="repsync" id="repsync" data-act="reports-sync" title="مزامنة التقارير" aria-label="مزامنة التقارير">${ico_('cloudRefresh',15)}</button>
       <button data-act="reports-reload" aria-label="تحديث" title="تحديث">${ico_('refresh',16)}</button>
     </div>
@@ -12771,29 +12649,6 @@ function sheetSectorShort_(main){
 }
 // تقسيم الطلب الطويل لصفحات (صور) بحد أقصى عدد صفوف: القطع عند نهاية مجموعة اللون،
 // ولو مجموعة أكبر من الحد بتتقطع وعنوان اللون بيتكرر في الصفحة اللي بعدها.
-function sheetPages_(items, maxRows){
-  maxRows = maxRows || 16;
-  const list = items || [];
-  if(list.length <= maxRows) return [list];
-  const chunks = [];
-  sheetSections_(list).forEach(function(sec){
-    (sec.groups || [{rows: sec.rows}]).forEach(function(g){
-      for(let i = 0; i < g.rows.length; i += maxRows) chunks.push(g.rows.slice(i, i + maxRows));
-    });
-  });
-  const pages = [];
-  let cur = [];
-  chunks.forEach(function(ch){
-    if(cur.length && cur.length + ch.length > maxRows){ pages.push(cur); cur = []; }
-    cur = cur.concat(ch);
-  });
-  if(cur.length) pages.push(cur);
-  // لو آخر صفحة صغيرة جدًا (٣ صفوف أو أقل) نضمها للي قبلها لو ده مش هيكبّرها أوي
-  if(pages.length > 1 && pages[pages.length-1].length <= 3 && pages[pages.length-2].length + pages[pages.length-1].length <= maxRows + 3){
-    const last = pages.pop(); pages[pages.length-1] = pages[pages.length-1].concat(last);
-  }
-  return pages;
-}
 // مجموعات الإرسال للصور — نفس تقسيم النواقص (كرافت+نيو / كومبن+إكسسوارات).
 // أي قطاع تاني بياخد صورة لوحده بدل ما يضيع من غير ما يتبعت.
 function sheetSendGroups_(order){
@@ -14641,7 +14496,14 @@ async function onActionInner(act, el){
       try{
         const sets = await shqBuildImages_();
         state.shqImageBusy = false;
-        if(!sets || !sets.length){ showToast('مفيش كميات مكتوبة'); render(); break; }
+        if(!sets || !sets.length){
+          /* v490: الرسالة القديمة كانت بتقول «مفيش كميات مكتوبة» حتى لو فيه كميات —
+             الحقيقة إن الأصناف المكتوبة مش داخلة في مجموعات صورة النواقص. */
+          const n = shqOrderItems_().length;
+          showToast(n ? ('فيه ' + n + ' صنف مكتوب، بس مش من أصناف صورة النواقص (كرافت/نيو لاين أو كومبن/اكسسوارات)')
+                      : 'مفيش كميات مكتوبة');
+          render(); break;
+        }
         state.shqImgSets = sets; state.shqImgMenu = true; render();
       }catch(e){
         state.shqImageBusy = false; render();
@@ -14816,13 +14678,38 @@ async function onActionInner(act, el){
       setTimeout(go, 300);
       break;
     }
+    case 'reports-backup':{
+      /* v490: نسخة احتياطية على ملف من جوه التطبيق — بتنزّل على طول، من غير شيت ولا مفتاح */
+      const fr = document.getElementById('repframe');
+      try{
+        const w = fr && fr.contentWindow;
+        if(!w || typeof w.backupDownload !== 'function'){ showToast('التقارير لسه بتفتح — جرّب بعد لحظة'); break; }
+        let n = 0;
+        try{ const b = w.backupBuild(); n = b && b.data ? Object.keys(b.data).length : 0; }catch(e){}
+        if(!n){
+          showToast('مفيش بيانات محفوظة على الجهاز ده — النسخة بتاخد اللي على الجهاز بس');
+          break;
+        }
+        w.backupDownload();
+        showToast('بنزّل النسخة (' + n + ' قسم)');
+      }catch(e){ showToast('مش قادر أعمل النسخة دلوقتي'); }
+      break;
+    }
     case 'reports-sync':{
       const fr = document.getElementById('repframe');
       try{
-        if(fr && fr.contentWindow && typeof fr.contentWindow.syncNow === 'function'){
-          fr.contentWindow.syncNow(false);
-          showToast('بدأت مزامنة التقارير');
-        } else { showToast('التقارير لسه بتفتح — جرّب بعد لحظة'); }
+        const w = fr && fr.contentWindow;
+        if(!w || typeof w.syncNow !== 'function'){ showToast('التقارير لسه بتفتح — جرّب بعد لحظة'); break; }
+        let hasKey = true;
+        try{ hasKey = !!(w.syncCfg && w.syncCfg().key); }catch(e){ hasKey = true; }
+        if(!hasKey){
+          /* v490: جهاز من غير مفتاح مزامنة — الزرار يفتح شيت الإعدادات بدل ما يفشل بصمت */
+          try{ if(typeof w.openSyncSheet === 'function') w.openSyncSheet(); }catch(e){}
+          showToast('الجهاز ده لسه مالوش مفتاح مزامنة — اكتبه من الشيت');
+          break;
+        }
+        w.syncNow(false);
+        showToast('بدأت مزامنة التقارير');
       }catch(e){ showToast('مش قادر أزامن دلوقتي'); }
       break;
     }
@@ -15199,12 +15086,6 @@ if('serviceWorker' in navigator){
   // worker تتحمّل، بتفضل واقفة في حالة "waiting" ومش بتشتغل غير لما كل التابات
   // المفتوحة تتقفل خالص. على الموبايل (PWA) ده ممكن ميحصلش لأسابيع.
   // الحل: أول ما نلاقي نسخة مستنية، نبعتلها SKIP_WAITING تشتغل فورًا.
-  function activateWaiting(reg){
-    if(reg && reg.waiting){
-      reg.waiting.postMessage({ type:'SKIP_WAITING' });
-    }
-  }
-
   window.addEventListener('load', ()=>{
     // ⚠️ لازم الرابط ده يبقى *ثابت* لنفس النسخة، ويتغيّر بس لما نرفع نسخة
     // جديدة. لو حطينا Date.now() هنا، المتصفح هيشوف "service worker جديد"

@@ -1887,21 +1887,6 @@ function unkItemMove(name, toCol, back){
   toast(moved? ('اتنقل «'+name+'» لعمود «'+secLabel(toCol)+'» — '+repFmt(moved)) : 'مفيش مبلغ اتنقل');
   if(back) secSheet(back); else { closeSheet(); render(); }
 }
-function unkUndoLast(){
-  const m=unkMoves[0]; if(!m) return;
-  m.log.forEach(x=>{
-    const byC=(monthlySector[x.mo]||{})[x.c]; if(!byC) return;
-    byC['غير معروف']=(byC['غير معروف']||0)+x.v;
-    if(byC[m.to]){ byC[m.to]-=x.v; if(Math.abs(byC[m.to])<0.005) delete byC[m.to]; }
-    const w=(monthlyWh[x.mo]||{})[x.c];
-    if(w){ Object.keys(w).forEach(wk=>{ const b=w[wk]||{}; if(!b[m.to]) return;
-      const t2=Math.min(b[m.to], x.v); b[m.to]-=t2; b['غير معروف']=(b['غير معروف']||0)+t2;
-      if(Math.abs(b[m.to])<0.005) delete b[m.to]; }); }
-  });
-  save('monthlySector_v1', monthlySector); save('monthlyWh_v1', monthlyWh);
-  unkMoves.shift(); save('unkMoves_v1', unkMoves);
-  toast('اترجّع النقل'); closeSheet(); render();
-}
 function secSheet(k){
   const gs=secGroups(k), cols=secAllCols(), unk = k==='غير معروف' ? unknownItems() : [];
   const cfg=secCfg[k]||{};
@@ -2121,6 +2106,16 @@ const syncCfg = ()=>{
 const syncCfgSave = (c)=> save('_sync_', c);
 let syncRevs = load('_syncRevs_', {});      // ختم كل مفتاح عندنا
 let syncPulled = load('_syncPulled_', {});  // آخر ختم نزّلناه من السيرفر
+/* v16.63: شاشة الجرد في التطبيق بتكتب نفس سجل الأختام في نفس المتصفح — الكتابة هنا
+   بتاخد الأكبر لكل مفتاح عشان ما تمسحش ختم السطح التاني (كان باج: تعديل يفضل محلي). */
+function syncMergeSave_(name, obj){
+  try{
+    const cur = JSON.parse(localStorage.getItem(name) || '{}') || {};
+    Object.keys(obj || {}).forEach(k=>{ if((Number(obj[k])||0) > (Number(cur[k])||0)) cur[k] = obj[k]; });
+    localStorage.setItem(name, JSON.stringify(cur));
+    return cur;
+  }catch(e){ return null; }
+}
 let syncBusy = false, syncTimer = null, syncAgain = false;
 let syncNeedKey = load('_syncNeedKey_', false);   // السيرفر طلب مفتاح والجهاز لسه ما اتسجلش
 
@@ -2155,7 +2150,7 @@ function syncHasData(k){
     if(k==='warehouses_v1' && localStorage.getItem('_whDefaultSig_') === localStorage.getItem('warehouses_v1')) continue;
     syncRevs[k] = 1; n++;
   }
-  if(n){ try{ localStorage.setItem('_syncRevs_', JSON.stringify(syncRevs)); }catch(e){} }
+  if(n){ syncMergeSave_('_syncRevs_', syncRevs); }
   try{ localStorage.setItem('_syncSeeded_', 'true'); }catch(e){}
 })();
 
@@ -2164,7 +2159,7 @@ function bumpRev(key){
   const now = Date.now();
   const last = Math.max(syncRevs[key] || 0, syncPulled[key] || 0);
   syncRevs[key] = Math.max(now, last + 1);
-  save('_syncRevs_', syncRevs);
+  syncMergeSave_('_syncRevs_', syncRevs);
   saveStateStatus(syncCfg().url ? 'محفوظ على الجهاز · في انتظار المزامنة' : 'محفوظ على الجهاز · المزامنة مقفولة', 'local');
   syncSoon();
 }
@@ -2513,13 +2508,13 @@ function syncRestoreSaved(k){
   localStorage.setItem(k, JSON.stringify(v));
   if(SYNC_VARS[k]) SYNC_VARS[k](v);
   writeBase(k, v);
-  syncRevs[k]=Date.now(); save('_syncRevs_', syncRevs);
+  syncRevs[k]=Date.now(); syncMergeSave_('_syncRevs_', syncRevs);
   syncUnblock(k); closeSheet(); toast('اترجعت النسخة المحفوظة'); render(); syncNow(false);
 }
 function syncForceClear(k){
   if(!confirm('هيتمسح «'+k+'» من كل الأجهزة فعلًا. متأكد؟')) return;
   syncForceClearKeys[k]=true; save('_syncForceClear_', syncForceClearKeys);
-  syncRevs[k]=Date.now(); save('_syncRevs_', syncRevs);
+  syncRevs[k]=Date.now(); syncMergeSave_('_syncRevs_', syncRevs);
   syncUnblock(k); closeSheet(); toast('هيترفع فاضي'); syncNow(false);
 }
 const baseKey = k=> '_base_' + k;
@@ -2637,7 +2632,7 @@ async function syncNow(quiet){
        ممكن تاخد دقيقتين. والموبايل بيوقف الطلبات أول ما الشاشة تتقفل — فلو
        الشغل كله متسجّل في الآخر بس، أي قطع في النص كان بيضيّع المجهود كله
        وتفضل «مستني يترفع» للأبد. دلوقتي كل حاجة بتتسجّل أول ما تخلص. */
-    const saveProgress = ()=>{ save('_syncRevs_', syncRevs); save('_syncPulled_', syncPulled); };
+    const saveProgress = ()=>{ syncMergeSave_('_syncRevs_', syncRevs); syncMergeSave_('_syncPulled_', syncPulled); };
     const todo = SYNC_KEYS.filter(k=>{
       const mine = syncRevs[k] || 0, theirs = idx[k] || 0, base = syncPulled[k] || 0;
       if(syncPaused[k] && !syncForceClearKeys[k]) return false;   // وقفنا لحد ما المستخدم يتصرف
@@ -2871,7 +2866,7 @@ async function syncPushAll(){
     + 'ويتحط مكان اللي على السيرفر.\nاستعمله لو الجهاز ده هو اللي عليه الشغل الصح. متأكد؟')) return;
   const now = Date.now();
   keys.forEach((k, i)=>{ syncRevs[k] = now + i; });
-  save('_syncRevs_', syncRevs);
+  syncMergeSave_('_syncRevs_', syncRevs);
   closeSheet();
   await syncNow(false);
 }
@@ -3538,19 +3533,6 @@ function whRestore(tid){
 function whHasData(id){
   const nz=o=> o && Object.keys(o).length>0;
   return !!(nz(whStock[id]) || nz(whShortage[id]) || nz(invCounts[id]) || (typeof invDraft!=='undefined' && nz(invDraft[id])));
-}
-function autoCleanDupWarehouses(){
-  let changed=false;
-  dupWarehouses().forEach(g=>{
-    const withData=g.list.filter(w=>whHasData(w.id));
-    const drop = withData.length ? g.list.filter(w=>!whHasData(w.id)) : g.list.slice(1);
-    if(!drop.length) return;
-    const ids=new Set(drop.map(w=>w.id));
-    warehouses=warehouses.filter(w=>!ids.has(w.id)); changed=true;
-    if(ids.has(load('_whTab_',null))) save('_whTab_', (withData[0]||g.list[0]).id);
-  });
-  if(changed) save('warehouses_v1',warehouses);
-  return changed;
 }
 function dupWarehouses(){
   const by={}; warehouses.forEach(w=>{ const k=String(w.name||'').trim(); (by[k]=by[k]||[]).push(w); });
@@ -7513,14 +7495,12 @@ const ORD_URL = 'https://script.google.com/macros/s/AKfycbwRMd_ZIrXC_UQL1zc_YM8g
 const ORD_STORE = 'طنطا';                 // برنامج الموزعين بيشتغل على رصيد طنطا
 function ordWh(){ return warehouses.find(w=> String(w.name||'').trim() === ORD_STORE) || null; }
 const ordMemPins = {};          // في الذاكرة بس — مش على الجهاز
-function ordPin(kind){ return ordMemPins[kind] || ''; }
 function ordSetPin(kind, v){ if(v) ordMemPins[kind] = String(v); }
 function ordTokGet(kind){
   const t = load('_ordTok_', {})[kind];
   return (t && t.tk && Number(t.exp) > Date.now()) ? t : null;
 }
 function ordTokSet(kind, tk){ const all = load('_ordTok_', {}); all[kind] = {tk, exp: Date.now() + 12*3600*1000}; save('_ordTok_', all); }
-function ordTokClear(kind){ const all = load('_ordTok_', {}); if(all[kind]){ delete all[kind]; save('_ordTok_', all); } }
 /* ترحيل: أي رقم كان متخزن نص صريح بيتشال من المتصفح فورًا — بيفضل في الذاكرة
    للجلسة دي بس، ولو الجهاز اتقفل قبل ما تستخدمه بتكتبه من جديد. */
 (function migrateOrdPins(){
@@ -12266,13 +12246,6 @@ details.v12-extra[open]{display:block}
   }
 
   /* ══════════ المخازن: إجمالي اللفف + اختصارات ══════════ */
-  function whDash(){
-    var total=0; try{ total=totalRolls(); }catch(e){}
-    return '<div class="v16-card"><div class="v16-total"><div>'
-      + '<div class="lab">إجمالي اللفف في المخازن</div>'
-      + '<div class="val">'+fmtN(total)+' <small>لفة</small></div>'
-      + '</div><div class="v16-stat" style="padding:7px 11px"><div class="v">'+fmtN(warehouses.length)+'</div><div class="s">مخزن</div></div></div></div>';
-  }
   function whLinks(){
     var S={}; try{ S=homeStats(); }catch(e){}
     var neg=0;
@@ -12593,7 +12566,18 @@ html[data-embed="1"] body > header + *{margin-top:0!important}
     var m = q.get('m');
     if(m){
       try{ document.documentElement.setAttribute('data-embed', '1'); }catch(e){}
-      setTimeout(function(){ try{ if(typeof switchModule === 'function') switchModule(m); }catch(e){} }, 80);
+      /* v490: من غير ما الشاشة الرئيسية تلمح وتختفي — بنخفي الصفحة لحد ما القسم
+         المطلوب يتركّب، وبعدها نظهرها. قبل كده كان ٨٠ مللي ثانية بيبان فيهم
+         الهوم ثم يقفز للقسم. */
+      try{ document.documentElement.style.visibility = 'hidden'; }catch(e){}
+      var tries = 0;
+      (function waitMod(){
+        tries++;
+        var ok = false;
+        try{ if(typeof switchModule === 'function'){ switchModule(m); ok = true; } }catch(e){ ok = false; }
+        if(ok || tries > 60){ try{ document.documentElement.style.visibility = ''; }catch(e){} return; }
+        setTimeout(waitMod, 25);
+      })();
     }
   }catch(e){}
 })();
