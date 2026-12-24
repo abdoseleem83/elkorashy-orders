@@ -873,6 +873,100 @@ html[data-theme="dark"] .hidebtn.auto{background:rgba(245,158,11,.2);color:#FCD3
 .authcard input{border-radius:14px;padding:13px 14px;}
 .authcard button:not([type=button]){background:var(--brand-gradient);border-radius:14px;padding:14px;box-shadow:0 6px 16px rgba(0,88,184,.35);}
 .authcard button:not([type=button]):active{transform:scale(.98);}
+/* ═══ v474: شكل شاشة الدخول حسب التصميم الجديد (الشكل بس — نفس الوظائف) ═══ */
+.authwrap.authv474{
+  padding:0;justify-content:flex-start;align-items:stretch;
+  background:
+    radial-gradient(760px 420px at 50% -8%, rgba(37,99,235,.30), transparent 68%),
+    linear-gradient(180deg,#07101F 0%,#0A1730 52%,#081426 100%);
+}
+.authcard.authsheet{
+  width:100%;max-width:440px;margin:0 auto;background:transparent;border:0;border-radius:0;
+  box-shadow:none;display:flex;flex-direction:column;min-height:100dvh;overflow:visible;
+}
+.authhero474{padding:60px 24px 22px;text-align:center;}
+.authlogo474{
+  width:80px;height:80px;border-radius:24px;background:#fff;margin:0 auto 18px;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 14px 34px rgba(0,0,0,.4);
+}
+.authlogo474 img{width:100%;height:100%;object-fit:contain;padding:9px;border-radius:26px;display:block;}
+.authtitle474{color:#fff;font-size:22px;font-weight:800;line-height:1.35;}
+.authsub474{color:rgba(255,255,255,.55);font-size:13.6px;margin-top:8px;}
+.authpanel474{
+  background:var(--card);border-radius:30px 30px 0 0;padding:22px 20px 16px;
+  flex:1;display:flex;flex-direction:column;box-shadow:0 -14px 44px rgba(0,0,0,.38);
+}
+.authpanel474 .authbody{flex:1;padding:0;}
+.authwelcome474{color:var(--navy);font-size:17.4px;font-weight:800;margin:2px 0 4px;}
+.authwelcome474 .sw{display:block;color:var(--muted);font-size:12.8px;font-weight:600;margin-top:4px;}
+.aformhead474{font-size:15.6px;font-weight:800;color:var(--navy);margin:14px 0 2px;}
+.lbl474{display:block;font-size:13.2px;font-weight:700;color:#5A6880;margin:12px 2px 6px;}
+.afield474{position:relative;}
+.afield474 input{
+  width:100%;box-sizing:border-box;border:1.5px solid #E1E7F0;background:#F6F8FC;border-radius:15px;
+  padding:13px 46px 13px 16px;font-family:'Cairo',sans-serif;font-size:15px;color:var(--ink);
+}
+.afield474 input:focus{outline:none;border-color:var(--navy);background:#fff;}
+.afield474 input::placeholder{color:#A9B4C6;}
+.afic474{position:absolute;right:15px;top:50%;transform:translateY(-50%);color:#93A0B4;display:flex;pointer-events:none;}
+.rememberrow.rem474{
+  display:flex;align-items:center;gap:11px;background:#F1F5FB;border-radius:15px;padding:11px 14px;margin-top:14px;cursor:pointer;
+}
+.rem474 .rchk{
+  width:24px;height:24px;border-radius:8px;background:#fff;border:1.5px solid #D5DEEB;color:transparent;
+  display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;font-weight:800;
+}
+.rem474 .rchk.on{background:var(--navy);border-color:var(--navy);color:#fff;}
+.rem474 b{display:block;font-size:14px;color:var(--ink);font-weight:800;}
+.rem474 small{display:block;font-size:12.2px;color:var(--muted);margin-top:2px;}
+.authcard.authsheet button.alogin474{
+  width:100%;margin-top:15px;background:linear-gradient(135deg,#123C86,#0B2A63);color:#fff;border:0;border-radius:16px;
+  padding:16px;font-family:'Cairo',sans-serif;font-weight:800;font-size:17px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 10px 24px rgba(10,42,99,.35);
+}
+.authcard.authsheet button.alogin474:active{transform:scale(.985);}
+.authcard.authsheet button.alogin474:disabled{opacity:.65;}
+/* أزرار «بعد الدخول تروح فين» — شكل شرائح هادي جوه الكارت الأبيض */
+.authpanel474 .authfeat2027{gap:8px;padding:10px 0 0;}
+.authpanel474 .authfeat2027 .mini2027{
+  background:#F1F5FB;color:var(--navy);border:1.3px solid #E1E7F0;border-radius:14px;
+  padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;
+}
+.authpanel474 .authfeat2027 .mini2027 b{font-size:16px;line-height:1;}
+.authpanel474 .authfeat2027 .mini2027 span{font-size:11.6px;font-weight:700;}
+.authpanel474 .authfeat2027 .mini2027.on{background:var(--navy);color:#fff;border-color:var(--navy);box-shadow:0 6px 16px rgba(10,42,99,.28);}
+.authpanel474 .destHint2027{margin:10px 0 0;background:#F1F5FB;}
+html[data-theme="dark"] .authpanel474 .authfeat2027 .mini2027{background:var(--surface2);border-color:var(--line);color:var(--ink);}
+html[data-theme="dark"] .authpanel474 .authfeat2027 .mini2027.on{background:var(--navy);color:#fff;}
+.authcard.authsheet .authfeat2027 .mini2027{background:#F1F5FB;border:1.3px solid #E1E7F0;}
+.authcard.authsheet .authfeat2027 .mini2027.s-green{background:#E8F7EE;border-color:#BFE8CF;color:#177A45;}
+.authcard.authsheet .authfeat2027 .mini2027.s-gold{background:#FDF3DF;border-color:#F2DCAE;color:#8A5A00;}
+.authcard.authsheet .authfeat2027 .mini2027.s-purple{background:#F1EDFD;border-color:#DCD2F7;color:#4B2A9B;}
+.authcard.authsheet .authfeat2027 .mini2027.on{background:var(--navy);border-color:var(--navy);color:#fff;box-shadow:0 6px 16px rgba(10,42,99,.3);}
+html[data-theme="dark"] .authcard.authsheet .authfeat2027 .mini2027{background:var(--surface2);border-color:var(--line);color:var(--ink);}
+html[data-theme="dark"] .authcard.authsheet .authfeat2027 .mini2027.on{background:var(--navy);color:#fff;}
+/* (بأولوية على قاعدة .authfeat2027 .mini2027 القديمة اللي بتفرض التدرّج) */
+.authcard.authsheet .authfeat2027 .mini2027{background:#F1F5FB !important;border:1.3px solid #E1E7F0 !important;color:var(--navy) !important;}
+.authcard.authsheet .authfeat2027 .mini2027.s-green{background:#E8F7EE !important;border-color:#BFE8CF !important;color:#177A45 !important;}
+.authcard.authsheet .authfeat2027 .mini2027.s-gold{background:#FDF3DF !important;border-color:#F2DCAE !important;color:#8A5A00 !important;}
+.authcard.authsheet .authfeat2027 .mini2027.s-purple{background:#F1EDFD !important;border-color:#DCD2F7 !important;color:#4B2A9B !important;}
+.authcard.authsheet .authfeat2027 .mini2027 b{color:inherit !important;filter:none !important;}
+.authcard.authsheet .authfeat2027 .mini2027 span{color:inherit !important;opacity:.9;}
+.authcard.authsheet .authfeat2027 .mini2027.on{background:var(--navy) !important;border-color:var(--navy) !important;color:#fff !important;box-shadow:0 6px 16px rgba(10,42,99,.3);}
+html[data-theme="dark"] .authcard.authsheet .authfeat2027 .mini2027{background:var(--surface2) !important;border-color:var(--line) !important;color:var(--ink) !important;}
+html[data-theme="dark"] .authcard.authsheet .authfeat2027 .mini2027.on{background:var(--navy) !important;color:#fff !important;}
+@media (min-width:560px){
+  .authwrap.authv474{align-items:center;justify-content:center;padding:28px 16px;}
+  .authcard.authsheet{min-height:auto;}
+  .authhero474{padding:8px 24px 22px;}
+  .authpanel474{border-radius:30px;box-shadow:0 18px 44px rgba(0,10,42,.42);}
+}
+.authfoot474{text-align:center;color:#9AA6B8;font-size:11.8px;padding:16px 0 8px;letter-spacing:.2px;}
+html[data-theme="dark"] .authpanel474{background:var(--card);}
+html[data-theme="dark"] .afield474 input{background:var(--surface2);border-color:var(--line);}
+html[data-theme="dark"] .rememberrow.rem474{background:var(--surface2);}
+html[data-theme="dark"] .lbl474{color:var(--muted);}
+
 .shq-titlerow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 10px;}
 .shq-titlerow h2{font-size:17.5px;margin:0;color:var(--navy);}
 .shq-wh{display:inline-flex;border:1px solid var(--line);border-radius:11px;overflow:hidden;}
@@ -2929,7 +3023,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v473';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v474';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v358';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -3293,6 +3387,7 @@ const esc = s => (s==null?'':String(s)).replace(/[&<>"']/g, c => ({'&':'&amp;','
 // في الأماكن اللي شكلها بيبان كتير (الهيدر أساسًا)، عشان تبقى ثابتة الشكل على
 // كل الأجهزة (الإيموجي بيختلف شكله من نظام لنظام) وشكلها أنضف واحترافي أكتر.
 const ICONS_ = {
+  user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
   clipboard: '<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9.5 4V3.2h5V4"/><path d="M12 9.5v5.5"/><path d="m9.6 12.6 2.4 2.4 2.4-2.4"/>',
   key: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8"/><path d="m17 6 3 3"/><path d="m14 9 2.5 2.5"/>',
   wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"/>',
@@ -13069,14 +13164,15 @@ function renderAuthView(){
       ? { h:'محتاج مساعدة؟ 🔑', s:'هنبعت طلب تغيير الباسورد للأدمن' }
       : { h:'أهلًا بيك تاني! 👋', s:'سجّل دخولك عشان تكمّل طلبيتك' };
   return `
-  <div class="authwrap">
-    <div class="authcard${changed?' cardslide':''}" style="text-align:right;">
-      <div class="authbanner">
-        <img class="authlogo" src="${logoSrc_()}" alt="القرشي">
-        <div class="authtitle">القرشي لأبواب وشبابيك الـ UPVC</div>
-        <div class="authsub">بوابة طلبات الموزعين</div>
-        <div class="authwelcome">${welcome.h}<span class="sw">${welcome.s}</span></div>
+  <div class="authwrap authv474">
+    <div class="authcard${changed?' cardslide':''} authsheet" style="text-align:right;">
+      <div class="authhero474">
+        <div class="authlogo474"><img src="${logoSrc_()}" alt="القرشي"></div>
+        <div class="authtitle474">تطبيق الموزعين</div>
+        <div class="authsub474">اطلب من مخزنك، وتابع طلبك خطوة بخطوة</div>
       </div>
+      <div class="authpanel474">
+        <div class="authwelcome474">${welcome.h}<span class="sw">${welcome.s}</span></div>
       ${state.offlineQueueCount>0 ? `
       <div class="editbanner" style="margin:0 16px 0;background:#FBEBD1;">
         فيه طلبات محلية محتاجة مراجعة بعد الدخول. مفيش إرسال تلقائي، وتفاصيل كل حساب بتظهر لصاحبه بس.
@@ -13089,6 +13185,8 @@ function renderAuthView(){
       </div>
       ${state.postLoginView ? `<div class="destHint2027">🎯 بعد الدخول هتروح لـ: <b>${state.postLoginView==='order'?'طلب سريع':(state.postLoginView==='myorders'?'تابع طلباتك':'نواقص (من طلباتك)')}</b></div>` : ''}` : ''}
       <div class="authbody">${inner}</div>
+      <div class="authfoot474">شركة القرشي · UPVC · الإصدار ${esc(APP_BUILD||'')}</div>
+      </div>
     </div>
   </div>`;
 }
@@ -13107,14 +13205,18 @@ function renderBiometricGate(){
 
 function renderLoginForm(){
   return `
-    <h3>تسجيل الدخول</h3>
-    <label>اسم المستخدم</label>
-    <input type="text" name="username" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="اسم المستخدم" value="${esc(state.authUsername)}" data-act="auth-username">
-    <label>كلمة المرور</label>
-    <input type="password" name="password" autocomplete="current-password" placeholder="كلمة المرور" value="${esc(state.authPassword)}" data-act="auth-password">
-    <div class="rememberrow" data-act="toggle-remember" role="checkbox" aria-checked="${state.authRemember}"><span class="rchk ${state.authRemember?'on':''}">✓</span><span>افضل مسجّل دخول على الجهاز ده</span></div>
+    <div class="aformhead474">تسجيل الدخول</div>
+    <label class="lbl474" for="elkUser474">اسم المستخدم</label>
+    <div class="afield474"><span class="afic474">${ico_('user',18)}</span>
+      <input id="elkUser474" type="text" name="username" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="اكتب اسم المستخدم" value="${esc(state.authUsername)}" data-act="auth-username">
+    </div>
+    <label class="lbl474" for="elkPass474">الباسورد</label>
+    <div class="afield474"><span class="afic474">${ico_('key',18)}</span>
+      <input id="elkPass474" type="password" name="password" autocomplete="current-password" placeholder="اكتب الباسورد" value="${esc(state.authPassword)}" data-act="auth-password">
+    </div>
+    <div class="rememberrow rem474" data-act="toggle-remember" role="checkbox" aria-checked="${state.authRemember}"><span class="rchk ${state.authRemember?'on':''}">✓</span><span><b>افضل مسجّل دخول</b><small>على الجهاز ده</small></span></div>
     ${state.authError ? `<div class="err">${esc(state.authError)}</div>` : ''}
-    <button data-act="login-submit" ${state.authLoading?'disabled':''}>${state.authLoading?'جارٍ الدخول...':'دخول'}</button>
+    <button class="alogin474" data-act="login-submit" ${state.authLoading?'disabled':''}>${state.authLoading?'جارٍ الدخول...':`<span>دخول</span>${ico_('backArrow',18)}`}</button>
     <div class="authlinks">
       <span class="lnk" data-act="goto-register">مستخدم جديد؟ سجّل دلوقتي</span>
       <span class="muted" data-act="goto-forgot">نسيت الباسورد؟</span>
