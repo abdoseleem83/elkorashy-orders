@@ -2559,7 +2559,6 @@ html[data-theme="dark"] .productgrid > .pcard.pt:nth-child(even){background:#182
 .bottomnav-in{grid-template-columns:1fr 1fr 52px 1fr 1fr!important;max-width:600px!important;}
 /* v448: ٢ + الزائد + ٢. حساب الإدارة عنده ٤ عناصر (رئيسية، طلباتي | ＋ | إدارة، إعدادات).
    الموزع عنده ٣ (مفيش إدارة) فخانة الإعدادات بتاخد الضعف عشان الزائد يفضل في النص بالظبط. */
-.bottomnav-in.no-admin{grid-template-columns:1fr 1fr 52px 2fr!important;}
 .bottomnav-in .bn{padding:4px 0 3px;}
 .bottomnav-in .bn-t{font-size:10px;letter-spacing:-.2px;}
 @media (max-width:360px){.bottomnav-in .bn-t{font-size:9px;}}
@@ -2890,7 +2889,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v466';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v467';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v358';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -8895,9 +8894,12 @@ function renderHomeView(){
   </main>`;
 }
 
-// ═══ مين يشوف «خانة الإدارة» في التنقل؟ ═══
-// مش كل الموزعين. صاحب الحساب (اسمه أو رقمه) أو حساب الأدمن، أو جهاز اتفتح
-// فيه الرقم السري قبل كده. الموزّع العادي مابيشوفش أي زرار جديد.
+// ═══ مين يعتبر «أدمن» بعد ما يدخل الرقم السري؟ ═══
+// ⚠️ v467 (بطلب صريح): كارت «القرشي» بقى ظاهر لكل الموزعين في الشريط، مش
+// للأدمن بس. الظهور ده في الواجهة بس — اللي جواه مابيتفتحش غير بالرقم السري
+// (renderAdminPinGate_ + تحقق السيرفر)، والبادج بعدد الطلبات الجديدة بيفضل
+// للأدمن بس عشان مايبانش للموزع العادي أي رقم. الدالة دي بتحدد مين يتعامل
+// كأدمن بعد الدخول (اسمه أو رقمه أو حساب الأدمن أو جهاز اتفتح فيه قبل كده).
 const ADMIN_NAMES_ = ['admin','عبد','عبده','abdo','abd','abdoseleem','abdoseleem83','عبد الخالق','عبدالخالق','عبد الخالق سليم'];
 function normAcct_(v){
   return String(v==null?'':v).trim().toLowerCase()
@@ -8952,13 +8954,13 @@ function renderBottomNav_(){
   // السلة بقت أيقونة عايمة فوق شمال الشاشة (شوف renderCartFab_) مش في الشريط.
   return `
   ${renderToolsPanel_()}
-  <nav class="bottomnav" aria-label="التنقل الرئيسي"><div class="bottomnav-in ${isAdminAcct_?'':'no-admin'}">
+  <nav class="bottomnav" aria-label="التنقل الرئيسي"><div class="bottomnav-in">
     ${item_('goto', 'data-view="home"', 'home', 'الرئيسية', state.view==='home', '')}
     ${item_('goto', 'data-view="myorders"', 'track', 'طلباتي', state.view==='myorders', '')}
     <button class="bn bn-fab ${onOrder?'on':''}" data-act="goto" data-view="order" aria-label="طلب جديد">
       <span class="fab-btn">${ico_('plus',30)}</span>
     </button>
-    ${isAdminAcct_ ? item_('goto', 'data-view="ahub"', 'warehouse', 'الإدارة', onAdmin, adminBadge_) : ''}
+    ${item_('goto', 'data-view="ahub"', 'warehouse', 'القرشي', onAdmin, isAdminAcct_ ? adminBadge_ : '')}
     ${item_('toggle-tools', '', 'manageIcon', 'الإعدادات', !!state.toolsOpen, '')}
   </div></nav>`;
 }
@@ -11094,7 +11096,7 @@ function renderAdminPinGate_(title, sub){
   <main>
     <div class="card pingate">
       <div class="ic">${ico_('key',34)}</div>
-      <h2 style="color:var(--navy);font-size:17.9px;margin:0 0 6px;">${esc(title||'خانة الإدارة')}</h2>
+      <h2 style="color:var(--navy);font-size:17.9px;margin:0 0 6px;">${esc(title||'القرشي')}</h2>
       <p style="color:var(--muted);font-size:14.6px;margin:0;">${esc(sub||'أدخل الرقم السري الخاص بالإدارة')}</p>
       <input type="tel" inputmode="numeric" placeholder="••••" maxlength="6" value="${esc(state.pinInput)}" data-act="pin-input">
       ${state.pinError ? `<div class="err">${esc(state.pinError)}</div>` : ''}
@@ -11103,7 +11105,7 @@ function renderAdminPinGate_(title, sub){
   </main>`;
 }
 function renderAdminHub_(){
-  if(!state.adminUnlocked) return renderAdminPinGate_('خانة الإدارة', 'أدخل الرقم السري — ومنها تفتح الطلبات والتقارير');
+  if(!state.adminUnlocked) return renderAdminPinGate_('القرشي', 'أدخل الرقم السري — ومنها تفتح الطلبات والتقارير');
   const ords = Array.isArray(state.orders) ? state.orders : null;
   const cnt = st => (ords||[]).filter(o=>o.status===st).length;
   const sub = ords
@@ -11180,7 +11182,7 @@ function startReportsSyncWatch_(){
   }, 1500);
 }
 function renderReportsView_(){
-  if(!state.adminUnlocked) return renderAdminPinGate_('خانة الإدارة', 'أدخل الرقم السري — ومنها تفتح الطلبات والتقارير');
+  if(!state.adminUnlocked) return renderAdminPinGate_('القرشي', 'أدخل الرقم السري — ومنها تفتح الطلبات والتقارير');
   const m = state.reportsModule || 'sales';
   const offline = (typeof navigator!=='undefined' && navigator.onLine === false);
   return `<div class="repview">
