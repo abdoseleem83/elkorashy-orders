@@ -1813,6 +1813,42 @@ function exportCatalogRows_() {
     });
 }
 
+
+// ═══ v482: تحويل كتالوج الأصناف لشكل مضغوط (نفس البيانات بالحرف) ═══
+// الفكرة: الأصناف بيعيدوا نفس القيم (اسم القطاع/الفرع/الصنف) في كل صف، وده
+// اللي بينفخ الرد لـ٣٥٠ كيلو. بنحوّلهم لقوايم مرة واحدة، وكل صف بيبقى مصفوفة
+// قيم بترتيب ثابت. التطبيق بيفكّها في unpackCatalogPayload_.
+var PACK_CATALOG_KEYS_ = ['name','main','sub','product','color','unit','price','available','inStock','stock','hidden','reserved_qty','type'];
+function packCatalogPayload_(p) {
+  const items = (p && p.items) || [];
+  const uniq = function (key) {
+    const seen = {}, list = [];
+    items.forEach(function (it) {
+      const v = String(it[key] == null ? '' : it[key]);
+      if (seen[v] === undefined) { seen[v] = list.length; list.push(v); }
+    });
+    return { list: list, idx: seen };
+  };
+  const main = uniq('main'), sub = uniq('sub'), prod = uniq('product');
+  const rows = items.map(function (it) {
+    return PACK_CATALOG_KEYS_.map(function (k) {
+      if (k === 'main') return main.idx[String(it.main == null ? '' : it.main)];
+      if (k === 'sub') return sub.idx[String(it.sub == null ? '' : it.sub)];
+      if (k === 'product') return prod.idx[String(it.product == null ? '' : it.product)];
+      const v = it[k];
+      return (v === undefined) ? null : v;
+    });
+  });
+  return {
+    pack: 1, k: PACK_CATALOG_KEYS_,
+    m: main.list, s: sub.list, p: prod.list,
+    items: rows,
+    discounts: p.discounts || {}, version: p.version,
+    displayGroupsVersion: p.displayGroupsVersion,
+    displayGroups: p.displayGroups || [], customGroups: p.customGroups || []
+  };
+}
+
 function buildCatalogPayload_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const csheet = ss.getSheetByName(CATALOG_SHEET_NAME);
@@ -1990,7 +2026,14 @@ function doGetInner_(e) {
   }
 
   // الكتالوج مفتوح للكل (أسعار عامة، مفيش بيانات شخصية فيه)
-  if (action === 'catalog') return json_(buildCatalogPayload_());
+  if (action === 'catalog') {
+    const catPayload = buildCatalogPayload_();
+    // v482: الرد المضغوط — نفس البيانات بالحرف بس بمساحة أقل (~٥٠٪ أوفر).
+    // التطبيق بيطلبه بـ packed=1، ولو النسخة القديمة من التطبيق طلبت عادي
+    // بترجع الشكل القديم زي ما هو (مافيش كسر للخلف).
+    if (String((e.parameter || {}).packed || '') === '1') return json_(packCatalogPayload_(catPayload));
+    return json_(catPayload);
+  }
 
   const isAdmin = isValidAdminToken_(token);
   const isManage = isValidManageToken_(token);

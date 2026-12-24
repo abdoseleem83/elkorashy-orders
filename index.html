@@ -3999,6 +3999,33 @@ async function loadFallbackFile_(){
   return FALLBACK_CATALOG;
 }
 
+
+// ═══ v482: فكّ رد الكتالوج المضغوط (شوف packCatalogPayload_ في apps_script.gs) ═══
+// لو السيرفر لسه النسخة القديمة، الرد بيرجع بالشكل العادي وبيمرّ زي ما هو.
+function unpackCatalogPayload_(d){
+  if(!d || d.pack !== 1 || !Array.isArray(d.items)) return d;
+  const keys = d.k || [], m = d.m || [], s = d.s || [], p = d.p || [];
+  const items = d.items.map(function(row){
+    const o = {};
+    for(let i=0;i<keys.length;i++){
+      const k = keys[i]; let v = row[i];
+      if(k === 'main') v = m[v] || '';
+      else if(k === 'sub') v = s[v] || '';
+      else if(k === 'product') v = p[v] || '';
+      if(v !== null && v !== undefined) o[k] = v;
+    }
+    return o;
+  });
+  return {
+    items: items,
+    discounts: d.discounts || {},
+    version: d.version,
+    displayGroupsVersion: d.displayGroupsVersion,
+    displayGroups: d.displayGroups || [],
+    customGroups: d.customGroups || []
+  };
+}
+
 async function loadCatalog(){
   const catalogRequestGeneration=captureStockGeneration_();
   state.catalogLoading = true;
@@ -4037,7 +4064,8 @@ async function loadCatalog(){
     // التطبيق "واقف مش راضي يفتح". بنحط حد أقصى ١٥ ثانية.
     const controller = new AbortController();
     const timeoutId = setTimeout(()=>controller.abort(), 15000);
-    const data = await apiGet('catalog', {token: (getAdminToken() || getManageToken() || '')}, {signal: controller.signal});
+    const rawCat = await apiGet('catalog', {token: (getAdminToken() || getManageToken() || ''), packed:1}, {signal: controller.signal});
+    const data = unpackCatalogPayload_(rawCat);
     if(data&&data.code==='AVAILABILITY_UNCERTAIN'){startStockReview_();try{localStorage.setItem('qurashi_availability_review_v1','true');}catch(e){}throw new Error('AVAILABILITY_UNCERTAIN');}
     clearTimeout(timeoutId);
     if(data && Array.isArray(data.items) && data.items.length){
@@ -8838,12 +8866,21 @@ async function preloadShapeData_(items){
     }catch(e){}
   }));
 }
+// v482: رسمة صغيرة (٣٠×٢١) جنب اسم الصنف في ورقة الطلب — مش بلوك كبير بيطوّل الصف
 function rowShapePdf_(it, big){
+  const small = rowShapePdfSmall_(it);
+  if(small && !big) return small;
   const id = shapeIdOfItem_(it), d = id && SHAPE_DATA_[id];
   // الصنف اللي ملوش رسمة (زي الاكسسوارات) بياخد لوجو القطاع — عشان مكان الصورة مايفضلش فاضي
   const lg = sectorLogo_(groupOfMain_((it && it.main) || '')), d2 = lg && LOGO_DATA_[lg];
   const src = d || d2;
   return src ? `<img src="${src}" style="width:${big?64:52}px;height:${big?44:36}px;object-fit:contain;background:#fff;border:1px solid #DCE4EC;border-radius:4px;flex:none;margin-left:6px;vertical-align:middle;">` : '';
+}
+function rowShapePdfSmall_(it){
+  const id = shapeIdOfItem_(it), d = id && SHAPE_DATA_[id];
+  const lg = sectorLogo_(groupOfMain_((it && it.main) || '')), d2 = lg && LOGO_DATA_[lg];
+  const src = d || d2;
+  return src ? `<img src="${src}" style="width:28px;height:20px;object-fit:contain;background:#fff;border:1px solid #E4EAF1;border-radius:3px;vertical-align:middle;margin-left:5px;">` : '';
 }
 async function preloadSectorLogos_(items){
   const urls = [...new Set((items||[]).map(it=>sectorLogo_(groupOfMain_((it && it.main) || ''))).filter(Boolean))].filter(u=>!LOGO_DATA_[u]);
@@ -12232,7 +12269,7 @@ function orderSheetHTMLRaw_(order, opts){
     const secGs = sec.groups || [];
     const onlyCol = secGs.length === 1 ? asText(secGs[0].color).trim() : '';
     const onlyColTxt = (onlyCol && onlyCol !== '—') ? ' · ' + onlyCol : '';
-    rows.push('<tr><td colspan="' + COLS + '" style="border:1px solid #DCE4EC;border-right:8px solid ' + thm.bar + ';background:' + thm.sec + ';padding:9px 10px;text-align:right;font-size:13.2px;font-weight:800;line-height:1.5;color:' + thm.txt + ';">'
+    rows.push('<tr><td colspan="' + COLS + '" style="border:1px solid #DCE4EC;border-right:8px solid ' + thm.bar + ';background:' + thm.sec + ';padding:6px 8px;text-align:right;font-size:13.2px;font-weight:800;line-height:1.5;color:' + thm.txt + ';">'
       + esc(sec.main + onlyColTxt)
       + ' <span style="color:#6B7A8C;font-weight:700;font-size:11.8px;">· ' + sec.rows.length + ' صنف · ' + units + ' وحدة</span>'
       + '</td></tr>');
@@ -12244,7 +12281,7 @@ function orderSheetHTMLRaw_(order, opts){
       const hasColor = colLabel && colLabel !== '—';
       if(multiColor){
         const head = sheetSectorShort_(sec.main) + (hasColor ? ' ' + colLabel : '');
-        rows.push('<tr><td colspan="' + COLS + '" style="border:1px solid #DCE4EC;border-top:2px solid ' + thm.bar + ';border-right:8px solid ' + thm.bar + ';background:' + thm.sub + ';padding:8px 10px;text-align:right;font-size:12.9px;font-weight:800;line-height:1.5;color:' + thm.txt + ';">'
+        rows.push('<tr><td colspan="' + COLS + '" style="border:1px solid #DCE4EC;border-top:2px solid ' + thm.bar + ';border-right:8px solid ' + thm.bar + ';background:' + thm.sub + ';padding:5px 8px;text-align:right;font-size:12.9px;font-weight:800;line-height:1.5;color:' + thm.txt + ';">'
           + sheetColorChip_(hasColor ? colLabel : '')
           + esc(head)
           + ' <span style="color:#6B7A8C;font-weight:700;font-size:11.4px;">· ' + grp.rows.length + ' صنف · ' + gUnits + ' وحدة</span>'
@@ -12258,21 +12295,18 @@ function orderSheetHTMLRaw_(order, opts){
       const tdr = isRod ? td + 'background:#FFF0C2;' : td;
       rows.push('<tr' + (isRod ? ' style="background:#FFF0C2;"' : '') + '>'
         + '<td style="' + tdr + '">' + rowNo + '</td>'
-        + '<td style="' + tdr + ';text-align:right;padding:8px 8px;">'
-        +   '<div style="display:flex;align-items:center;gap:8px;justify-content:flex-start;min-width:0;">'
-        +     (shape || '')
-        +     '<div style="min-width:0;flex:1;">'
-        +       '<div style="font-weight:700;line-height:1.5;">' + esc(mergedProductName_(it.product))
-        +         (isItemUnavailableForOrder_(it, order) ? ' ' + unavailBadgeHTML_('margin-right:6px;') : '') + '</div>'
-        +     '</div>'
-        +   '</div>'
+        + '<td style="' + tdr + ';text-align:right;padding:4px 6px;font-weight:700;font-size:12.4px;line-height:1.3;">'
+        +   (shape || '') + esc(mergedProductName_(it.product))
         + '</td>'
-        + '<td style="' + tdr + '">' + esc(it.color || '—') + '</td>'
+        + '<td style="' + tdr + ';padding:4px 4px;white-space:nowrap;overflow:hidden;">'
+        +   esc(it.color || '—')
+        +   (isItemUnavailableForOrder_(it, order) ? '<span style="color:#C0261F;font-weight:800;font-size:9.4px;"> · غير متوفر</span>' : '')
+        + '</td>'
         + '<td style="' + tdr + ';font-weight:800;">' + esc(it.qty) + '</td>'
         + '<td style="' + tdr + '">' + esc(orderUnitLabel_(it)) + '</td>'
         + (showPrice
-            ? '<td style="' + tdr + ';font-weight:800;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;">' + (storedUnitPrice_(it) != null ? fmtMoney_(storedUnitPrice_(it)) : '—') + '</td>'
-              + '<td style="' + tdr + ';font-weight:900;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;">' + (storedLineTotal_(it) != null ? fmtMoney_(storedLineTotal_(it)) : '—') + '</td>'
+            ? '<td style="' + tdr + ';padding:4px 6px;font-weight:800;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;">' + (storedUnitPrice_(it) != null ? fmtMoney_(storedUnitPrice_(it)) : '—') + '</td>'
+              + '<td style="' + tdr + ';padding:4px 6px;font-weight:900;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;">' + (storedLineTotal_(it) != null ? fmtMoney_(storedLineTotal_(it)) : '—') + '</td>'
             : '')
         + '</tr>');
       });
@@ -12312,12 +12346,12 @@ function orderSheetHTMLRaw_(order, opts){
     +   infoBox('المنطقة', esc(order.distRegion || '—'))
     +   infoBox('الهاتف', ph ? '<span dir="ltr" style="unicode-bidi:isolate;">' + esc(ph.local) + '</span>' : '—')
     + '</div>'
-    + '<table style="width:100%;border-collapse:collapse;">'
+    + '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">'
     +   '<thead><tr><th style="' + th + 'width:34px;">م</th><th style="' + th + '">الصنف</th>'
-      + '<th style="' + th + 'width:' + (showPrice ? 66 : 86) + 'px;">اللون</th>'
-      + '<th style="' + th + 'width:' + (showPrice ? 50 : 64) + 'px;">الكمية</th>'
-      + '<th style="' + th + 'width:' + (showPrice ? 60 : 74) + 'px;">الوحدة</th>'
-      + (showPrice ? '<th style="' + th + 'width:76px;">السعر</th><th style="' + th + 'width:84px;">الإجمالي</th>' : '')
+      + '<th style="' + th + 'width:' + (showPrice ? 118 : 124) + 'px;">اللون</th>'
+      + '<th style="' + th + 'width:' + (showPrice ? 46 : 58) + 'px;">الكمية</th>'
+      + '<th style="' + th + 'width:' + (showPrice ? 54 : 66) + 'px;">الوحدة</th>'
+      + (showPrice ? '<th style="' + th + 'width:70px;">السعر</th><th style="' + th + 'width:80px;">الإجمالي</th>' : '')
     + '</tr></thead>'
     +   '<tbody>' + rows.join('') + '</tbody>'
     + '</table>'
@@ -12375,7 +12409,7 @@ async function buildOrderSheetCanvas_(order, opts){
         // بارتفاع صفحة. الحل: نكبّر خط الورقة نفسها الأول (لحد ١٫٥×) — النص
         // يكبر والصفوف تطول طبيعي — وبعدين نوزّع الباقي على الصفوف.
         if(h0 < target * 0.9){
-          const k = Math.min(1.75, Math.sqrt(target / h0));
+          const k = Math.min(1.28, Math.sqrt(target / h0));   // v482: ١.١٢ بدل ١.٧٥ — الورقة كانت بتتنفخ
           if(k > 1.03){
             const fs = (Number(opts.fontScale) || 1) * k;
             wrap.innerHTML = orderSheetHTML_(order, Object.assign({}, opts, { fontScale: fs }));
@@ -12388,7 +12422,7 @@ async function buildOrderSheetCanvas_(order, opts){
           const hNow = sheetH();
           const rest = target - hNow;
           if(rest <= 8) break;
-          const pad = Math.min(32, rest / (rowsN * 2));
+          const pad = Math.min(6, rest / (rowsN * 2));   // v482: تمدد بسيط جدًا
           if(pad <= 0.5) break;
           Array.prototype.forEach.call(wrap.querySelectorAll('tbody tr'), function(tr){
             if(tr.querySelector('td[colspan]')) return;
