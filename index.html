@@ -23,7 +23,7 @@ try{
 <link rel="icon" href="icon-192.png?v=20261214">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" crossorigin="anonymous">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" crossorigin="anonymous">
 <style>
 :root{
   /* 🎨 درجات الأزرق دي مستخرجة فعليًا من لوجو الشركة (ELKORASHI) — أزرق
@@ -898,7 +898,7 @@ html[data-theme="dark"] .shq-imgsend{background:#0F2140;border-color:#24406B;col
 .shq-sw.on{background:#1E5BD8;}
 .shq-sw.on i{transform:translateX(-18px);}
 .shq-list{display:flex;flex-direction:column;gap:8px;padding-bottom:var(--shq-listpad,90px);}
-.shq-row{display:flex;gap:8px;align-items:stretch;background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;padding:9px 10px;border-inline-start:3px solid transparent;}
+.shq-row{content-visibility:auto;contain-intrinsic-size:auto 88px;display:flex;gap:8px;align-items:stretch;background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;padding:9px 10px;border-inline-start:3px solid transparent;}
 .shq-row.on{border-inline-start-color:#1E5BD8;background:#F2F7FF;}
 .shq-info{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px;}
 .shq-nm{font-size:13.6px;font-weight:900;color:var(--navy);line-height:1.35;}
@@ -2975,7 +2975,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v481';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v482';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v358';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -4006,6 +4006,29 @@ async function loadCatalog(){
   state.catalogError = false;
   state.catalogStale = false;
   state.catalogAgeMin = 0;
+
+  // ⚡ v482: التطبيق يفتح بالكتالوج المحفوظ على الجهاز على طول، والسيرفر يحدّث
+  // في الخلفية. قبل كده كان بيستنى رد الكتالوج (٢-٤ ثواني على النت الضعيف)
+  // قبل ما يعرض أي صنف — وده كان أكبر سبب للإحساس إن التطبيق تقيل.
+  // البيانات نفسها ما اتغيرتش: أول ما الرد الجديد يوصل بيحل محل المحفوظ
+  // (والأسعار والأرصدة بتتحدّث زي الأول)، ولو السيرفر فشل بيفضل المحفوظ
+  // وعليه نفس علامة «بيانات قديمة» اللي كانت بتظهر قبل كده.
+  const cachedNow = readCatalogCache_();
+  if(cachedNow){
+    try{
+      CATALOG = normalizeCatalogItems_(cachedNow.items);
+      applyAccCustomGroups_(cachedNow.customGroups,cachedNow.displayGroupsVersion===2);
+      applyAccDisplayGroups_(cachedNow.displayGroups,cachedNow.displayGroupsVersion>=1);
+      DISCOUNTS = {};
+      CATALOG = mergeDuplicateProducts_(CATALOG);
+      applyItemMerges_(CATALOG);
+      rebuildCatalogIndex_();
+      MAIN_GROUPS = [...new Set(CATALOG.map(d=>d.main))];
+      SECTOR_CHIPS = [...MAIN_GROUPS, OTHER_SECTOR];
+      state.catalogStale = true;
+      state.catalogAgeMin = Math.max(1, Math.round((Date.now() - (cachedNow.ts||0)) / 60000));
+    }catch(e){ /* كاش تالف — بنكمل على السيرفر عادي */ }
+  }
   render();
 
   try{
@@ -4024,6 +4047,8 @@ async function loadCatalog(){
       applyAccCustomGroups_(data.customGroups,data.displayGroupsVersion===2);
       applyAccDisplayGroups_(data.displayGroups,data.displayGroupsVersion>=1);
       DISCOUNTS = {};   // v404: مفيش خصم موزع في التطبيق — السعر واحد للكل
+      state.catalogStale = false;      // v482: البيانات بقت طازة من السيرفر
+      state.catalogAgeMin = 0;
       saveCatalogCache_(data.items, DISCOUNTS);
     } else {
       throw new Error('empty catalog');
