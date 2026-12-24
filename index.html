@@ -2929,7 +2929,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v471';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v472';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v358';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -11228,6 +11228,37 @@ function invSubsAvail_(){
   });
   return list;
 }
+/* v472: فهرس أسماء الكتالوج — أصناف برنامج التقارير بتيجي باسم «المنتج + اللون»
+   والبحث القديم كان بيدوّر بالاسم الكامل كإنه منتج من غير لون، فمايلاقيش الرصيد
+   ويطلع «—». الفهرس بيجمع الشكلين (باللون ومن غيره) عشان الرصيد يتلاقى. */
+let __invNameIdx=null, __invNameIdxVer=-1;
+function invNameIndex_(){
+  if(__invNameIdx && __invNameIdxVer === (CATALOG||[]).length) return __invNameIdx;
+  const m = new Map();
+  (CATALOG||[]).forEach(c=>{
+    const withColor = mergedProductName_(c.product) + (c.color? ' '+c.color : '');
+    const k1 = normalizeProductName(withColor);
+    if(!m.has(k1)) m.set(k1, c);
+    const k2 = normalizeProductName(mergedProductName_(c.product));
+    if(!m.has(k2)) m.set(k2, c);
+  });
+  __invNameIdx = m; __invNameIdxVer = (CATALOG||[]).length;
+  return m;
+}
+function invCatalogFor_(it){
+  if(it && it._cat) return it._cat;
+  const nm = normalizeProductName(it && it.name);
+  const idx = invNameIndex_();
+  const hit = idx.get(nm);
+  if(hit) return hit;
+  const parts = nm.split(' ');
+  if(parts.length>1){
+    const last = parts[parts.length-1];
+    const c2 = idx.get(parts.slice(0,-1).join(' '));
+    if(c2 && normalizeProductName(c2.color)===last) return c2;
+  }
+  return findCatalogItem(it.mainGroup, it.name, '') || null;
+}
 /* رصيد الدفتر: من رصيد المخازن لو مرفوع، وإلا رصيد طنطا من الكتالوج */
 function invBook_(whName, it){
   try{
@@ -11236,7 +11267,7 @@ function invBook_(whName, it){
     const row = wh && st[wh.id] && st[wh.id][it.name];
     if(row && row.balance!=null && isFinite(Number(row.balance))) return Number(row.balance);
   }catch(e){}
-  const c = it._cat || findCatalogItem(it.mainGroup, it.name, '');
+  const c = invCatalogFor_(it);
   if(c && c.stock!=null && isFinite(Number(c.stock))) return Number(c.stock);
   return null;
 }
@@ -11265,10 +11296,12 @@ function invRows_(){
   }).map(it=>({ it, book: invBook_(wh.name, it), done: !!counts[it.name], val: counts[it.name] || draft[it.name] || null }))
   .filter(r=>{
     // v470: الرصيد الصفري متخفي افتراضيًا — عرض بس، مش بيأثر على الحساب.
+    // v472: الرصيد المش معروف («—») بيتعامل كإنه صفر ويتخفي كمان.
     // اللي اتجرد أو اتكتب فيه رقم بيفضل ظاهر عشان مايضيعش.
     if(!hideZero) return true;
-    if(r.book==null || Number(r.book)!==0) return true;
-    return !!(r.done || r.val);
+    if(r.done || r.val) return true;
+    if(r.book==null) return false;
+    return Number(r.book)!==0;
   });
 }
 function invTotals_(){
