@@ -2877,6 +2877,22 @@ html[data-theme="dark"] .productgrid .pcard.pt.acc-nosq[data-main*="اكسسوا
 .hubcard-tx small{font-size:11.6px;font-weight:700;color:var(--muted);line-height:1.35;}
 .hubcard-ar{flex:0 0 auto;color:var(--muted);font-size:20px;font-weight:900;line-height:1;}
 .hub-new{display:inline-block;min-width:20px;padding:1px 6px;border-radius:999px;background:#1E8E3E;color:#fff;font-size:11px;font-weight:900;font-style:normal;margin-inline-start:6px;}
+/* v503: شاشة «القرشي» — أيقونات مسطّحة ملوّنة ٤ في الصف، من غير كروت ولا خلفيات ولا ظل */
+.hub.fx-hub{display:grid;grid-template-rows:repeat(4,1fr);padding:4px 5px 8px;box-sizing:border-box;}
+.fx-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;align-content:center;}
+.fx-item{background:none;border:0;box-shadow:none;padding:4px 1px;display:flex;flex-direction:column;align-items:center;gap:11px;font-family:inherit;cursor:pointer;border-radius:14px;color:var(--ink);}
+.fx-item:active{background:rgba(0,0,0,.04);}
+.fx-ic{position:relative;width:58px;height:58px;display:flex;align-items:center;justify-content:center;color:var(--c);}
+.fx-ic svg{width:54px;height:54px;}
+.fx-t{font-size:13.2px;font-weight:800;color:var(--ink);line-height:1.35;text-align:center;max-width:84px;word-break:break-word;overflow-wrap:anywhere;}
+html[data-theme="dark"] .fx-t{color:#EAF2FF;}
+.fx-badge{position:absolute;top:-3px;left:-6px;min-width:17px;height:17px;border-radius:999px;background:#1E8E3E;color:#fff;font-size:10px;font-weight:900;font-style:normal;display:flex;align-items:center;justify-content:center;padding:0 3px;}
+@media (min-width:700px){
+  .hub.fx-hub{max-width:820px;margin:0 auto;}
+  .fx-ic{width:64px;height:64px;}
+  .fx-ic svg{width:58px;height:58px;}
+  .fx-t{font-size:14px;max-width:112px;}
+}
 html[data-theme="dark"] .hubcard-tx b{color:#EAF2FF;}
 html[data-theme="dark"] .hubcard{border-color:#2A3752;}
 /* في الداكن ألوان الأيقونات الغامقة (الكحلي) كانت بتختفي — بنفتّحها شوية */
@@ -3028,7 +3044,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v508';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v509';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v361';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -12539,50 +12555,66 @@ function renderAdminPinGate_(title, sub){
     </div>
   </main>`;
 }
+// v503: شاشة «القرشي» بقت أيقونات مسطّحة ملوّنة، ٤ في الصف، الاسم تحت الأيقونة،
+// من غير كروت ولا خلفيات ولا شريط — زي تقرير التقارير. الترتيب من القرشي نفسه:
+// صف١ الطلبات الواردة · المخازن · طلب النواقص · الجرد
+// صف٢ المرتبات · المبيعات · مقارنات المخازن · الأصناف والأرصدة
+// صف٣ بونص اكسا · بونص موزعين · جيفز · طلبات الموافقة
+// صف٤ قوائم مالية
+const HUB_ROWS_ = [
+  ['orders','wh','shortage','inv'],
+  ['payroll','sales','cmp','items'],
+  ['bonus','dbonus','gv','approvals'],
+  ['fin']
+];
+const HUB_ITEMS_ = {
+  orders:    {t:'الطلبات الواردة',  ic:'inbox',        c:'#1E8E3E', view:'admin',    badge:true},
+  wh:        {t:'المخازن',          ic:'repWarehouse', c:'#0E7C66', rep:'warehouses'},
+  shortage:  {t:'طلب النواقص',      ic:'clipboard',    c:'#B4690E', view:'shortage'},
+  inv:       {t:'الجرد',            ic:'clipboard',    c:'#7C3AED', act:'open-inv'},
+  payroll:   {t:'المرتبات',         ic:'repWallet',    c:'#0F766E', rep:'payroll'},
+  sales:     {t:'المبيعات',         ic:'repReceipt',   c:'#1E5FD0', rep:'sales'},
+  cmp:       {t:'مقارنات المخازن',  ic:'repChart',     c:'#1E5FD0', wh:'compare'},
+  items:     {t:'الأصناف والأرصدة', ic:'repBox',       c:'#B4690E', act:'open-manage-items'},
+  bonus:     {t:'بونص اكسا',        ic:'repGift',      c:'#B3261E', rep:'bonus'},
+  dbonus:    {t:'بونص موزعين',      ic:'repHandshake', c:'#8A5A00', rep:'dbonus'},
+  gv:        {t:'جيفز',             ic:'repClipboard', c:'#6B2FD6', rep:'gv'},
+  approvals: {t:'طلبات الموافقة',   ic:'checkSquare',  c:'#6B2FD6', act:'open-manage-approvals'},
+  fin:       {t:'قوائم مالية',      ic:'repChart',     c:'#002468', rep:'fin'}
+};
+function _hubFlatItem_(k){
+  const c = HUB_ITEMS_[k];
+  if(!c) return '';
+  const badge = (c.badge && state.adminNewCount>0) ? `<i class="fx-badge">${state.adminNewCount}</i>` : '';
+  const attr = c.rep  ? `data-act="open-report" data-m="${c.rep}"`
+             : c.wh   ? `data-act="open-report-wh" data-wh="${c.wh}"`
+             : c.view ? `data-act="hub-open" data-view="${c.view}"`
+             : `data-act="${c.act}"`;
+  return `<button class="fx-item" ${attr} style="--c:${c.c}">
+    <span class="fx-ic">${ico_(c.ic,34)}${badge}</span>
+    <span class="fx-t">${esc(c.t)}</span>
+  </button>`;
+}
 function renderAdminHub_(){
   if(!state.adminUnlocked) return renderAdminPinGate_('القرشي', 'أدخل الرقم السري — ومنها تفتح الطلبات والتقارير');
-  const ords = Array.isArray(state.orders) ? state.orders : null;
-  const cnt = st => (ords||[]).filter(o=>o.status===st).length;
-  const sub = ords
-    ? `${cnt(STATUS_RECEIVED)} جديدة · ${cnt(STATUS_PREPARING)} قيد التجهيز · ${ords.length} إجمالي`
-    : (state.ordersLoading ? 'بيحمّل الطلبات...' : 'افتح الطلبات الواردة');
-  return `<main class="hub">
-    <div class="hub-hero"><b>القرشي</b><small>الطلبات والتقارير من مكان واحد</small></div>
-    <div class="hub-grid">
-      <button class="hubcard" data-act="hub-open" data-view="shortage" style="--hc:#B4690E;--hc-bg:rgba(180,105,14,.12);--hc-bd:rgba(180,105,14,.30)">
-        <span class="hubcard-ic">${ico_('clipboard',20)}</span>
-        <span class="hubcard-tx"><b>طلب النواقص</b><small>متابعة المخزن</small></span>
-      </button>
-      <button class="hubcard" data-act="hub-open" data-view="admin" style="--hc:#1E8E3E;--hc-bg:rgba(30,142,62,.12);--hc-bd:rgba(30,142,62,.30)">
-        <span class="hubcard-ic">${ico_('inbox',22)}</span>
-        <span class="hubcard-tx"><b>الطلبات الواردة${state.adminNewCount>0?`<i class="hub-new">${state.adminNewCount}</i>`:''}</b><small>${esc(sub)}</small></span>
-      </button>
-      <button class="hubcard" data-act="open-manage-approvals" style="--hc:#6B2FD6;--hc-bg:rgba(107,47,214,.12);--hc-bd:rgba(107,47,214,.30)">
-        <span class="hubcard-ic">${ico_('checkSquare',20)}</span>
-        <span class="hubcard-tx"><b>طلبات الموافقة</b><small>حسابات وباسوردات</small></span>
-      </button>
-    </div>
-    <div class="hub-grid">
-      <button class="hubcard" data-act="open-inv" style="--hc:#6B2FD6;--hc-bg:rgba(107,47,214,.12);--hc-bd:rgba(107,47,214,.30)">
-        <span class="hubcard-ic">${ico_('clipboard',20)}</span>
-        <span class="hubcard-tx"><b>الجرد</b><small>جرد المخزن ونتيجته</small></span>
-      </button>
-      <button class="hubcard" data-act="open-report-wh" data-wh="compare" style="--hc:#1E5FD0;--hc-bg:rgba(30,95,208,.12);--hc-bd:rgba(30,95,208,.30)">
-        <span class="hubcard-ic">${ico_('repChart',20)}</span>
-        <span class="hubcard-tx"><b>مقارنات المخازن</b><small>الفروع والألوان والأرصدة</small></span>
-      </button>
-      ${REPORTS_CARDS_.map(c=> c.m==='items'
-        // v445: «إدارة الأصناف» و«الأصناف» بقوا كارت واحد
-        ? `<button class="hubcard" data-act="open-manage-items" style="--hc:${c.c};--hc-bg:${c.bg};--hc-bd:${c.bd}">
-        <span class="hubcard-ic">${ico_(c.icon,20)}</span>
-        <span class="hubcard-tx"><b>الأصناف والأرصدة</b></span>
-      </button>`
-        : `<button class="hubcard" data-act="open-report" data-m="${c.m}" style="--hc:${c.c};--hc-bg:${c.bg};--hc-bd:${c.bd}">
-        <span class="hubcard-ic">${ico_(c.icon,20)}</span>
-        <span class="hubcard-tx"><b>${esc(c.name)}</b></span>
-      </button>`).join('')}
-    </div>
-  </main>`;
+  return `<main class="hub fx-hub">${HUB_ROWS_.map(r=>`<div class="fx-row">${r.map(_hubFlatItem_).join('')}</div>`).join('')}</main>`;
+}
+// الشاشة بتاخد المساحة اللي بين الهيدر وشريط التنقل بالظبط (مش رقم ثابت)
+// عشان تفضل مالية الشاشة على أي مقاس موبايل من غير سكرول.
+function fitHubGrid_(){
+  try{
+    const hub = document.querySelector('#app .fx-hub');
+    if(!hub) return;
+    const nav = document.querySelector('.bottomnav');
+    const top = hub.getBoundingClientRect().top;
+    const navTop = nav ? nav.getBoundingClientRect().top : window.innerHeight;
+    const h = Math.max(300, Math.round(navTop - top - 24));
+    hub.style.height = h + 'px';
+    if(!window.__hubFitHook){
+      window.__hubFitHook = true;
+      window.addEventListener('resize', function(){ if(state.view==='ahub') fitHubGrid_(); });
+    }
+  }catch(e){}
 }
 // بيفتح جلسة برنامج الطلبات في التقارير بنفس توكن الأدمن اللي دخل بيه،
 // عشان ما يكتبش الرقم السري تاني جوه التقارير. صلاحية 4 ساعات: أقل من جلسة
@@ -13909,6 +13941,7 @@ function render(){
     bindEvents();
     applyFixedHeaderSpacing_();
     applyFixedFooterSpacing_();
+    if(state.view==='ahub'){ requestAnimationFrame(function(){ fitHubGrid_(); }); }
     // الرئيسية محتاجة طلباتك القديمة (اللي بتطلبه كتير + آخر طلباتك): نحمّلها مرة واحدة في الخلفية
     if(state.view==='home' && state.currentUser && state.currentUser.username!=='admin' && !state.myOrdersSearched && !state.myOrdersLoading && getUserToken()){
       setTimeout(()=>{ if(!state.myOrdersSearched && !state.myOrdersLoading) refreshMyOrders(); }, 0);
