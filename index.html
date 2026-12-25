@@ -3028,7 +3028,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v506';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v507';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v361';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -3592,20 +3592,42 @@ const SECTOR_FAMILIES_ = [
   // كل اللي مش من الخمسة دول (برور · زاوية ومواسير · تجميع وكوبلن · علب · تراكات · تقابل · كلبسات · أي صنف جديد)
   { key:'s_other',    label:'أخرى',                     re:null }
 ];
+// ═══ v507: تقسيم الحلوق والضلف لمجموعتين (جرار / مفصلي) ═══════════════
+// كرافت لاين وكومبن بس. نيو لاين فاضلة مجموعة واحدة لكل نوع: عندها «جرار»
+// موديلين بس في الحلوق وموديلين في الضلف، فالتقسيم مش مستاهل (طلب القرشي 2026-12-25).
+// «مقلوب» = مفصلي و«سلك» = جرار — زي ما مسجّل في حقل النوع في الكتالوج.
+// «ضلفه سلك مفصلي بدون دهان» بتتحسب مفصلي (بطلب القرشي).
+const SECTOR_SPLIT_MAINS_ = /كرافت|كومبن/;
+const SECTOR_FAMILIES_SPLIT_ = [
+  { key:'s_packets',      label:'الباكتات',              re:/^(باكته|باكيت|بكت|باكو)/ },
+  { key:'s_hinge_slide',  label:'حلوق جرار',             test:n=>/^حلق/.test(n) && /جرار/.test(n) },
+  { key:'s_hinge_hinged', label:'حلوق مفصلي',            test:n=>/^حلق/.test(n) && /(مفصلي|مقلوب)/.test(n) },
+  { key:'s_sash_slide',   label:'ضلف جرار',              test:n=>/^ضلف/.test(n) && !/مفصلي/.test(n) },
+  { key:'s_sash_hinged',  label:'ضلف مفصلي',             test:n=>/^ضلف/.test(n) && /مفصلي/.test(n) },
+  { key:'s_casings',      label:'السقاسات',              re:/^سقاس/ },
+  { key:'s_mix',          label:'بوكليرات وبانلات وطبات', re:/^(بوكلير|بانل|طبه)/ },
+  { key:'s_other',        label:'أخرى',                  re:null }
+];
+function sectorFamiliesFor_(main){ return SECTOR_SPLIT_MAINS_.test(String(main||'')) ? SECTOR_FAMILIES_SPLIT_ : SECTOR_FAMILIES_; }
+function familyOrder_(){
+  return ['s_packets','s_hinge_slide','s_hinge_hinged','s_hinges','s_sash_slide','s_sash_hinged','s_sashes','s_casings','s_mix','s_other']
+    .concat(ACC_FAMILIES_.map(f=>f.key));
+}
 function isSectorFamilyMain_(m){ return !!m && /كرافت|نيو|كومبن/.test(String(m)); }
-function sectorFamilyKey_(name){
+function sectorFamilyKey_(name, main){
   const n = arNorm_(String(name||'')).trim();
   if(!n) return 's_other';
-  const hit = SECTOR_FAMILIES_.find(f=>f.re && f.re.test(n));
+  const list = sectorFamiliesFor_(main);
+  const hit = list.find(f=> f.test ? f.test(n) : (f.re && f.re.test(n)));
   return hit ? hit.key : 's_other';
 }
 // قايمة المجموعات المتاحة للقطاع (اكسسوارات ← مجموعاتها، قطاعات الشبابيك ← مجموعات v503)
 function familyListFor_(main){
   if(isAccMain_(main)) return ACC_FAMILIES_;
-  return isSectorFamilyMain_(main) ? SECTOR_FAMILIES_ : null;
+  return isSectorFamilyMain_(main) ? sectorFamiliesFor_(main) : null;
 }
 function familyLabel_(key){
-  const f = ACC_FAMILIES_.find(x=>x.key===key) || SECTOR_FAMILIES_.find(x=>x.key===key);
+  const f = ACC_FAMILIES_.find(x=>x.key===key) || SECTOR_FAMILIES_.find(x=>x.key===key) || SECTOR_FAMILIES_SPLIT_.find(x=>x.key===key);
   return f ? f.label : '';
 }
 // المجموعة المعروضة للصنف: النقل اليدوي بيغلب التصنيف التلقائي — نفس الحساب في التلات شاشات
@@ -3614,7 +3636,7 @@ function itemGroupKey_(main, product){
   if(!list) return '';
   const ov = ACC_DISPLAY_GROUPS_.get(accDisplayId_(main, product));
   if(ov && list.some(f=>f.key===ov)) return ov;
-  return isAccMain_(main) ? accFamilyKey_(product) : sectorFamilyKey_(product);
+  return isAccMain_(main) ? accFamilyKey_(product) : sectorFamilyKey_(product, main);
 }
 // تقسيم أي قايمة أصناف لمجموعات بترتيب التعريف — المجموعات الفاضية مش بتظهر
 function familyBuckets_(entries){
@@ -3627,7 +3649,7 @@ function familyBuckets_(entries){
     b.items.push(e);
   });
   // v503: الترتيب اليدوي بتاع المستخدم — الباكتات · الحلوق · الضلف · البانلات · سقاسات وطبات · أخرى (آخر واحدة)
-  const order = SECTOR_FAMILIES_.map(f=>f.key).concat(ACC_FAMILIES_.map(f=>f.key));
+  const order = familyOrder_();
   const rank = k => { const i = order.indexOf(k); return i<0 ? 999 : i; };
   return Array.from(buckets.values()).sort((a,b)=> rank(a.key)-rank(b.key));
 }
@@ -3938,7 +3960,16 @@ function isProductHidden_(main, product){
   HIDDEN_CACHE_.set(k, v);
   return v;
 }
+// v507: أصناف مش شغالين منها خالص — مخفية من كل القوايم في التطبيق (طلب القرشي 2026-12-25)
+const ALWAYS_HIDDEN_PRODUCTS_ = [
+  { why:'حلق مونوريل — مش شغالين منه', test:n=>/^حلق/.test(n) && /مونوريل/.test(n) }
+];
+function isAlwaysHiddenName_(name){
+  const n = arNorm_(String(name||'')).trim();
+  return ALWAYS_HIDDEN_PRODUCTS_.some(h=>h.test(n));
+}
 function computeProductHidden_(main, product){
+  if(isAlwaysHiddenName_(product)) return true;
   const rows = colorsForProduct(main, product);
   return rows.length > 0 && rows.every(r=>r.hidden===true);
 }
@@ -11366,7 +11397,7 @@ function invItems_(){
   if(Array.isArray(list) && list.length){
     return list.map(it=>({ name: String(it.name||'').trim(), mainGroup: it.mainGroup||'غير مصنف', rollQty: Number(it.rollQty)||1,
       subGroup: String(it.subGroup||'').trim(), color: String(it.color||'').trim() }))
-      .filter(it=>it.name);
+      .filter(it=>it.name && !isAlwaysHiddenName_(it.name));
   }
   return invItemsFromCatalog_();
 }
@@ -11523,7 +11554,7 @@ function invGroupedHtml_(rows, card){
     if(!b){ b = { key:key, label: key ? familyLabel_(key) : '', items: [] }; map.set(key, b); }
     b.items.push(r);
   });
-  const order = SECTOR_FAMILIES_.map(f=>f.key).concat(ACC_FAMILIES_.map(f=>f.key));
+  const order = familyOrder_();
   const rank = k => { const i = order.indexOf(k); return i<0 ? 999 : i; };
   const list = Array.from(map.values()).sort((a,b)=> rank(a.key)-rank(b.key));
   return list.map(b=> (b.label ? `<div class="shq-sec"><b>${esc(b.label)}</b><small>${b.items.length} صنف</small></div>` : '')
