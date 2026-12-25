@@ -2152,6 +2152,19 @@ html[data-theme="light"]{
   --grad:linear-gradient(135deg,#3A64D0 0%,#1E48B8 55%,#13307F 100%);
 }
 html[data-theme="light"] h1,html[data-theme="light"] h2,html[data-theme="light"] h3,html[data-theme="light"] .card b,html[data-theme="light"] .cartgrouptitle{color:#0B1020 !important;}
+/* v506 — قاعدة .card b في اللايت كانت بتغلّب لون عنوان المجموعة؛ ده اللي فاضل بلون أبيض */
+#app .inv-sec b{color:#fff!important;-webkit-text-fill-color:#fff!important;}
+/* ═══ v506 — شكل «أ» المختار: شريط المجموعة فاتح بحدود رفيعة، العنوان كحلي، وحبّة العدد بحدود ═══ */
+#app .famsec,#app .shq-sec,#app .shq-sec.main,#app .inv-sector{
+  background:var(--card,#fff)!important;background-image:none!important;
+  border:1px solid var(--line)!important;border-bottom:2px solid var(--line)!important;
+  box-shadow:none!important;border-radius:12px!important;padding:9px 12px!important;}
+#app .famsec b,#app .shq-sec b,#app .inv-sector span{
+  color:var(--navy)!important;-webkit-text-fill-color:var(--navy)!important;letter-spacing:0!important;}
+#app .famsec small,#app .shq-sec small{
+  background:transparent!important;border:1.2px solid var(--line)!important;border-radius:999px!important;
+  color:var(--navy)!important;-webkit-text-fill-color:var(--navy)!important;font-weight:900!important;padding:2px 9px!important;}
+#app .inv-sector i{color:var(--muted)!important;font-size:11.4px!important;}
 /* v413: قاعدة «.card b» فوق كانت بتغلب لون رقم السعر في دايرة الكارت (لأنها !important
    وأعلى في الأولوية) فكان الرقم يفضل غامق في الوضع الفاتح. القاعدة دي أعلى أولوية. */
 html[data-theme] .card .pc-circ b,
@@ -3015,7 +3028,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v505';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v506';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v361';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
