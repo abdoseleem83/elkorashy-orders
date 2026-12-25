@@ -2992,7 +2992,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v498';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v499';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v358';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -8001,7 +8001,7 @@ async function buildShortageImageGroup(order, groupKey, opts){
         // v495: المستخدم طلب شيل شريط البيانات (الموزع/المنطقة/الهاتف/المخزن/التاريخ)
         // من ورقة النواقص بس — التاريخ والمخزن بقوا في العنوان فوق.
         return '<div style="border:1px solid #DDE3EA;">'
-          + '<div style="position:relative;padding:34px 14px 10px;">'
+          + '<div style="position:relative;padding:10px 14px 10px;">'
           + '<div style="position:absolute;left:12px;top:12px;text-align:left;font-size:13.2px;color:#000000;font-weight:900;line-height:1.6;background:#F5F8FB;border:1px solid #DDE3EA;border-radius:8px;padding:6px 11px;">'
           +   '<div>' + (order._noNumber ? 'نواقص' : ('رقم #' + esc(orderNoDisplay_(order)))) + '</div>'
           +   '<div style="font-weight:800;">' + esc(dateStr) + '</div>'
