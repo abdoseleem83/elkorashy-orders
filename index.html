@@ -2992,7 +2992,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v496';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v497';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v358';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -8124,6 +8124,9 @@ async function buildShortageImageGroup(order, groupKey, opts){
       ? '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">'
         + '<span style="font-size:13px;font-weight:900;color:#000000;">تفصيل اللفات بالقطاع:</span>' + _secChips + '</div>'
       : '';
+    // v497: ورقة النواقص — المستخدم طلب شيل صندوقي «عدد الأصناف» و«إجمالي الوحدات»،
+    // فبيفضل سطر «تفصيل اللفات بالقطاع» بس والورقة تخلص عليه.
+    if(COMPACT_) return _secRow;
     return _secRow + '<div style="margin-top:14px;display:flex;gap:10px;align-items:stretch;flex-wrap:nowrap;">'
       + '<div style="flex:1;border:1px solid #DCE4EC;border-radius:10px;background:' + T.footBg + ';padding:10px 14px;display:flex;flex-direction:column;justify-content:center;">'
       + '<span style="font-size:12.4px;color:#000000;font-weight:800;">عدد الأصناف</span><b style="font-size:18px;color:' + T.footFg + ';' + num + '">' + rows.length + '</b></div>'
@@ -8242,12 +8245,12 @@ async function buildShortageImageGroup(order, groupKey, opts){
       ${(isLast && unCount_) ? (variant === 4
         ? `<div style="margin-top:10px;padding:7px 12px;background:#F7F8FA;border:1px solid #E4E8EE;border-radius:8px;color:#000000;font-weight:800;font-size:12.8px;">${unCount_} صنف غير متوفر حاليًا — هيتجهّز لما يتوفر</div>`
         : `<div style="margin-top:10px;padding:8px 12px;background:#FDECEC;border:1px solid #F6C9C9;border-radius:8px;color:#B91C1C;font-weight:800;font-size:13.4px;">⚠ ${unCount_} صنف غير متاح حاليًا (معلَّم بالأحمر) — هيتجهّز لما يتوفر</div>`) : ''}
-      ${(isLast && !withPrice) ? (variant === 4
+      ${(isLast && !withPrice && !COMPACT_) ? (variant === 4
         ? `<div style="margin-top:10px;padding:6px 12px;border:1px solid #E1E7EE;border-radius:9px;background:#FAFBFC;font-size:12.4px;font-weight:800;color:#000000;text-align:center;">نسخة بدون أسعار</div>`
         : `<div style="margin-top:10px;padding:7px 12px;border:1.5px solid #E5CD85;border-radius:9px;background:#FFF9E8;font-size:12.6px;font-weight:800;color:#5A4A16;text-align:center;">نسخة بدون أسعار</div>`) : ''}
       ${PREPARED_BY_LINE ? `<div style="margin-top:8px;text-align:center;color:#A8A498;font-size:9.6px;">${esc(PREPARED_BY_LINE)}</div>` : ''}
       ${CREDIT_LINE ? `<div style="margin-top:4px;text-align:center;color:#A8A498;font-size:10.1px;">${esc(CREDIT_LINE)}</div>` : ''}
-      ${(isLast && variant===4) ? '<div style="margin-top:14px;display:flex;justify-content:space-between;gap:20px;padding:10px 4px 2px;border-top:1px solid #C9D8E6;font-size:12.4px;color:#000000;font-weight:800;"><span>توقيع المستلم: ..................................</span><span>توقيع أمين المخزن: ..................................</span></div>' : ''}
+      ${(isLast && variant===4 && !COMPACT_) ? '<div style="margin-top:14px;display:flex;justify-content:space-between;gap:20px;padding:10px 4px 2px;border-top:1px solid #C9D8E6;font-size:12.4px;color:#000000;font-weight:800;"><span>توقيع المستلم: ..................................</span><span>توقيع أمين المخزن: ..................................</span></div>' : ''}
       ${variant===4?'</div>':''}
     </div>
   `;
