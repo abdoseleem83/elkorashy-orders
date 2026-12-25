@@ -3044,7 +3044,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v512';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v513';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v361';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -12523,7 +12523,7 @@ function renderShortageView(){
 //   • الرقم السري بيتحقق منه السيرفر (adminLogin) — مفيش أي رقم متخزن في التطبيق
 //   • التقارير بتتحمّل عند الطلب بس (iframe) — فتح التطبيق ما بيتقلش
 // ═══════════════════════════════════════════════════════════════
-const REPORTS_VER_ = '1679';   // v16.70+: نفس ملف التقارير + إصلاح إشعار الإرسال التلقائي (بلوك v446)
+const REPORTS_VER_ = '1680';   // v16.70+: نفس ملف التقارير + إصلاح إشعار الإرسال التلقائي (بلوك v446)
 const REPORTS_CARDS_ = [
   { m:'sales',      name:'المبيعات',     icon:'repReceipt',   c:'#1E5FD0', bg:'rgba(30,95,208,.12)',  bd:'rgba(30,95,208,.30)' },
   { m:'warehouses', name:'المخازن',      icon:'repWarehouse', c:'#0E7C66', bg:'rgba(14,124,102,.12)', bd:'rgba(14,124,102,.30)' },
@@ -12647,6 +12647,21 @@ function startReportsSyncWatch_(){
       chip.dataset.cls = pill.dataset.cls || '';
     }catch(e){}
   }, 1500);
+}
+/* v513: التنقل بين شاشات التقارير جوه نفس الإطار.
+   قبل كده كل شاشة كانت بتغيّر رابط الإطار → صفحة جديدة تتقرا وتفكّ ٣٫٥ ميجا
+   من التخزين من الأول. دلوقتي بنستخدم navTo اللي جوه التقارير نفسها. */
+function reportsSwitch_(m){
+  try{
+    const fr = document.getElementById('repframe');
+    const w = fr && fr.contentWindow;
+    if(!w || typeof w.navTo !== 'function') return false;
+    state.reportsModule = m;
+    w.navTo(m, {});
+    try{ const t = document.querySelector('.reptitle'); if(t) t.textContent = reportsTitle_(m); }catch(e){}
+    try{ w.location.hash = '#m=' + encodeURIComponent(m) + '&t=' + ((currentTheme_()==='light')?'light':'dark'); }catch(e){}
+    return true;
+  }catch(e){ return false; }
 }
 function renderReportsView_(){
   if(!state.adminUnlocked) return renderAdminPinGate_('القرشي', 'أدخل الرقم السري — ومنها تفتح الطلبات والتقارير');
@@ -13914,7 +13929,7 @@ function render(){
     // دلوقتي: لو إحنا جوه التقارير والإطار شغال على نفس القسم ونفس الوضع،
     // مانلمسش الـDOM خالص — بنحدّث العنوان بس.
     if(state.view==='reports' && state.adminUnlocked && document.getElementById('repframe')
-       && state._repFrameKey === reportsSrc_(state.reportsModule||'sales')){
+       && state._repFrameKey === ('theme:' + (currentTheme_()==='light'?'light':'dark'))){
       try{ const t=document.querySelector('.reptitle'); if(t) t.textContent = reportsTitle_(state.reportsModule||'sales'); }catch(e){}
       unlock();
       return;
@@ -13935,7 +13950,7 @@ function render(){
     if(_showInst){ try{ sessionStorage.setItem('elk_inst_shown','1'); }catch(e){} }
     const banner = _showInst ? renderInstallBanner() : '';
     document.documentElement.setAttribute('data-view', state.view);   // للـCSS: عرض الشاشة حسب نوعها
-    try{ state._repFrameKey = (state.view==='reports') ? reportsSrc_(state.reportsModule||'sales') : null; }catch(e){}
+    try{ state._repFrameKey = (state.view==='reports') ? ('theme:' + (currentTheme_()==='light'?'light':'dark')) : null; }catch(e){}
     app.innerHTML = renderHeader() + banner + renderCartFab_() + view + renderBottomNav_() + renderDiagModal() + renderWarehouseModal() + renderStockModal() + renderCatalogUploadModal() + renderCartReviewModal() + renderOrderPreviewModal_() + renderAdminOrderPreview_() + renderMergeAskModal() + renderNewOrdersPopup() + renderPreviewModal() + renderSheetPicker_() + renderFilesPanel_() + renderPriceAskModal_() + renderReauthModal() + renderPhoneFixModal() + renderHideConfirmModal_() + renderGlobalError();
     if(state.view==='shortage'){ requestAnimationFrame(function(){ shqStickyTop_(); shqBottomOffset_(); }); if(!window.__shqScrollHook){ window.__shqScrollHook=true; window.addEventListener('scroll', function(){ if(state.view==='shortage') shqStickyTop_(); }, {passive:true}); window.addEventListener('resize', function(){ if(state.view==='shortage') shqBottomOffset_(); }); } }
     bindEvents();
@@ -14850,8 +14865,10 @@ async function onActionInner(act, el){
     }
     case 'open-report':{
       if(!state.adminUnlocked){ state.view='ahub'; render(); break; }
-      state.reportsModule = el.getAttribute('data-m') || 'sales';
-      seedReportsOrdersToken_();   // جلسة برنامج الطلبات تبقى جاهزة جوه التقارير
+      const _m = el.getAttribute('data-m') || 'sales';
+      seedReportsOrdersToken_();
+      if(state.view==='reports' && reportsSwitch_(_m)) break;   // v513: نفس الإطار
+      state.reportsModule = _m;
       if(state.view!=='reports'){ state.viewHistory = state.viewHistory || []; state.viewHistory.push(state.view); }
       state.view = 'reports'; render();
       break;
@@ -14965,8 +14982,9 @@ async function onActionInner(act, el){
     case 'open-report-wh':{
       if(!state.adminUnlocked){ state.view='ahub'; render(); break; }
       const whKind = el.getAttribute('data-wh') || 'inventory';
-      state.reportsModule = 'warehouses';
       seedReportsOrdersToken_();
+      if(state.view==='reports' && reportsSwitch_('warehouses')) break;   // v513: نفس الإطار
+      state.reportsModule = 'warehouses';
       if(state.view!=='reports'){ state.viewHistory = state.viewHistory || []; state.viewHistory.push(state.view); }
       state.view = 'reports'; render();
       const fr = document.getElementById('repframe');
