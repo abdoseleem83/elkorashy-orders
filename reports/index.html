@@ -11939,33 +11939,10 @@ details.v12-extra[open]{display:block}
     }).join('') + '</div>';
   };
 
-  /* ══════════ v15.2: تنضيف قايمة العملاء مرة واحدة — بنسخة محفوظة قبل المسح ══════════ */
-  window.custCleanupV152_ = function(){
-    var FLAG = '_custCleared_v152_';
-    try{ if(localStorage.getItem(FLAG)) return; }catch(e){ return; }
-    var raw = null, alias = null;
-    try{ raw = localStorage.getItem('customers_v1'); }catch(e){}
-    try{ alias = localStorage.getItem('custAlias_v1'); }catch(e){}
-    var n = 0;
-    try{ n = (JSON.parse(raw || '[]') || []).length; }catch(e){ n = 0; }
-    if(!n){ try{ localStorage.setItem(FLAG, '1'); }catch(e){} return; }
-    var stamp = new Date().toISOString().slice(0, 10);
-    var backupKey = 'customers_backup_v152_' + stamp;
-    var ok = false;
-    try{
-      localStorage.setItem(backupKey, JSON.stringify({ at: Date.now(), count: n, customers: raw, custAlias: alias }));
-      ok = (localStorage.getItem(backupKey) || '').length > 10;
-    }catch(e){ ok = false; }
-    if(!ok){ try{ toast('مساحة الجهاز مش كفاية لحفظ نسخة العملاء — المسح اتوقف'); }catch(e){} return; }
-    try{
-      customers = [];
-      custPend = {};
-      save('customers_v1', []);
-      localStorage.setItem(FLAG, '1');
-      toast('اتمسح ' + n + ' عميل — النسخة الكاملة محفوظة في ' + backupKey);
-    }catch(e){}
-  };
-  try{ window.custCleanupV152_(); }catch(e){}
+  /* v16.78: اتشال بلوك «تنضيف قايمة العملاء» (custCleanupV152_) — كود قديم كان
+     بيفضّي customers_v1 من المتصفح مرة واحدة في أي جهاز جديد (بعد ما يحفظ نسخة
+     في customers_backup_v152_<تاريخ>) فبيفضي 435 عميل لسه نازلين من السيرفر.
+     مفيش أي حاجة في الملف كانت بتقرا النسخة الاحتياطية دي. اتشال بالكامل. */
 
   /* أول رسم بعد التحميل يستخدم الشكل الجديد فورًا (الرسم الأول بيحصل قبل هذا البلوك) */
   try{ render(); }catch(e){}
