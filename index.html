@@ -2992,7 +2992,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v491';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v492';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v358';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -7687,7 +7687,9 @@ async function buildShortageImageGroup(order, groupKey, opts){
       return Object.assign({}, it, { rollQty: split.rolls, rodQty: (split.rods>0||split.rolls===0)?split.rods:0, dispLabel: parts.join(' + '), qtyDisp: qParts.join(' + '), unitDisp: uParts.join(' + ') });
     }
     return Object.assign({}, it, { rollQty: 0, rodQty: 0, dispLabel: norm.qty + ' ' + norm.unitLabel, qtyDisp: norm.qty, unitDisp: norm.unitLabel });
-  }).map(r => Object.assign(r, { _un: isItemUnavailableForOrder_(r, order) }));
+  // v491: في ورقة/صورة «طلب النواقص» مفيش علامة «غير متوفر» خالص — الموزّع بيطلب بضاعة مش بيشوف مخزون
+  // (العلامة بتفضل في أوراق الطلبات والتوزيع اللي فيها أسعار)
+  }).map(r => Object.assign(r, { _un: withPrice ? isItemUnavailableForOrder_(r, order) : false }));
   const unCount_ = rows.filter(r => r._un).length;
 
   const groupsMap = new Map();
