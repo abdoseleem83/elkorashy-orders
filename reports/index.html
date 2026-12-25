@@ -2640,6 +2640,8 @@ async function syncNow(quiet){
     });
     let doneN = 0;
     for(const k of todo){
+      /* v16.75: نفسّح للواجهة بين كل مفتاح — السحب الكامل ٣٤ مفتاح وبعضها ٣٢٠ كيلو */
+      await new Promise(r=> setTimeout(r, 0));
       const mine = syncRevs[k] || 0, theirs = idx[k] || 0, base = syncPulled[k] || 0;
       const iChanged = mine > base, theyChanged = theirs > base;
       // بنكتب من غير save() عشان ما يبقاش «تعديل جديد» يترفع تاني
@@ -3160,7 +3162,17 @@ try{ $('#hdrLogo').src = LOGO; }catch(e){}
 /* المزامنة التلقائية: أول ما يفتح · كل دقيقة · أول ما ترجع للتطبيق ·
    وقبل ما تقفله لو فيه حاجة لسه ما اترفعتش. */
 function syncAuto(){ try{ if(syncCfg().url && !document.hidden) syncNow(true); }catch(e){} }
-setTimeout(()=>{ try{ if(!syncCfg().url){ syncStatus('☁️ مقفولة'); return; } syncAuto(); }catch(e){} }, 800);
+/* v16.75: المزامنة التلقائية بتبدأ بعد أول رسم وبعد ما الجهاز يفضى شوية.
+   قبل كده كانت بتبدأ بعد ٨٠٠ مللي — في نفس لحظة فتح الشاشة — فأي سحب كبير
+   كان بيخلي الفتح يتقل. الفتح دلوقتي مستقل تمامًا عن المزامنة. */
+function syncBootDefer_(){
+  const go = ()=>{ try{ if(!syncCfg().url){ syncStatus('☁️ مقفولة'); return; } syncAuto(); }catch(e){} };
+  const idle = ()=>{ try{ if(window.requestIdleCallback) requestIdleCallback(go, {timeout:4000}); else setTimeout(go, 2500); }catch(e){ setTimeout(go, 2500); } };
+  const afterLoad = ()=> setTimeout(idle, 1200);
+  if(document.readyState==='complete') afterLoad();
+  else window.addEventListener('load', afterLoad, {once:true});
+}
+syncBootDefer_();
 setInterval(syncAuto, 60000);
 /* إعادة الرسم بعد المزامنة: من غير ما الشاشة تطلع لفوق، ومن غير ما نقاطع حد بيكتب أو نافذة مفتوحة */
 let _pendRender = false;
@@ -12827,7 +12839,7 @@ html[data-embed="1"] body{padding-bottom:0!important}
   }
 })();
 /* v16.74 — رقم النسخة في الهيدر بيتكتب من مكان واحد، مش بالإيد */
-const REPORTS_VER_TXT_ = '16.74';
+const REPORTS_VER_TXT_ = '16.75';
 (function(){ try{ var el=document.getElementById('verNum'); if(el) el.textContent = 'v' + REPORTS_VER_TXT_; }catch(e){} })();
 </script>
 <!-- ===== نهاية v446 ===== -->
