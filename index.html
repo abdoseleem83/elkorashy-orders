@@ -2992,9 +2992,9 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v499';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v500';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
-const MIN_SERVER_BUILD = 'v358';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
+const MIN_SERVER_BUILD = 'v359';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
 const APP_URL = 'https://abdoseleem83.github.io/elkorashy-orders/';
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwRMd_ZIrXC_UQL1zc_YM8gV3zCfB9nWx8kehDN6QzYBW1OnrhDLdoWx42WWiNWVnEX/exec';
@@ -3106,6 +3106,7 @@ const state = {
   forgotUsername:'',
   forgotNewPassword:'',
   forgotNewPassword2:'',
+  forgotPhone4:'',       // v500: آخر ٤ أرقام من موبايل الحساب — تحقق قبل ما الطلب يتقبل
   forgotSent:false,
   forgotSubmitting:false,
 
@@ -5559,12 +5560,15 @@ async function submitForgot(){
   if(!p1){ state.authError='من فضلك اكتب الباسورد الجديد اللي عايزه'; render(); return; }
   if(p1.length < 4){ state.authError='الباسورد لازم يكون 4 حروف/أرقام على الأقل'; render(); return; }
   if(p1 !== p2){ state.authError='الباسوردين مش متطابقين'; render(); return; }
+  const phone4 = String(state.forgotPhone4||'').replace(/[^0-9]/g,'');
+  if(phone4.length !== 4){ state.authError='اكتب آخر ٤ أرقام من رقم الموبايل المسجل في حسابك'; render(); return; }
 
   state.forgotSubmitting = true; state.authError=''; render();
   try{
-    const d = await apiPost({ action:'requestPasswordReset', username, newPassword: p1 });
+    const d = await apiPost({ action:'requestPasswordReset', username, newPassword: p1, phone4: phone4 });
     if(d && d.ok){
       state.forgotSent = true;
+      state.forgotPhone4 = '';
     } else {
       state.authError = (d && d.error) ? d.error : 'تعذّر إرسال الطلب، حاول تاني';
     }
@@ -13902,6 +13906,8 @@ function renderForgotForm(){
     <input type="password" placeholder="الباسورد الجديد" value="${esc(state.forgotNewPassword)}" data-act="forgot-newpass">
     <label>أعد كتابة الباسورد الجديد</label>
     <input type="password" placeholder="أعد كتابة الباسورد الجديد" value="${esc(state.forgotNewPassword2)}" data-act="forgot-newpass2">
+    <label>آخر ٤ أرقام من رقم الموبايل المسجل في حسابك</label>
+    <input type="tel" inputmode="numeric" maxlength="4" placeholder="مثال: 5483" value="${esc(state.forgotPhone4)}" data-act="forgot-phone4">
     ${state.authError ? `<div class="err">${esc(state.authError)}</div>` : ''}
     <button data-act="forgot-submit" ${state.forgotSubmitting?'disabled':''}>${state.forgotSubmitting?'جارٍ الإرسال...':'إرسال طلب للأدمن'}</button>
     <p style="font-size:12.9px;color:var(--muted);margin-top:8px;">
@@ -14220,6 +14226,7 @@ function onInputChange(act, el, val){
     case 'forgot-username': state.forgotUsername = val; state.authError=''; break;
     case 'forgot-newpass': state.forgotNewPassword = val; state.authError=''; break;
     case 'forgot-newpass2': state.forgotNewPassword2 = val; state.authError=''; break;
+    case 'forgot-phone4': state.forgotPhone4 = String(val||'').replace(/[^0-9]/g,'').slice(0,4); state.authError=''; break;
   }
   // v460: خانة كمية النواقص بتتحدّث في مكانها — مفيش إعادة رسم، فالمؤشر بيفضل
   // في الخانة والسكرول ما بيتغيّرش. (وضع «المكتوب فقط» بس هو اللي لسه بيعيد الرسم

@@ -11,7 +11,7 @@
 //
 // أول مرة بس: شغّل setupWizard() ثم installTriggers() من محرر Apps Script.
 
-const APP_VERSION = 'v358';
+const APP_VERSION = 'v359';
 
 const SHEET_NAME = 'Orders';
 const CATALOG_SHEET_NAME = 'الأصناف';
@@ -58,6 +58,10 @@ const TTL_USER_MS  = 180 * 24 * 60 * 60 * 1000;  // ١٨٠ يوم (متوافق 
 
 // حد محاولات تسجيل الدخول الفاشلة قبل القفل المؤقت
 const LOGIN_MAX_FAILS = 5;
+// v359: الأدمن/الإدارة ليهم حد أعلى. المفتاح بتاعهم واحد للكل، فحد ٥ كان بيخلي
+// أي حد يضرب ٥ PIN غلط ويقفل الدخول على الإدارة كلها. الحد الأعلى بيسيب
+// الحماية من التخمين ويكسّر تعطيل الدخول المتكرر.
+const ADMIN_LOGIN_MAX_FAILS = 25;
 const LOGIN_LOCK_SECONDS = 15 * 60;   // ١٥ دقيقة
 
 // حد إجمالي لطلبات "تسجيل حساب جديد" في نفس النافذة الزمنية — بدون ده أي حد
@@ -239,7 +243,7 @@ function userFromToken_(token) {
 function adminLogin_(pin) {
   const real = secret_('ADMIN_PIN');
   if (!real) return { ok: false, reason: 'not_configured' };
-  if (isLoginLocked_('admin_pin')) return { ok: false, reason: 'locked' };
+  if (isLoginLocked_('admin_pin', ADMIN_LOGIN_MAX_FAILS)) return { ok: false, reason: 'locked' };
   if (String(pin || '').trim() !== real) { noteLoginFail_('admin_pin'); return { ok: false, reason: 'wrong_pin' }; }
   clearLoginFails_('admin_pin');
   return { ok: true, token: signToken_('admin', '', TTL_ADMIN_MS) };
@@ -248,7 +252,7 @@ function adminLogin_(pin) {
 function manageLogin_(pin) {
   const real = secret_('MANAGE_PIN');
   if (!real) return { ok: false, reason: 'not_configured' };
-  if (isLoginLocked_('manage_pin')) return { ok: false, reason: 'locked' };
+  if (isLoginLocked_('manage_pin', ADMIN_LOGIN_MAX_FAILS)) return { ok: false, reason: 'locked' };
   if (String(pin || '').trim() !== real) { noteLoginFail_('manage_pin'); return { ok: false, reason: 'wrong_pin' }; }
   clearLoginFails_('manage_pin');
   return { ok: true, token: signToken_('manage', '', TTL_ADMIN_MS) };
@@ -362,10 +366,11 @@ function previewPasswordConversion() {
 function loginFailKey_(username) {
   return 'lf_' + String(username || '').trim().toLowerCase();
 }
-function isLoginLocked_(username) {
+function isLoginLocked_(username, maxFails) {
+  const lim = Number(maxFails) > 0 ? Number(maxFails) : LOGIN_MAX_FAILS;
   try {
     const n = Number(CacheService.getScriptCache().get(loginFailKey_(username)) || 0);
-    return n >= LOGIN_MAX_FAILS;
+    return n >= lim;
   } catch (e) { return false; }
 }
 function noteLoginFail_(username) {
@@ -770,20 +775,45 @@ function saveOrder_(data, asUser) {
     }
   }
 
+  // v359: الاسم والمنطقة والتليفون بيتاخدوا من حساب صاحب التوكن، مش من اللي
+  // الجهاز بعته. أي اختلاف بيتحفظ كملاحظة على الطلب (مش بيتجاهل بصمت).
+  const acct = userInfo_(username) || null;
+  const acctName = acct ? String(acct.distName || '').trim() : '';
+  const acctRegion = acct ? String(acct.distRegion || '').trim() : '';
+  const acctPhone = acct ? normalizePhone(acct.phone) : '';
+  const sentName = String(data.distName || '').trim();
+  const sentRegion = String(data.distRegion || '').trim();
+  const sentPhone = normalizePhone(data.distPhone);
+  // لو اللي جاي من الجهاز مطابق للحساب (بعد التطبيع) بنسيب شكله زي ما هو —
+  // عشان الرقم يتخزن بنفس الشكل اللي الموزع شايفه (01...) مش بصيغة دولية.
+  const _sameTxt = function(a, b){ return String(a || '').replace(/\s+/g, ' ').trim() === String(b || '').replace(/\s+/g, ' ').trim(); };
+  const _samePhone = function(a, b){ return !!a && !!b && (a === b || a.slice(-9) === b.slice(-9)); };
+  const finalName = acctName ? (sentName && _sameTxt(sentName, acctName) ? sentName : acctName) : sentName;
+  const finalRegion = acctRegion ? (sentRegion && _sameTxt(sentRegion, acctRegion) ? sentRegion : acctRegion) : sentRegion;
+  const finalPhone = acctPhone ? (sentPhone && _samePhone(sentPhone, acctPhone) ? sentPhone : acctPhone) : sentPhone;
+  const diffs = [];
+  if (acctName && sentName && !_sameTxt(sentName, acctName)) diffs.push('الاسم المرسل من الجهاز: ' + sentName);
+  if (acctRegion && sentRegion && !_sameTxt(sentRegion, acctRegion)) diffs.push('المنطقة المرسلة من الجهاز: ' + sentRegion);
+  if (acctPhone && sentPhone && !_samePhone(sentPhone, acctPhone)) diffs.push('التليفون المرسل من الجهاز: ' + sentPhone);
+  const baseNote = String(data.note || '');
+  const noteWithDiffs = diffs.length ? (baseNote ? baseNote + ' | ' : '') + '[بيانات مختلفة عن الحساب] ' + diffs.join(' · ') : baseNote;
+
   const orderNo = getNextOrderNumber_(data.warehouse);
   const newRow = sheet.getLastRow() + 1;
   sheet.getRange(newRow, COL_PHONE).setNumberFormat('@');
   const noteToSave = editedFromOrderNo
-    ? (EDIT_MARK_PREFIX_ + editedFromOrderNo + EDIT_MARK_SUFFIX_ + cellSafe_(data.note))
-    : cellSafe_(data.note);
+    ? (EDIT_MARK_PREFIX_ + editedFromOrderNo + EDIT_MARK_SUFFIX_ + cellSafe_(noteWithDiffs))
+    : cellSafe_(noteWithDiffs);
   sheet.appendRow([
-    cellSafe_(data.id), orderDate_(data.ts), cellSafe_(data.distName), cellSafe_(data.distRegion),
-    String(data.distPhone || ''), noteToSave, itemsSummary,
+    cellSafe_(data.id), orderDate_(data.ts), cellSafe_(finalName), cellSafe_(finalRegion),
+    String(finalPhone || ''), noteToSave, itemsSummary,
     STATUS_PENDING,   // 🔒 الحالة دايمًا «تم استلام الطلب» — الأدمن بس هو اللي بيغيّرها (updateStatus)
     JSON.stringify(items), cellSafe_(data.warehouse), orderNo, username
   ]);
   if (oldRowToDelete) {
     SpreadsheetApp.flush();
+    // v359: النسخة القديمة تتأرشف قبل مسحها — التعديل بقى بيسيب أثر كامل.
+    archiveRows_(sheet, [oldRowToDelete], 'تعديل الموزع');
     sheet.deleteRow(oldRowToDelete);   // الإضافة في الآخر، فرقم الصف القديم ما اتغيرش
   }
 
@@ -978,6 +1008,9 @@ function deleteMyOrder_(id, token) {
     const status = String(sheet.getRange(i + 2, COL_STATUS).getValue() || '').trim();
     if (status === STATUS_DONE) return { ok: false, error: 'الطلب ده اتنفّذ بالفعل — متقدرش تحذفه' };
     if (status === STATUS_PREPARING) return { ok: false, error: 'الطلب ده بقى قيد التجهيز — متقدرش تحذفه، كلّم الإدارة' };
+    // v359: نسخة في «أرشيف الطلبات» قبل المسح — زي حذف الأدمن بالظبط،
+    // عشان طلب الموزع ما يختفيش من غير أثر لو حصل خلاف.
+    archiveRows_(sheet, [i + 2], 'حذف الموزع');
     sheet.deleteRow(i + 2);
     markReservedDirty_();
     return { ok: true };
@@ -1153,20 +1186,33 @@ function handleRegister(data) {
 // ⚠️ الباسورد بيتخزّن **مشفّر** في شيت الطلبات — قبل كده كان نص صريح وبيفضل
 // موجود في الشيت للأبد حتى بعد الموافقة.
 function handleRequestPasswordReset(data) {
+  // v359: قبل كده كان أي حد يعرف اسم مستخدم يبعت طلب تغيير باسورد، والأدمن
+  // مالوش طريقة يعرف مين اللي طالب. دلوقتي لازم آخر ٤ أرقام من الموبايل
+  // المسجل في الحساب — والرد بيرجع ok في كل الحالات عشان مايبقاش فيه كشف
+  // لأسماء المستخدمين الموجودة.
   const username = String(data.username || '').trim();
   const newPassword = String(data.newPassword || '');
-  if (!username || !newPassword) return json_({ ok: false, error: 'بيانات ناقصة' });
+  const phone4 = normalizePhone(data.phone4 || '').slice(-4);
 
-  const users = getUsersSheet_().getDataRange().getValues();
-  let found = false;
-  for (let i = 1; i < users.length; i++) {
-    if (String(users[i][0]).trim().toLowerCase() === username.toLowerCase()) { found = true; break; }
+  try {
+    if (!username || !newPassword || phone4.length !== 4) return json_({ ok: true });
+
+    const users = getUsersSheet_().getDataRange().getValues();
+    let matched = false;
+    for (let i = 1; i < users.length; i++) {
+      if (String(users[i][0]).trim().toLowerCase() !== username.toLowerCase()) continue;
+      const stored = normalizePhone(users[i][4]);
+      matched = stored.length >= 4 && stored.slice(-4) === phone4;
+      break;
+    }
+    if (!matched) return json_({ ok: true });
+
+    getPwRequestsSheet_().appendRow([
+      Utilities.getUuid(), new Date(), username, makePwHash_(newPassword), 'قيد المراجعة'
+    ]);
+  } catch (e) {
+    logError_('handleRequestPasswordReset', e, '');
   }
-  if (!found) return json_({ ok: false, error: 'اسم المستخدم مش موجود' });
-
-  getPwRequestsSheet_().appendRow([
-    Utilities.getUuid(), new Date(), username, makePwHash_(newPassword), 'قيد المراجعة'
-  ]);
   return json_({ ok: true });
 }
 
@@ -1177,9 +1223,15 @@ function listPwRequests_() {
   rows.shift();
   const usersRows = getUsersSheet_().getDataRange().getValues();
   const distNameByUsername_ = {};
+  // v359: الأدمن لازم يشوف رقم الموبايل المسجل (مقنّع) عشان يتأكد إن الطالب
+  // هو صاحب الحساب فعلاً قبل ما يوافق.
+  const phoneByUsername_ = {};
   usersRows.forEach(function (r) {
     const u = String(r[0] || '').trim().toLowerCase();
-    if (u) distNameByUsername_[u] = String(r[2] || '');
+    if (!u) return;
+    distNameByUsername_[u] = String(r[2] || '');
+    const ph = normalizePhone(r[4]);
+    phoneByUsername_[u] = ph.length >= 4 ? (ph.slice(0, 4) + '***' + ph.slice(-3)) : '';
   });
   const out = [];
   rows.forEach(function (r) {
@@ -1189,7 +1241,8 @@ function listPwRequests_() {
       id: String(r[0]),
       date: r[1] ? new Date(r[1]).toLocaleString('ar-EG') : '',
       username: username,
-      distName: distNameByUsername_[username.trim().toLowerCase()] || ''
+      distName: distNameByUsername_[username.trim().toLowerCase()] || '',
+      phoneMasked: phoneByUsername_[username.trim().toLowerCase()] || ''
     });
   });
   return out.reverse();
@@ -1988,6 +2041,7 @@ function userInfo_(username) {
       return {
         username: String(rows[i][0]).trim(),
         distName: String(rows[i][2] || ''),
+        distRegion: String(rows[i][3] || ''),
         phone: normalizePhone(rows[i][4]),
         status: String(rows[i][5] || '').trim()
       };
