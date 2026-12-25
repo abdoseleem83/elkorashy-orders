@@ -1390,7 +1390,20 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 /* نص يتحط كـargument جوه onclick="…": esc لوحدها مش كفاية لأن المتصفح
    بيفك &#39; لـ' قبل ما يشغّل الكود، فأي اسم فيه ' أو " كان بيكسر الزرار. */
 const jsArg=s=> esc(JSON.stringify(String(s??'')));
-function load(k,d){ try{const v=localStorage.getItem(k); return v?JSON.parse(v):d;}catch(e){return d;} }
+/* v16.76: كاش للقراءة — نفس المفتاح كان بيتقرا ويتفكّ من الأول في كل شاشة،
+   والمفاتيح الكبيرة (أصناف/شهور) بتوصل ٣٢٠ كيلو. الكاش بيتمسح لأي مفتاح
+   بيتكتب من جديد (save / المزامنة)، فمفيش بيانات قديمة. */
+const _loadCache_ = new Map();
+function loadInvalidate_(k){ try{ _loadCache_.delete(k); }catch(e){} }
+function load(k,d){
+  try{
+    if(_loadCache_.has(k)) return _loadCache_.get(k);
+    const v=localStorage.getItem(k);
+    const out = v? JSON.parse(v) : d;
+    _loadCache_.set(k,out);
+    return out;
+  }catch(e){ return d; }
+}
 /* مساحة المتصفح محدودة (٥-١٠ ميجا للموقع كله). التطبيق القديم كان شايل
    شهور المبيعات وأرصدة المخازن في نفس المساحة دي تحت مفاتيح cache: — وهي
    لسه موجودة بعد ما التطبيق اتغيّر، فالمساحة بتتملي والحفظ بيفشل بـ«تعذر
@@ -1550,6 +1563,7 @@ function save(k,v){
   if(failedLocalWrites.delete(k)) localWriteWarning();
   try{ if(SYNC_KEYS.indexOf(k)>=0) mirrorKey145_(k,str); }catch(e){}
   if(freed.n) toast('اتحفظ · اتفضى ' + fmtKB(freed.bytes) + ' من التطبيق القديم');
+  try{ loadInvalidate_(k); }catch(e){}
   try{ if(typeof bumpRev === 'function' && SYNC_KEYS.indexOf(k) >= 0) bumpRev(k); }catch(e){}
   return true;
 }
@@ -2659,6 +2673,7 @@ async function syncNow(quiet){
           }
         }
         if(SYNC_VARS[k]) SYNC_VARS[k](val);
+        loadInvalidate_(k);
         writeBase(k, val);                    // لقطة الأساس للدمج الجاي
       };
       let serverSanitized=false;
@@ -3200,6 +3215,7 @@ function flushLocalOnHide144_(){
     });
   }catch(e){}
 }
+window.addEventListener('storage', function(e){ try{ if(e && e.key) loadInvalidate_(e.key); }catch(x){} });
 window.addEventListener('pagehide', ()=>{
   try{
     const c = syncCfg(); if(!c.url) return;
@@ -12839,7 +12855,7 @@ html[data-embed="1"] body{padding-bottom:0!important}
   }
 })();
 /* v16.74 — رقم النسخة في الهيدر بيتكتب من مكان واحد، مش بالإيد */
-const REPORTS_VER_TXT_ = '16.75';
+const REPORTS_VER_TXT_ = '16.76';
 (function(){ try{ var el=document.getElementById('verNum'); if(el) el.textContent = 'v' + REPORTS_VER_TXT_; }catch(e){} })();
 </script>
 <!-- ===== نهاية v446 ===== -->

@@ -3044,7 +3044,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v511';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v512';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v361';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -12523,7 +12523,7 @@ function renderShortageView(){
 //   • الرقم السري بيتحقق منه السيرفر (adminLogin) — مفيش أي رقم متخزن في التطبيق
 //   • التقارير بتتحمّل عند الطلب بس (iframe) — فتح التطبيق ما بيتقلش
 // ═══════════════════════════════════════════════════════════════
-const REPORTS_VER_ = '1678';   // v16.70+: نفس ملف التقارير + إصلاح إشعار الإرسال التلقائي (بلوك v446)
+const REPORTS_VER_ = '1679';   // v16.70+: نفس ملف التقارير + إصلاح إشعار الإرسال التلقائي (بلوك v446)
 const REPORTS_CARDS_ = [
   { m:'sales',      name:'المبيعات',     icon:'repReceipt',   c:'#1E5FD0', bg:'rgba(30,95,208,.12)',  bd:'rgba(30,95,208,.30)' },
   { m:'warehouses', name:'المخازن',      icon:'repWarehouse', c:'#0E7C66', bg:'rgba(14,124,102,.12)', bd:'rgba(14,124,102,.30)' },
@@ -15408,10 +15408,13 @@ if('serviceWorker' in navigator){
     // لما نرفع تحديث فعلي، ويفضل ثابت طول ما النسخة هي هي.
     navigator.serviceWorker.register('sw.js?v=' + APP_BUILD, { updateViaCache: 'none' }).then(reg=>{
       swReg = reg;
-      // v371: مفيش تفعيل لوحده — النسخة الجديدة تستنى، والشريط الأزرق يظهر للموزّع
-      // وهو اللي يدوس «حدّث دلوقتي». كده مفيش تحديث بيحصل في نص شغل.
       wireUpdateBar371_(reg);
-      reg.update().catch(()=>{});
+      reg.update().then(()=>{
+        /* v512: لو التطبيق اتفتح من جديد ومفيش شغل مفتوح، النسخة الجديدة تتنفذ
+           لوحدها على طول من غير ما يدوس «حدّث دلوقتي». لو فيه شغل مفتوح،
+           coldStartUpdate_ بترجع false والشريط بيظهر زي ما هو. */
+        if(!coldStartUpdate_(reg)) wireUpdateBar371_(reg);
+      }).catch(()=>{});
     }).catch(()=>{});
   });
 
@@ -15457,6 +15460,27 @@ function openWorkGuard_(){
     if(document.querySelector('.modalbg,.modalcard,.sheet,.toolpanel')) return 'فيه نافذة مفتوحة';
   }catch(e){}
   return '';
+}
+/* v512: تحديث صامت عند الفتح من جديد.
+   بيرجع true لو بدأ التحديث (وبيعمل reload لوحده)، وfalse لو مش آمن
+   (فيه شغل مفتوح، أو التطبيق كان شغال في الخلفية مش فتح جديد). */
+function coldStartUpdate_(reg){
+  try{
+    if(!reg || !reg.waiting) return false;
+    if(!navigator.serviceWorker || !navigator.serviceWorker.controller) return false;
+    let cold = true;
+    try{ const n = performance.getEntriesByType('navigation')[0]; cold = !n || n.type === 'navigate'; }catch(e){ cold = true; }
+    if(!cold) return false;
+    if(document.visibilityState !== 'visible') return false;
+    if(openWorkGuard_()) return false;
+    let done = null; try{ done = sessionStorage.getItem('elk_sw_reloaded'); }catch(e){}
+    if(done === APP_BUILD) return false;
+    try{ sessionStorage.setItem('elk_sw_reloaded', APP_BUILD); }catch(e){}
+    try{ showToast('بيتحدث التطبيق…', 2000); }catch(e){}
+    try{ reg.waiting.postMessage({ type:'SKIP_WAITING' }); }catch(e){}
+    setTimeout(function(){ try{ window.location.reload(); }catch(e){} }, 300);
+    return true;
+  }catch(e){ return false; }
 }
 function autoUpdate394_(why){
   // v411: بقى مفيش تحديث تلقائي خالص — التحديث بيحصل بضغطة الموزّع بس.
