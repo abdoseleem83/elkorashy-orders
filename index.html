@@ -7769,8 +7769,10 @@ async function buildShortageImageGroup(order, groupKey, opts){
     footBg:'#F7FAFD', footFg:'#002050'
   };
 
-  const th  = 'border:1px solid ' + T.thBorder + ';background:' + T.thBg + ';color:' + T.thColor + ';font-weight:' + (variant===4?'900':T.thWeight) + ';font-size:' + (variant===4?'16.6px':'13.4px') + ';padding:' + (variant===4?'8px 4px':'10px 8px') + ';text-align:center;line-height:1.3;';
-  const tdi = 'border-bottom:1px solid ' + T.rowBorder + ';padding:' + (variant===4?'5px 3px':'8px') + ';font-size:14.2px;vertical-align:middle;'
+  // v492: ورقة النواقص بقت بلوكين × ٣ أعمدة ومسافات أضيق — الشكل المضغوط للنواقص بس
+  const COMPACT_ = (!withPrice && variant === 4);
+  const th  = 'border:1px solid ' + T.thBorder + ';background:' + T.thBg + ';color:' + T.thColor + ';font-weight:' + (variant===4?'900':T.thWeight) + ';font-size:' + (COMPACT_?'12.6px':(variant===4?'16.6px':'13.4px')) + ';padding:' + (COMPACT_?'4px 2px':(variant===4?'8px 4px':'10px 8px')) + ';text-align:center;line-height:1.2;';
+  const tdi = 'border-bottom:1px solid ' + T.rowBorder + ';padding:' + (COMPACT_?'2px 2px':(variant===4?'5px 3px':'8px')) + ';font-size:' + (COMPACT_?'12.4px':'14.2px') + ';vertical-align:middle;'
             + (variant === 3 ? 'border-left:1px solid ' + T.rowBorder + ';' : '')
             + (variant === 4 ? 'border-left:1px solid #EDF2F7;' : '');
 
@@ -7783,16 +7785,17 @@ async function buildShortageImageGroup(order, groupKey, opts){
     if(/اكسسوار|اكسا/.test(n)) return '#1D5FA8';
     return '#475569';
   };
-  const sectionRow_ = function(m){
-    const si = secInfo_.get(m) || { qtyText:'', money:0, count:0 };
+  const sectionRow_ = function(m, localInfo, cont){
+    const si = (localInfo && localInfo.get(m)) || secInfo_.get(m) || { qtyText:'', money:0, count:0 };
+    const mLabel = cont ? (String(m) + ' (تكملة)') : String(m);
     const chip = (txt, strong) => '<span style="font-size:' + (strong?'14px':'13px') + ';font-weight:800;' + num + 'color:' + T.secFg + ';background:' + (variant===1?'#fff':'transparent') + ';border:' + (variant===1?'none':'1px solid ' + T.secBorder) + ';border-radius:6px;padding:' + (variant===1?'3px 9px':'4px 10px') + ';">' + txt + '</span>';
     if(variant === 4){
       const c = secColor_(m);
       return '<tr><td colspan="' + COLS + '" style="padding:0;border:none;">'
-        + '<div style="display:flex;align-items:center;gap:10px;background:' + c + ';color:#FFFFFF;font-weight:900;font-size:17.4px;padding:7px 12px;margin-top:10px;border-radius:4px;">'
-        + (logoOf_(m) ? '<img src="' + logoOf_(m) + '" style="height:26px;width:auto;background:#fff;border-radius:4px;padding:2px 7px;margin-left:12px;object-fit:contain;">' : '')
-        + '<span style="flex:1;margin:0 6px;white-space:nowrap;">' + esc(m) + '</span>'
-        + (si.qtyText ? '<span style="font-size:13.6px;font-weight:800;color:#EAF2FB;">' + esc(si.qtyText) + '</span>' : '')
+        + '<div style="display:flex;align-items:center;gap:' + (COMPACT_?'6px':'10px') + ';background:' + c + ';color:#FFFFFF;font-weight:900;font-size:' + (COMPACT_?'13px':'17.4px') + ';padding:' + (COMPACT_?'4px 8px':'7px 12px') + ';margin-top:' + (COMPACT_?'5px':'10px') + ';border-radius:4px;">'
+        + (logoOf_(m) ? '<img src="' + logoOf_(m) + '" style="height:' + (COMPACT_?'17px':'26px') + ';width:auto;background:#fff;border-radius:4px;padding:2px 7px;margin-left:12px;object-fit:contain;">' : '')
+        + '<span style="flex:1;margin:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(mLabel) + '</span>'
+        + (si.qtyText ? '<span style="font-size:' + (COMPACT_?'11.4px':'13.6px') + ';font-weight:800;color:#EAF2FB;white-space:nowrap;">' + esc(si.qtyText) + '</span>' : '')
         + (withPrice && si.money ? '<span style="font-size:15.6px;font-weight:900;color:#FFFFFF;' + num + '">' + fmtMoney_(si.money) + ' ج.م</span>' : '')
         + '</div></td></tr>';
     }
@@ -7827,7 +7830,7 @@ async function buildShortageImageGroup(order, groupKey, opts){
   const colorRow_ = function(label){
     if(variant === 4){
       return '<tr><td colspan="' + COLS + '" style="padding:0;border:none;">'
-        + '<div style="padding:7px 10px 3px;font-size:13.4px;font-weight:800;color:#000000;">' + esc(label) + '</div>'
+        + '<div style="padding:' + (COMPACT_?'3px 6px 1px':'7px 10px 3px') + ';font-size:' + (COMPACT_?'11.4px':'13.4px') + ';font-weight:800;color:#000000;">' + esc(label) + '</div>'
         + '</td></tr>';
     }
     if(variant === 2){
@@ -7873,16 +7876,16 @@ async function buildShortageImageGroup(order, groupKey, opts){
           const id = shapeIdOfItem_(it), d = id && SHAPE_DATA_[id];
           const lg = sectorLogo_(groupOfMain_((it && it.main) || '')), d2 = lg && LOGO_DATA_[lg];
           const src = d || d2;
-          return src ? '<img src="' + src + '" style="width:34px;height:23px;object-fit:contain;background:#fff;border:1px solid #DCE4EC;border-radius:3px;flex:none;margin-left:4px;">' : '';
+          return src ? '<img src="' + src + '" style="width:' + (COMPACT_?'24px':'34px') + ';height:' + (COMPACT_?'16px':'23px') + ';object-fit:contain;background:#fff;border:1px solid #DCE4EC;border-radius:3px;flex:none;margin-left:3px;">' : '';
         })()
       : rowShapePdf_(it);
-    const nmSize = variant === 4 ? '20px' : '14.6px';
-    const qtSize = variant === 4 ? '20px' : '14.6px';
+    const nmSize = COMPACT_ ? '13.6px' : (variant === 4 ? '20px' : '14.6px');
+    const qtSize = COMPACT_ ? '14.6px' : (variant === 4 ? '20px' : '14.6px');
     const prSize = variant === 4 ? '19px' : '14.2px';
     const ttSize = variant === 4 ? '20px' : '14.8px';
     const nameCell_ = '<td style="' + tdi + '"><div style="display:flex;align-items:center;gap:' + (variant===4?'2px':'8px') + ';">' + shapeHtml
       + '<span style="flex:1;' + (variant===4?'width:100%;':'') + 'font-weight:' + (variant===4?'900':'800') + ';font-size:' + nmSize + ';color:' + nameClr + ';line-height:1.3;">' + esc(it.name || it.product)
-      + ((it.color && !hideColor) ? ' <span style="color:#6B7A8C;font-size:' + (variant===4?'13px':'12.4px') + ';font-weight:800;">- ' + esc(it.color) + '</span>' : '') + unNote + '</span>'
+      + ((it.color && !hideColor) ? ' <span style="color:#6B7A8C;font-size:' + (COMPACT_?'10.6px':(variant===4?'13px':'12.4px')) + ';font-weight:800;">- ' + esc(it.color) + '</span>' : '') + unNote + '</span>'
       + badge + '</div></td>';
     // v458: ورقة النواقص — ٣ أعمدة بس: الصنف / الكمية المطلوبة / النوع. من غير رقم سطر ولا أي حاجة عن الرصيد.
     if(!withPrice){
@@ -8088,6 +8091,33 @@ async function buildShortageImageGroup(order, groupKey, opts){
       ;
   };
 
+  // ═══ v492: ورقة النواقص = بلوكين جنب بعض، كل بلوك ٣ أعمدة (الصنف / الكمية المطلوبة / النوع) ═══
+  const splitBlocks_ = function(entries){
+    const total = entries.filter(e=>e.t==='item').length;
+    if(!COMPACT_ || total < 8) return null;
+    const half = Math.ceil(total/2);
+    // النص الأول من الأصناف فوق-تحت في البلوك الأول، والباقي في التاني (أكثف ورقة ممكنة)
+    let cut = entries.length, c = 0;
+    for(let i=0;i<entries.length;i++){
+      if(entries[i].t==='item'){ c++; if(c===half){ cut = i+1; break; } }
+    }
+    while(cut < entries.length && entries[cut].t==='color') cut++;
+    if(cut<=0 || cut>=entries.length) return null;
+    const left = entries.slice(0,cut);
+    let right = entries.slice(cut);
+    // لو البلوك التاني بدأ بأصناف من نفس قطاع البلوك الأول، نكتبله عنوان «تكملة» عشان ما يبقاش معلّق
+    if(right.length && right[0].t === 'item'){
+      right = [{ t:'main', v: right[0].v.main, cont:true }].concat(right);
+    }
+    return [left, right];
+  };
+  const headRow_ = '<thead><tr>'
+    + (withPrice ? '<th style="' + th + '">م</th>' : '')
+    + '<th style="' + th + 'text-align:right;">الصنف</th>'
+    + '<th style="' + th + '">' + (withPrice ? 'الكمية' : 'الكمية المطلوبة') + '</th>'
+    + (withPrice ? '<th style="' + th + '">سعر الوحدة</th><th style="' + th + '">الإجمالي</th>' : '<th style="' + th + '">النوع</th>')
+    + '</tr></thead>';
+
   const blobs = [];
   let seqNo = 0;
   for(let p=0; p<pages.length; p++){
@@ -8095,12 +8125,56 @@ async function buildShortageImageGroup(order, groupKey, opts){
     const isLast = (p === pages.length - 1);
 
     let body = '';
-    page.forEach(e=>{
-      body += e.t === 'main' ? sectionRow_(e.v)
-        : e.t === 'color' ? colorRow_(e.v)
-        : itemRow_(e.v, seqNo, !!e.hideColor);
-      if(e.t === 'item') seqNo++;
-    });
+    const blocks_ = splitBlocks_(page);
+    if(!blocks_){
+      page.forEach(e=>{
+        body += e.t === 'main' ? sectionRow_(e.v)
+          : e.t === 'color' ? colorRow_(e.v)
+          : itemRow_(e.v, seqNo, !!e.hideColor);
+        if(e.t === 'item') seqNo++;
+      });
+    }
+    let tableHtml_;
+    if(blocks_){
+      // الترتيب: البلوك الأول (شمال) بياخد النص الأول من الأصناف فوق-تحت، وبعده البلوك التاني (يمين)
+      const cols2_ = ['auto','72px','52px'];
+      tableHtml_ = '<div style="display:flex;gap:10px;align-items:flex-start;direction:ltr;margin-top:8px;">'
+        + blocks_.map(function(b){
+            let bt = '', sq = 0;
+            // إجمالي كل قطاع جوه البلوك نفسه (القطاع اللي بيتقسم بين البلوكين يبان مجموعه في كل نص)
+            const loc_ = new Map();
+            b.forEach(function(e){
+              if(e.t !== 'item') return;
+              const m = e.v.main, cur = loc_.get(m) || { rolls:0, rods:0, money:0, count:0 };
+              cur.rolls += Number(e.v.rollQty)||0; cur.rods += Number(e.v.rodQty)||0;
+              cur.money += storedLineTotal_(e.v)||0; cur.count++;
+              loc_.set(m, cur);
+            });
+            const locTxt_ = new Map();
+            loc_.forEach(function(v,k){
+              const parts = [];
+              if(v.rolls>0) parts.push(Math.round(v.rolls*10)/10 + ' لفة');
+              if(v.rods>0) parts.push(Math.round(v.rods*10)/10 + ' عود');
+              locTxt_.set(k, { qtyText: parts.join(' + '), money: roundMoney_(v.money), count: v.count });
+            });
+            b.forEach(function(e){
+              bt += e.t === 'main' ? sectionRow_(e.v, locTxt_, !!e.cont)
+                : e.t === 'color' ? colorRow_(e.v)
+                : itemRow_(e.v, sq, !!e.hideColor);
+              if(e.t === 'item') sq++;
+            });
+            return '<div style="flex:1;min-width:0;direction:rtl;padding-bottom:3px;">'
+              + '<table style="width:100%;border-collapse:collapse;table-layout:fixed;border-bottom:1px solid ' + T.rowBorder + ';">'
+              + '<colgroup>' + cols2_.map(function(w){ return '<col style="width:' + w + ';">'; }).join('') + '</colgroup>'
+              + headRow_ + '<tbody>' + bt + '</tbody></table>'
+              + '<div style="height:6px;"></div></div>';
+          }).join('')
+        + '</div>';
+    } else {
+      tableHtml_ = '<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:12px;">'
+        + '<colgroup>' + colW.map(function(w){ return '<col style="width:' + w + ';">'; }).join('') + '</colgroup>'
+        + headRow_ + '<tbody>' + body + '</tbody></table>';
+    }
     const wrap = document.createElement('div');
     wrap.style.position='fixed'; wrap.style.top='-9999px'; wrap.style.left='-9999px';
     wrap.style.width = withPrice ? '1180px' : '900px';
@@ -8115,18 +8189,7 @@ async function buildShortageImageGroup(order, groupKey, opts){
     <div style="padding:${variant===3?22:(variant===4?16:26)}px ${variant===3?22:(variant===4?18:30)}px ${variant===4?16:24}px;">
       ${variant===4?'<div style="border:1px solid #DDE3EA;padding:14px;">':''}
       ${headHtml_(p)}
-      <table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:12px;">
-        <colgroup>${colW.map(w=>`<col style="width:${w};">`).join('')}</colgroup>
-        <thead>
-          <tr>
-            ${withPrice ? `<th style="${th}">م</th>` : ''}
-            <th style="${th}text-align:right;">الصنف</th>
-            <th style="${th}">${withPrice ? 'الكمية' : 'الكمية المطلوبة'}</th>
-            ${withPrice ? `<th style="${th}">سعر الوحدة</th><th style="${th}">الإجمالي</th>` : `<th style="${th}">النوع</th>`}
-          </tr>
-        </thead>
-        <tbody>${body}</tbody>
-      </table>
+      ${tableHtml_}
       ${(variant === 4 && rows.some(r=>String(r.unitType||'').trim()==='عود')) ? `<div style="margin-top:8px;font-size:12.6px;color:#5A4A16;font-weight:800;"><span style="display:inline-block;width:16px;height:11px;background:#FFF0C2;border:1px solid #E5CD85;border-radius:2px;margin-left:6px;vertical-align:middle;"></span>الصفوف الملوّنة = مطلوبة بالعود</div>` : ''}
       ${isLast ? footHtml_() : ''}
       ${(isLast && unCount_) ? (variant === 4
