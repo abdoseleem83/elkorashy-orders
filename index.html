@@ -948,19 +948,19 @@ html[data-theme="dark"] .shq-stick{background:#0B1220;}
 .shq-reset{padding:5px 9px;font-size:11.5px;border-radius:9px;}
 
 /* ═══ v503: عناوين مجموعات الأصناف جوه القطاع — الطلب · النواقص · الجرد ═══ */
-.famsec{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 2px;padding:7px 10px;border-radius:10px;background:#EEF3FA;border:1px solid var(--line);border-inline-start:3px solid #0B3D91;}
-.famsec b{font-size:13px;font-weight:900;color:var(--navy);}
-.famsec small{font-size:11.5px;font-weight:800;color:var(--muted);}
-html[data-theme="dark"] .famsec{background:#122A4A;border-color:#24406B;}
-html[data-theme="dark"] .famsec b{color:#EAF2FF;}
-.shq-sec{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 0;padding:7px 10px;border-radius:10px;background:#EEF3FA;border:1px solid var(--line);border-inline-start:3px solid #0B3D91;}
-.shq-sec b{font-size:12.6px;font-weight:900;color:var(--navy);}
-.shq-sec small{font-size:11.2px;font-weight:800;color:var(--muted);}
-.shq-sec.main{background:#E3ECF9;border-inline-start-color:#0B1B36;}
+.famsec{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 2px;padding:8px 11px;border-radius:10px;background:linear-gradient(135deg,#1E5BD8,#0B3D91);border:1px solid #0B3D91;box-shadow:0 3px 10px -4px rgba(11,61,145,.55);}
+.famsec b{font-size:13.4px;font-weight:900;color:#fff;letter-spacing:.2px;}
+.famsec small{font-size:11px;font-weight:900;color:#0B3D91;background:#fff;border-radius:999px;padding:2px 8px;white-space:nowrap;}
+html[data-theme="dark"] .famsec{background:linear-gradient(135deg,#2A63C8,#123A78);border-color:#24406B;}
+html[data-theme="dark"] .famsec b{color:#fff;}
+.shq-sec{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 0;padding:8px 11px;border-radius:10px;background:linear-gradient(135deg,#1E5BD8,#0B3D91);border:1px solid #0B3D91;box-shadow:0 3px 10px -4px rgba(11,61,145,.55);}
+.shq-sec b{font-size:12.8px;font-weight:900;color:#fff;}
+.shq-sec small{font-size:10.8px;font-weight:900;color:#0B3D91;background:#fff;border-radius:999px;padding:2px 8px;white-space:nowrap;}
+.shq-sec.main{background:linear-gradient(135deg,#0B1B36,#0B3D91);border-color:#0B1B36;}
 .shq-sec.main b{font-size:13.4px;}
-html[data-theme="dark"] .shq-sec{background:#122A4A;border-color:#24406B;}
-html[data-theme="dark"] .shq-sec.main{background:#173257;border-inline-start-color:#6CBFFF;}
-html[data-theme="dark"] .shq-sec b{color:#EAF2FF;}
+html[data-theme="dark"] .shq-sec{background:linear-gradient(135deg,#2A63C8,#123A78);border-color:#24406B;}
+html[data-theme="dark"] .shq-sec.main{background:linear-gradient(135deg,#0B1B36,#123A78);border-color:#6CBFFF;}
+html[data-theme="dark"] .shq-sec b{color:#fff;}
 .shq-chipwrap{overflow:hidden;padding-top:10px;}
 /* ═══ v468 — شاشة الجرد الأصلية (نفس لغة شاشة النواقص) ═══ */
 .invwrap{padding-bottom:110px;}
@@ -2651,7 +2651,10 @@ html[data-theme="dark"] .sh-empty{background:var(--surface2,#16213A);border-colo
   .productgrid.listmode .pc-circ b{font-size:11.5px!important;}
   .productgrid.listmode .pc-circ .pc-circ-lbl{font-size:7.5px!important;}
   .productgrid.listmode .pc-circ i{font-size:8px!important;}
-  .productgrid.listmode .pt-name{font-size:11.4px!important;line-height:1.45!important;min-height:0!important;-webkit-line-clamp:5!important;}
+  .productgrid.listmode .pcard.pt .pt-name{font-size:11px!important;line-height:1.42!important;min-height:0!important;
+    display:block!important;-webkit-line-clamp:unset!important;-webkit-box-orient:unset!important;
+    overflow:visible!important;text-overflow:clip!important;word-break:break-word!important;overflow-wrap:anywhere!important;
+    margin:6px 2px 6px!important;}
   .productgrid.listmode .pcard.pt .pt-av{white-space:normal!important;font-size:8.6px!important;line-height:1.35!important;padding:3px 3px!important;width:calc(100% + 10px)!important;margin:auto -5px 0!important;letter-spacing:0!important;}
 }
 </style>
@@ -3012,7 +3015,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v504';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v505';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v361';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
