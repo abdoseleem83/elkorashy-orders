@@ -2992,7 +2992,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v492';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v493';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v358';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -7832,7 +7832,7 @@ async function buildShortageImageGroup(order, groupKey, opts){
       if(COMPACT_){
         // v492: سطر اللون ليه خلفية فاتحة تفصله عن أصناف اللون اللي قبله (خفيفة عشان الطباعة أبيض وأسود)
         return '<tr><td colspan="' + COLS + '" style="padding:0;border:none;">'
-          + '<div style="padding:2px 6px;font-size:11.4px;font-weight:900;color:#1F2937;background:#EDF1F6;border-top:1px solid #D5DEE8;border-bottom:1px solid #D5DEE8;">' + esc(label) + '</div></td></tr>';
+          + '<div style="padding:3px 6px;font-size:11.8px;font-weight:900;color:#12293F;background:#D8E2EE;border-top:1.5px solid #A7BACD;border-bottom:1.5px solid #A7BACD;">' + esc(label) + '</div></td></tr>';
       }
       return '<tr><td colspan="' + COLS + '" style="padding:0;border:none;">'
         + '<div style="padding:' + (COMPACT_?'3px 6px 1px':'7px 10px 3px') + ';font-size:' + (COMPACT_?'11.4px':'13.4px') + ';font-weight:800;color:#000000;">' + esc(label) + '</div>'
