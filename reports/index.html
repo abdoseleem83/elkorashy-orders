@@ -1395,6 +1395,30 @@ const jsArg=s=> esc(JSON.stringify(String(s??'')));
    بيتكتب من جديد (save / المزامنة)، فمفيش بيانات قديمة. */
 const _loadCache_ = new Map();
 function loadInvalidate_(k){ try{ _loadCache_.delete(k); }catch(e){} }
+/* v16.77: تحميل مؤجّل للمفاتيح الكبيرة — المفتاح ما بيتفكّش غير أول ما حد
+   يقرا منه فعلًا. الافتتاح كان بيفكّ ٣٫٥ ميجا كلها، وأغلبها مش محتاجها
+   الشاشة اللي فتحت. البروكسي بيشتغل زي القيمة الأصلية بالظبط في القراءة
+   والكتابة واللوب والـJSON. */
+function lazyLoad_(k, d){
+  let real = null, ready = false;
+  const mat = ()=>{ if(!ready){ ready = true; real = load(k, d); } return real; };
+  const target = Array.isArray(d) ? [] : {};
+  try{
+    return new Proxy(target, {
+      get(t, p){ const r = mat(); const v = r[p]; return (typeof v === 'function') ? v.bind(r) : v; },
+      set(t, p, v){ mat()[p] = v; return true; },
+      deleteProperty(t, p){ try{ delete mat()[p]; }catch(e){} return true; },
+      has(t, p){ return p in mat(); },
+      ownKeys(){ return Reflect.ownKeys(mat()); },
+      getOwnPropertyDescriptor(t, p){
+        const dd = Object.getOwnPropertyDescriptor(mat(), p);
+        if(dd) dd.configurable = true;
+        return dd;
+      },
+      getPrototypeOf(){ return Object.getPrototypeOf(mat()); }
+    });
+  }catch(e){ return load(k, d); }
+}
 function load(k,d){
   try{
     if(_loadCache_.has(k)) return _loadCache_.get(k);
@@ -1594,7 +1618,7 @@ function closeSheet(){ $('#overlay').classList.remove('show'); }
 $('#overlay').addEventListener('click', e=>{ if(e.target.id==='overlay') closeSheet(); });
 
 // shared data
-let items = load('items_v1', []);
+let items = lazyLoad_('items_v1', []);
 let itemsByName = {}; items.forEach(i=>{ itemsByName[i.name]=i; });
 let gvcodes = load('gvcodes_v1', []);
 let units = load('units_v1', ['لفة','عود','متر','كرتونة','قطعة','كيلو','كيس']);
@@ -1610,13 +1634,13 @@ let whShortage = load('whShortage_v1', {}); // {whId:{itemName:{needed,note}}}
 let ordMap = load('ordMap_v1', {});        // اسمنا(مطبّع) -> اسمهم في برنامج الطلبات، '' = تجاهل
 let customers = load('customers_v1', []);
 let monthlySales = load('monthlySales_v1', {});
-let monthlySector = load('monthlySector_v1', {});
+let monthlySector = lazyLoad_('monthlySector_v1', {});
 // تفصيل الأبواب لكل شهر: {شهر: {عميل: {صنف: {qty, val, code}}}}
-let monthlyDoors = load('monthlyDoors_v1', {});
+let monthlyDoors = lazyLoad_('monthlyDoors_v1', {});
 /* مبيعات كل عميل حسب المخزن: الشهر ← العميل ← مخزن(t طنطا / a اسكندرية / o تانية) ← المجموعة ← القيمة.
    بتتستخدم لتقسيم «مبيعات جملة» لصف لكل مخزن في تقارير الموزعين. */
-let monthlyWh = load('monthlyWh_v1', {});
-let monthlyItems = load('monthlyItems_v1', {});      // الشهر ← الصنف ← {qty,val}
+let monthlyWh = lazyLoad_('monthlyWh_v1', {});
+let monthlyItems = lazyLoad_('monthlyItems_v1', {});      // الشهر ← الصنف ← {qty,val}
 let salesArchive = load('salesArchive_v1', []);      // شهور مؤرشفة — برّه التقارير
 let custAlias = load('custAlias_v1', {});            // اسم قديم ← الاسم الجديد بعد الدمج
 let secCfg = load('secCfg_v1', {});                  // القطاع ← {name: اسم بديل, hide: مخفي}
@@ -12855,7 +12879,7 @@ html[data-embed="1"] body{padding-bottom:0!important}
   }
 })();
 /* v16.74 — رقم النسخة في الهيدر بيتكتب من مكان واحد، مش بالإيد */
-const REPORTS_VER_TXT_ = '16.76';
+const REPORTS_VER_TXT_ = '16.78';
 (function(){ try{ var el=document.getElementById('verNum'); if(el) el.textContent = 'v' + REPORTS_VER_TXT_; }catch(e){} })();
 </script>
 <!-- ===== نهاية v446 ===== -->

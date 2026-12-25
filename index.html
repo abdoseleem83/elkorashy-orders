@@ -3044,7 +3044,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v514';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v515';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v361';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -12523,7 +12523,7 @@ function renderShortageView(){
 //   • الرقم السري بيتحقق منه السيرفر (adminLogin) — مفيش أي رقم متخزن في التطبيق
 //   • التقارير بتتحمّل عند الطلب بس (iframe) — فتح التطبيق ما بيتقلش
 // ═══════════════════════════════════════════════════════════════
-const REPORTS_VER_ = '1679';   // v16.70+: نفس ملف التقارير + إصلاح إشعار الإرسال التلقائي (بلوك v446)
+const REPORTS_VER_ = '1681';   // v16.70+: نفس ملف التقارير + إصلاح إشعار الإرسال التلقائي (بلوك v446)
 const REPORTS_CARDS_ = [
   { m:'sales',      name:'المبيعات',     icon:'repReceipt',   c:'#1E5FD0', bg:'rgba(30,95,208,.12)',  bd:'rgba(30,95,208,.30)' },
   { m:'warehouses', name:'المخازن',      icon:'repWarehouse', c:'#0E7C66', bg:'rgba(14,124,102,.12)', bd:'rgba(14,124,102,.30)' },
