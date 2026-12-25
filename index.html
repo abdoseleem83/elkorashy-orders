@@ -3044,7 +3044,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v512';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v514';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v361';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -15472,16 +15472,31 @@ function coldStartUpdate_(reg){
     try{ const n = performance.getEntriesByType('navigation')[0]; cold = !n || n.type === 'navigate'; }catch(e){ cold = true; }
     if(!cold) return false;
     if(document.visibilityState !== 'visible') return false;
+    /* v514: لو التطبيق لسه ما رسمش الهيكل (لسه على اللوجو)، ممنوع نعمل
+       reload — عشان ما نفضلش نلف على نفس اللوجو. */
+    try{ const sh = document.getElementById('app'); if(!sh || !sh.children.length) return false; }catch(e){ return false; }
+    /* v514: مخرج طوارئ يدوي لو أي حاجة علّقت: افتح اللينك بـ?noupdate */
+    try{ if(/[?&]noupdate/.test(location.search)) return false; }catch(e){}
     if(openWorkGuard_()) return false;
-    let done = null; try{ done = sessionStorage.getItem('elk_sw_reloaded'); }catch(e){}
-    if(done === APP_BUILD) return false;
-    try{ sessionStorage.setItem('elk_sw_reloaded', APP_BUILD); }catch(e){}
+    /* v514: مرة واحدة بس في الجلسة كلها — مش مرة لكل نسخة. لو حصل أي التباس
+       بين نسخة الـservice worker والصفحة، العدّاد ده بيمنع أي حلقة تحديث
+       (وهي اللي كانت بتخلي التطبيق يفضل واقف على اللوجو). */
+    let n = 0; try{ n = parseInt(sessionStorage.getItem('elk_sw_autoreload')||'0',10)||0; }catch(e){}
+    if(n >= 1) return false;
+    try{ sessionStorage.setItem('elk_sw_autoreload', String(n+1)); }catch(e){}
     try{ showToast('بيتحدث التطبيق…', 2000); }catch(e){}
-    try{ reg.waiting.postMessage({ type:'SKIP_WAITING' }); }catch(e){}
-    setTimeout(function(){ try{ window.location.reload(); }catch(e){} }, 300);
+    let done = false;
+    const go = ()=>{ if(done) return; done = true; try{ window.location.reload(); }catch(e){} };
+    /* بنستنى الـservice worker الجديد ياخد السيطرة فعلًا، وبعدها بنعيد التحميل.
+       قبل كده كنا بنعمل reload بعد ٣٠٠ مللي على طول — على موبايل بطيء ده كان
+       بيعيد تحميل الصفحة القديمة نفسها قبل ما النسخة الجديدة تشتغل. */
+    try{ navigator.serviceWorker.addEventListener('controllerchange', go, {once:true}); }catch(e){}
+    try{ reg.waiting.postMessage({ type:'SKIP_WAITING' }); }catch(e){ return false; }
+    setTimeout(go, 4000);
     return true;
   }catch(e){ return false; }
 }
+
 function autoUpdate394_(why){
   // v411: بقى مفيش تحديث تلقائي خالص — التحديث بيحصل بضغطة الموزّع بس.
   // لو عدّى التحديث مرتين، بنجبره بشاشة مش بتتقفل.
