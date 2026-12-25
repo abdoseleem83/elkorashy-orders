@@ -2082,6 +2082,12 @@ function doGetInner_(e) {
   // الكتالوج مفتوح للكل (أسعار عامة، مفيش بيانات شخصية فيه)
   if (action === 'catalog') {
     const catPayload = buildCatalogPayload_();
+    // v359: نسب الخصم الداخلية مش بتطلع للي مش مسجّل دخول — التطبيق بيبعتها
+    // أصلاً من v404 (السعر واحد للكل)، فمفيش أي عميل محتاجها.
+    const _catTok = e.parameter.token || '';
+    if (!isValidAdminToken_(_catTok) && !isValidManageToken_(_catTok) && !userFromToken_(_catTok)) {
+      try { delete catPayload.discounts; } catch (x) {}
+    }
     // v482: الرد المضغوط — نفس البيانات بالحرف بس بمساحة أقل (~٥٠٪ أوفر).
     // التطبيق بيطلبه بـ packed=1، ولو النسخة القديمة من التطبيق طلبت عادي
     // بترجع الشكل القديم زي ما هو (مافيش كسر للخلف).
