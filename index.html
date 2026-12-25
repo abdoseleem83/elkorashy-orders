@@ -2992,7 +2992,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v500';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v501';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v359';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -4076,13 +4076,23 @@ async function loadCatalog(){
   }
   render();
 
+  // v501: الكتالوج بقى محتاج توكن. قبل الدخول مفيش توكن، فمفيش داعي لنداء
+  // بيرجع مرفوض: بنكمل بالكتالوج المحفوظ على الجهاز، وأول ما الموزع يدخل
+  // بنعيد التحميل بتوكنه (شوف نداء loadCatalog بعد نجاح الدخول).
+  const catTok_ = (getAdminToken() || getManageToken() || getUserToken() || '');
+  if(!catTok_){
+    state.catalogLoading = false;
+    render();
+    return;
+  }
+
   try{
     // ⚠️ من غير حد زمني، لو النت ضعيف أو الإشارة واقعة، الـ fetch ممكن يفضل
     // معلّق لوقت طويل من غير ما ينجح أو يفشل — وده اللي بيبان للموزع وكأن
     // التطبيق "واقف مش راضي يفتح". بنحط حد أقصى ١٥ ثانية.
     const controller = new AbortController();
     const timeoutId = setTimeout(()=>controller.abort(), 15000);
-    const rawCat = await apiGet('catalog', {token: (getAdminToken() || getManageToken() || ''), packed:1}, {signal: controller.signal});
+    const rawCat = await apiGet('catalog', {token: catTok_, packed:1, build: String(APP_BUILD).replace(/\D/g,'')}, {signal: controller.signal});
     const data = unpackCatalogPayload_(rawCat);
     if(data&&data.code==='AVAILABILITY_UNCERTAIN'){startStockReview_();try{localStorage.setItem('qurashi_availability_review_v1','true');}catch(e){}throw new Error('AVAILABILITY_UNCERTAIN');}
     clearTimeout(timeoutId);
@@ -5492,6 +5502,7 @@ async function submitLogin(){
     if(asText(data.distPhone)) state.distPhone = asText(data.distPhone);
     saveProfile();
     state.authPassword='';
+    loadCatalog();            // v501: الكتالوج محتاج توكن — بنحمّله بتوكن الموزع بعد الدخول
     checkForResumableDraft(); // 🛒 لو في مسودة محفوظة، نعرض إشعار بعد الدخول مباشرة
     ensurePushRegistered();
     flushOfflineQueue_(); // Refresh local count only; never send on login.

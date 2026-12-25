@@ -62,6 +62,12 @@ const LOGIN_MAX_FAILS = 5;
 // أي حد يضرب ٥ PIN غلط ويقفل الدخول على الإدارة كلها. الحد الأعلى بيسيب
 // الحماية من التخمين ويكسّر تعطيل الدخول المتكرر.
 const ADMIN_LOGIN_MAX_FAILS = 25;
+
+// v359: الكتالوج بقى محتاج توكن. المهلة: النسخ القديمة من التطبيق (اللي مش
+// بتبعت build) تفضل شغالة من غير توكن لحد ما تتحدّث لوحدها.
+// 🔻 بعد أسبوعين-تلاتة من النشر (لما كل الأجهزة تتحدّث) غيّر الرقم ده لـ 0 —
+// سطر واحد بس — وساعتها الكتالوج هيطلب توكن من الكل.
+const CATALOG_TOKEN_MIN_BUILD = 500;
 const LOGIN_LOCK_SECONDS = 15 * 60;   // ١٥ دقيقة
 
 // حد إجمالي لطلبات "تسجيل حساب جديد" في نفس النافذة الزمنية — بدون ده أي حد
@@ -232,6 +238,22 @@ function isValidAdminToken_(token) {
 function isValidManageToken_(token) {
   return verifyToken_(token, 'manage') !== null || isValidAdminToken_(token);
 }
+// v359: تحقق خفيف من توكن الموزّع — التوقيع والصلاحية بس، من غير قراءة شيت
+// المستخدمين. بيستخدم في الكتالوج (بيتنده مع كل فتح للتطبيق) عشان ما نبطّأش
+// الفتح. العمليات الحسّاسة لسه بتستخدم userFromToken_ الكامل.
+function isValidUserTokenLight_(token) {
+  try {
+    const t = String(token || '');
+    const dot = t.indexOf('.');
+    if (dot < 1) return false;
+    const payload = b64uDecode_(t.slice(0, dot));
+    if (hmacB64u_(payload) !== t.slice(dot + 1)) return false;
+    if (payload.indexOf('user2|') !== 0) return false;
+    const s = JSON.parse(b64uDecode_(payload.slice(6)));
+    return typeof s.u === 'string' && !!s.u && typeof s.e === 'number' && Date.now() < s.e;
+  } catch (e) { return false; }
+}
+
 /** بيرجّع اسم المستخدم لو التوكن توكن موزّع صالح، أو null. */
 function userFromToken_(token) {
   const u = verifyToken_(token, 'user');
@@ -2082,12 +2104,17 @@ function doGetInner_(e) {
   // الكتالوج مفتوح للكل (أسعار عامة، مفيش بيانات شخصية فيه)
   if (action === 'catalog') {
     const catPayload = buildCatalogPayload_();
-    // v359: نسب الخصم الداخلية مش بتطلع للي مش مسجّل دخول — التطبيق بيبعتها
-    // أصلاً من v404 (السعر واحد للكل)، فمفيش أي عميل محتاجها.
+    // v359: الكتالوج محتاج توكن من النسخ v500 وطالع (بتبعت build). النسخ الأقدم
+    // بتفضل شغالة من غير توكن لحد ما تتحدّث — شوف CATALOG_TOKEN_MIN_BUILD فوق.
     const _catTok = e.parameter.token || '';
-    if (!isValidAdminToken_(_catTok) && !isValidManageToken_(_catTok) && !userFromToken_(_catTok)) {
-      try { delete catPayload.discounts; } catch (x) {}
+    const _catAuthed = isValidAdminToken_(_catTok) || isValidManageToken_(_catTok) || isValidUserTokenLight_(_catTok);
+    const _catBuild = parseInt(String((e.parameter || {}).build || '0').replace(/\D/g, ''), 10) || 0;
+    if (!_catAuthed && _catBuild >= CATALOG_TOKEN_MIN_BUILD) {
+      return json_({ ok: false, error: 'unauthorized' });
     }
+    // نسب الخصم الداخلية مش بتطلع للي مش مسجّل دخول — التطبيق بيرميها من v404
+    // (السعر واحد للكل)، فمفيش أي عميل محتاجها.
+    if (!_catAuthed) { try { delete catPayload.discounts; } catch (x) {} }
     // v482: الرد المضغوط — نفس البيانات بالحرف بس بمساحة أقل (~٥٠٪ أوفر).
     // التطبيق بيطلبه بـ packed=1، ولو النسخة القديمة من التطبيق طلبت عادي
     // بترجع الشكل القديم زي ما هو (مافيش كسر للخلف).
