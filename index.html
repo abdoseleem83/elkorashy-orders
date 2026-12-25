@@ -3044,7 +3044,13 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v515';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v516';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+/* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
+   الكود ده اتشال من ملف التقارير في 16.78، بس أي جهاز لسه فيه نسخة قديمة من
+   ملف التقارير في الكاش ممكن يشغّله ويفضّي قايمة العملاء المحلية مرة واحدة.
+   بنعلّم العلامة اللي بيفتش عليها أول ما التطبيق يفتح، فأي نسخة قديمة تلاقيها
+   وتعدّي من غير ما تمسح حاجة. */
+try{ if(localStorage.getItem('_custCleared_v152_') !== '1') localStorage.setItem('_custCleared_v152_','1'); }catch(e){}
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v361';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
