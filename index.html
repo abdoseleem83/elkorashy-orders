@@ -7829,6 +7829,11 @@ async function buildShortageImageGroup(order, groupKey, opts){
 
   const colorRow_ = function(label){
     if(variant === 4){
+      if(COMPACT_){
+        // v492: سطر اللون ليه خلفية فاتحة تفصله عن أصناف اللون اللي قبله (خفيفة عشان الطباعة أبيض وأسود)
+        return '<tr><td colspan="' + COLS + '" style="padding:0;border:none;">'
+          + '<div style="padding:2px 6px;font-size:11.4px;font-weight:900;color:#1F2937;background:#EDF1F6;border-top:1px solid #D5DEE8;border-bottom:1px solid #D5DEE8;">' + esc(label) + '</div></td></tr>';
+      }
       return '<tr><td colspan="' + COLS + '" style="padding:0;border:none;">'
         + '<div style="padding:' + (COMPACT_?'3px 6px 1px':'7px 10px 3px') + ';font-size:' + (COMPACT_?'11.4px':'13.4px') + ';font-weight:800;color:#000000;">' + esc(label) + '</div>'
         + '</td></tr>';
