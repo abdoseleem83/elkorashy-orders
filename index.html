@@ -2992,7 +2992,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v495';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v496';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v358';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -7828,12 +7828,32 @@ async function buildShortageImageGroup(order, groupKey, opts){
       + '</div></td></tr>';
   };
 
+  // v496: خلفية سطر اللون بلون اللون نفسه (بطلب المستخدم) — كلام غامق على الفاتح،
+  // أبيض على الغامق، وخط فاصل فوق وتحت بيفضل موجود. أي لون مش في الجدول ياخد الخلفية المحايدة.
+  const SHQ_COLOR_BG_ = {
+    'ابيض': {bg:'#FFFFFF', fg:'#12293F', bd:'#9FB0C0'},
+    'اسود': {bg:'#1F1F1F', fg:'#FFFFFF', bd:'#000000'},
+    'بيج':  {bg:'#E6D6B8', fg:'#3B2E1B', bd:'#BFA97F'},
+    'رمادي':{bg:'#B9BFC6', fg:'#1B242C', bd:'#8E979F'},
+    'خشبي': {bg:'#A9713A', fg:'#FFFFFF', bd:'#7E5227'},
+    'بني':  {bg:'#8B5E34', fg:'#FFFFFF', bd:'#65411F'},
+    'ازرق': {bg:'#BBD4EA', fg:'#12293F', bd:'#8FB0CC'},
+    'اخضر': {bg:'#C3DFC3', fg:'#123018', bd:'#94BB94'},
+    'احمر': {bg:'#EFC4C4', fg:'#3A1414', bd:'#C79393'}
+  };
+  const shqColorStyle_ = function(label){
+    const k = asText(label || '').replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+                                  .replace(/\u0649/g, '\u064A').trim().toLowerCase();
+    return SHQ_COLOR_BG_[k] || {bg:'#D8E2EE', fg:'#12293F', bd:'#A7BACD'};
+  };
+
   const colorRow_ = function(label){
     if(variant === 4){
       if(COMPACT_){
-        // v492: سطر اللون ليه خلفية فاتحة تفصله عن أصناف اللون اللي قبله (خفيفة عشان الطباعة أبيض وأسود)
+        // v496: خلفية السطر بلون اللون نفسه (أبيض/أسود/بيج/رمادي/خشبي…) وكلام مقروء فوقه
+        const cs_ = shqColorStyle_(label);
         return '<tr><td colspan="' + COLS + '" style="padding:0;border:none;">'
-          + '<div style="padding:3px 6px;font-size:11.8px;font-weight:900;color:#12293F;background:#D8E2EE;border-top:1.5px solid #A7BACD;border-bottom:1.5px solid #A7BACD;">' + esc(label) + '</div></td></tr>';
+          + '<div style="padding:3px 6px;font-size:11.8px;font-weight:900;color:' + cs_.fg + ';background:' + cs_.bg + ';border-top:1.5px solid ' + cs_.bd + ';border-bottom:1.5px solid ' + cs_.bd + ';">' + esc(label) + '</div></td></tr>';
       }
       return '<tr><td colspan="' + COLS + '" style="padding:0;border:none;">'
         + '<div style="padding:' + (COMPACT_?'3px 6px 1px':'7px 10px 3px') + ';font-size:' + (COMPACT_?'11.4px':'13.4px') + ';font-weight:800;color:#000000;">' + esc(label) + '</div>'
