@@ -8115,7 +8115,7 @@ async function buildShortageImageGroup(order, groupKey, opts){
     + (withPrice ? '<th style="' + th + '">م</th>' : '')
     + '<th style="' + th + 'text-align:right;">الصنف</th>'
     + '<th style="' + th + '">' + (withPrice ? 'الكمية' : 'الكمية المطلوبة') + '</th>'
-    + (withPrice ? '<th style="' + th + '">سعر الوحدة</th><th style="' + th + '">الإجمالي</th>' : '<th style="' + th + '">النوع</th>')
+    + (withPrice ? '<th style="' + th + '">سعر الوحدة</th><th style="' + th + '">الإجمالي</th>' : '<th style="' + th + '">الوحدة</th>')
     + '</tr></thead>';
 
   const blobs = [];
@@ -8138,7 +8138,7 @@ async function buildShortageImageGroup(order, groupKey, opts){
     if(blocks_){
       // الترتيب: البلوك الأول (شمال) بياخد النص الأول من الأصناف فوق-تحت، وبعده البلوك التاني (يمين)
       const cols2_ = ['auto','72px','52px'];
-      tableHtml_ = '<div style="display:flex;gap:10px;align-items:flex-start;direction:ltr;margin-top:8px;">'
+      tableHtml_ = '<div style="display:flex;gap:10px;align-items:flex-start;direction:rtl;margin-top:8px;">'
         + blocks_.map(function(b){
             let bt = '', sq = 0;
             // إجمالي كل قطاع جوه البلوك نفسه (القطاع اللي بيتقسم بين البلوكين يبان مجموعه في كل نص)
