@@ -1353,7 +1353,7 @@ html[data-theme="dark"] .card,html[data-theme="dark"] .panelbox{border:1px solid
 </style>
 </head>
 <body>
-<header><h1 onclick="goHome()"><button id="menuBtn" class="hdr-btn" title="القايمة" aria-label="القايمة" onclick="event.stopPropagation();toggleMenu()" style="margin-inline-end:10px;vertical-align:middle;width:34px;height:32px"></button><img id="hdrLogo" alt="ELKORASHI" style="height:26px;width:auto;background:#fff;border-radius:6px;padding:2px 5px;vertical-align:middle;margin-inline-end:8px"><span class="ttl"> تقارير القرشي</span></h1><span style="display:flex;align-items:center;gap:8px"><span class="ver">v16.70 · داخل القرشي</span><span id="syncPill" role="button" tabindex="0" aria-label="حالة المزامنة" title="حالة المزامنة" onclick="syncPillClick()" style="font-size:11px;padding:3px 8px;border-radius:20px;background:rgba(255,255,255,.18);cursor:pointer">☁️</span><button id="hdrSearch" class="hdr-btn" title="بحث في كل حاجة" aria-label="بحث في كل حاجة" onclick="openSearch()"></button><button id="syncBtn" class="hdr-btn" title="إعدادات المزامنة" aria-label="إعدادات المزامنة" onclick="openSyncSheet()"></button><button id="refreshBtn" class="hdr-btn" title="تحديث" aria-label="تحديث"></button></span></header>
+<header><h1 onclick="goHome()"><button id="menuBtn" class="hdr-btn" title="القايمة" aria-label="القايمة" onclick="event.stopPropagation();toggleMenu()" style="margin-inline-end:10px;vertical-align:middle;width:34px;height:32px"></button><img id="hdrLogo" alt="ELKORASHI" style="height:26px;width:auto;background:#fff;border-radius:6px;padding:2px 5px;vertical-align:middle;margin-inline-end:8px"><span class="ttl"> تقارير القرشي</span></h1><span style="display:flex;align-items:center;gap:8px"><span class="ver" id="verTxt"><span id="verNum"></span> · داخل القرشي</span><span id="syncPill" role="button" tabindex="0" aria-label="حالة المزامنة" title="حالة المزامنة" onclick="syncPillClick()" style="font-size:11px;padding:3px 8px;border-radius:20px;background:rgba(255,255,255,.18);cursor:pointer">☁️</span><button id="hdrSearch" class="hdr-btn" title="بحث في كل حاجة" aria-label="بحث في كل حاجة" onclick="openSearch()"></button><button id="syncBtn" class="hdr-btn" title="إعدادات المزامنة" aria-label="إعدادات المزامنة" onclick="openSyncSheet()"></button><button id="refreshBtn" class="hdr-btn" title="تحديث" aria-label="تحديث"></button></span></header>
 <div id="bnav"></div>
 <div class="menu-bd" onclick="toggleMenu(false)"></div><nav id="nav"></nav>
 <main id="main"></main>
@@ -5810,6 +5810,43 @@ function exportYearCmp(kind){
   else exportDocImage(body, file, true);
 }
 
+/* v16.73: الاستيراد بقى يقرا التصنيف والفرع من الملف، مش الاسم بس.
+   التصنيفات المقبولة: غير مصنف / موزع / جملة / خاصة / أبواب / مستبعد (وبتقبل الاختصار والاسم الكامل). */
+const IMP_CLS_MAP_ = {
+  '': '', 'غير مصنف':'', 'غيرمصنف':'', 'بدون':'', 'من غير تصنيف':'',
+  'موزع':'موزع', 'موزعين':'موزع',
+  'جملة':'مبيعات جملة', 'مبيعات جملة':'مبيعات جملة', 'بيع جملة':'مبيعات جملة',
+  'خاصة':'مبيعات خاصة', 'مبيعات خاصة':'مبيعات خاصة', 'خاص':'مبيعات خاصة',
+  'أبواب':'عميل ابواب', 'ابواب':'عميل ابواب', 'عميل ابواب':'عميل ابواب', 'عميل أبواب':'عميل ابواب',
+  'مستبعد':'مستبعد', 'مستورد':'مستبعد', 'استبعاد':'مستبعد'
+};
+function impCls_(v){
+  const k = String(v==null?'':v).replace(/\s+/g,' ').trim();
+  if(!k) return '';
+  const hit = IMP_CLS_MAP_[k] || IMP_CLS_MAP_[k.replace(/^ال/,'')];
+  if(hit !== undefined) return hit;
+  const n = ordNorm(k);
+  for(const key of Object.keys(IMP_CLS_MAP_)){ if(key && ordNorm(key)===n) return IMP_CLS_MAP_[key]; }
+  return '';                                  // تصنيف مش معروف = غير مصنف (مش بنخمّن)
+}
+function impBr_(v){
+  const k = String(v==null?'':v).replace(/\s+/g,' ').trim();
+  if(!k) return '';
+  const n = ordNorm(k);
+  const whs = (typeof warehouses!=='undefined' && Array.isArray(warehouses)) ? warehouses : [];
+  const w = whs.find(x=> ordNorm(x.name)===n || (x.id && String(x.id)===k));
+  return w ? w.id : '';
+}
+function undoCustomerImport_(){
+  try{
+    const b = JSON.parse(localStorage.getItem('customers_import_undo_v1')||'{}');
+    if(!b || !Array.isArray(b.customers)){ toast('مفيش نسخة تراجع'); return; }
+    customers = b.customers;
+    if(b.alias) custAlias = b.alias;
+    save('customers_v1', customers);
+    closeSheet(); render(); toast('اترجعت القايمة زي ما كانت قبل الاستيراد');
+  }catch(e){ toast('ما قدرش يتراجع'); }
+}
 function importCustomers(file){
   const r=new FileReader();
   r.onload=e=>{
@@ -5817,13 +5854,44 @@ function importCustomers(file){
       const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
       const sheetName = wb.SheetNames.find(n=>n.includes('عملاء')) || wb.SheetNames[0];
       const rows=XLSX.utils.sheet_to_json(wb.Sheets[sheetName],{header:1,defval:''});
-      let list=[];
-      for(let i=1;i<rows.length;i++){ const r2=rows[i]; if(!r2[1]) continue;
-        list.push({id:uid(), name:String(r2[1]).trim(), cls:''}); }
+      /* العناوين: بندوّر على عمود الاسم وعمود التصنيف وعمود الفرع بالاسم.
+         لو مفيش عناوين، بنرجع للترتيب القديم: العمود التاني = الاسم. */
+      const hdr = (rows[0]||[]).map(x=>ordNorm(String(x||'')));
+      const findCol = (names)=>{ for(const nm of names){ const i=hdr.indexOf(ordNorm(nm)); if(i>=0) return i; } return -1; };
+      let iName = findCol(['الاسم','اسم العميل','اسم','name','customer']);
+      let iCls  = findCol(['التصنيف','تصنيف','الفئة','النوع','cls','class']);
+      let iBr   = findCol(['الفرع','فرع','br','branch']);
+      let startRow = 1;
+      if(iName < 0){ iName = 1; iCls = -1; iBr = -1; startRow = 1; }
+      const list=[], unknown=new Set();
+      for(let i=startRow;i<rows.length;i++){
+        const r2=rows[i]; if(!r2) continue;
+        const nm = String(r2[iName]||'').trim(); if(!nm) continue;
+        let cls='', br='';
+        if(iCls>=0 && String(r2[iCls]||'').trim()!==''){
+          const raw = String(r2[iCls]).trim();
+          cls = impCls_(raw);
+          if(!cls && !IMP_CLS_MAP_[raw] && ordNorm(raw)!=='غيرمصنف') unknown.add(raw);
+        }
+        if(iBr>=0) br = impBr_(r2[iBr]);
+        list.push({id:uid(), name:nm, cls:cls, br:br});
+      }
       if(!list.length){ toast('لا توجد بيانات'); return; }
+      const withCls = list.filter(c=>c.cls).length;
+      const have = {}; customers.forEach(c=> have[ordNorm(c.name)] = c);
+      const upd = list.filter(c=> have[ordNorm(c.name)] && c.cls && have[ordNorm(c.name)].cls !== c.cls).length;
+      const add = list.filter(c=> !have[ordNorm(c.name)]).length;
+      const same = list.length - upd - add;
       pendingImport={type:'customers', list};
-      openSheet(`<h3>تأكيد</h3><p style="font-size:13.5px;color:var(--muted)">
-        ${list.length} عميل في الملف — العملاء الموجودين بيفضلوا بتصنيفهم، والجداد بس بيتضافوا في مجموعة "غير مصنف".</p>
+      openSheet(`<h3>تأكيد استيراد العملاء</h3>
+        <p style="font-size:13.5px;color:var(--muted)">الملف فيه <b>${list.length}</b> عميل، منهم <b>${withCls}</b> بتصنيف.</p>
+        <div style="font-size:13.5px;line-height:1.9;margin:6px 0 10px">
+          <div>جديد هيتضاف: <b>${add}</b></div>
+          <div>موجود وهيتحدّث تصنيفه: <b>${upd}</b></div>
+          <div>موجود بنفس التصنيف (مش هيتغيّر): <b>${same}</b></div>
+          <div style="color:var(--muted)">أي عميل على الجهاز ومش في الملف هيفضل زي ما هو — مفيش حذف.</div>
+          ${unknown.size? `<div style="color:#B4690E">تصنيفات مش معروفة (هتتحسب «غير مصنف»): ${esc([...unknown].join(' · '))}</div>`:''}
+        </div>
         <div class="f-actions"><button class="btn-cancel" onclick="closeSheet()">إلغاء</button>
         <button class="btn-save" onclick="commitImport()">💾 حفظ</button></div>`);
     }catch(err){ toast('خطأ في الملف'); }
@@ -6028,11 +6096,33 @@ function commitImport(){
     gvcodes=pendingImport.list.map(g=>{ const old=byName[ordNorm(g.name)] || (g.code && byCode[ordNorm(g.code)]); return old? Object.assign(g,{id:old.id}) : g; });
     save('gvcodes_v1',gvcodes); }
   else if(pendingImport.type==='customers'){
-    // دمج: العميل الموجود بيفضل بتصنيفه، والجديد بيتضاف غير مصنّف، ومحدش بيتمسح (ليه مبيعات)
-    const have={}; customers.forEach(c=> have[ordNorm(c.name)]=1);
-    const add=pendingImport.list.filter(c=> !have[ordNorm(c.name)] && (have[ordNorm(c.name)]=1));
-    customers=customers.concat(add); save('customers_v1',customers);
-    pendingImport=null; closeSheet(); render(); toast(add.length? 'اتضاف '+add.length+' عميل جديد' : 'مفيش عملاء جداد'); return; }
+    /* v16.73: دمج بالاسم — الموجود بيتحدّث تصنيفه/فرعه لو الملف فيه تصنيف،
+       والجديد بيتضاف بتصنيفه، ومحدش بيتمسح (العملاء ليهم مبيعات). */
+    try{ localStorage.setItem('customers_import_undo_v1', JSON.stringify({at:Date.now(), customers: customers, alias: custAlias})); }catch(e){}
+    const byName={}; customers.forEach(c=> byName[ordNorm(c.name)]=c);
+    let upd=0, add=0;
+    pendingImport.list.forEach(c=>{
+      const old = byName[ordNorm(c.name)];
+      if(old){
+        if(c.cls && old.cls!==c.cls){ old.cls=c.cls; upd++; }
+        if(c.br){ const nb=c.br; if(custBrEff && custBrEff(old)!==nb){ old.br=nb; } }
+      }else{
+        const nc={id:uid(), name:c.name, cls:c.cls||''}; if(c.br) nc.br=c.br;
+        customers.push(nc); byName[ordNorm(c.name)]=nc; add++;
+      }
+    });
+    save('customers_v1',customers);
+    pendingImport=null; closeSheet(); render();
+    try{ if(custUndo){ custUndo=null; } }catch(e){}
+    openSheet(`<h3>تم الاستيراد</h3>
+      <div style="font-size:13.5px;line-height:1.9;margin:6px 0 10px">
+        <div>اتضاف: <b>${add}</b></div>
+        <div>اتحدّث تصنيفه: <b>${upd}</b></div>
+        <div>إجمالي العملاء دلوقتي: <b>${customers.length}</b></div>
+      </div>
+      <div class="f-actions"><button class="btn-cancel" onclick="undoCustomerImport_()">↩️ تراجع</button>
+      <button class="btn-save" onclick="closeSheet()">تم</button></div>`);
+    return; }
   else if(pendingImport.type==='employees'){
     const byName={}; employees.forEach(e=> byName[ordNorm(e.name)]=e);
     employees=pendingImport.list.map(e=>{ const old=byName[ordNorm(e.name)];
@@ -11132,8 +11222,21 @@ function showUpdBar142_(){
     el.style.cssText='position:fixed;left:8px;right:8px;top:calc(6px + env(safe-area-inset-top,0px));z-index:99998;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:11px;background:linear-gradient(135deg,#1d4ed8,#2563eb 60%,#3b82f6);border:0;color:#fff;font-size:12.5px;font-weight:900;line-height:1.5;box-shadow:0 4px 16px rgba(29,78,216,.42)';
     el.innerHTML='<span style="flex:1;min-width:0">فيه تحديث جديد للتطبيق</span><button type="button" id="updBtn142" style="flex:0 0 auto;background:#fff;border:0;color:#1d4ed8;border-radius:9px;font:inherit;font-weight:900;padding:5px 11px;cursor:pointer">حدّث دلوقتي</button><button type="button" id="updClose142" aria-label="إغلاق" style="flex:0 0 auto;background:transparent;border:0;color:#fff;font-size:18px;line-height:1;padding:0 4px;cursor:pointer">×</button>';
     document.body.appendChild(el);
-    // v15.4: الشريط ثابت فوق، فبنزق المحتوى لتحت بقده عشان ما يغطّيش الهيدر ولا أي حاجة.
-    try{ if(!document.body.dataset.pad154) document.body.dataset.pad154=document.body.style.paddingTop||''; document.body.style.paddingTop=(el.offsetHeight||40)+'px'; }catch(e){}
+    /* v16.74: الشريط ثابت فوق، فبنزق المحتوى لتحت بقده بالظبط — بنقيس آخر الشريط
+       الحقيقي مش ارتفاعه بس، عشان الهيدر ما يتغطاش (كان بيفضل تحته ٦–٣٤ بكسل). */
+    try{
+      if(!document.body.dataset.pad154) document.body.dataset.pad154=document.body.style.paddingTop||'';
+      var _pad154 = function(){
+        try{
+          var r = el.getBoundingClientRect();
+          var need = Math.ceil((r.bottom || (el.offsetHeight||44)) + 6);
+          document.body.style.paddingTop = need + 'px';
+        }catch(e){}
+      };
+      _pad154();
+      if(window.requestAnimationFrame) requestAnimationFrame(_pad154);
+      setTimeout(_pad154, 250);
+    }catch(e){}
     el.querySelector('#updBtn142').onclick=function(){
       var why=updBlocked142_();
       if(why){ try{ toast(why); }catch(e){} return; }
@@ -12723,6 +12826,9 @@ html[data-embed="1"] body{padding-bottom:0!important}
     }
   }
 })();
+/* v16.74 — رقم النسخة في الهيدر بيتكتب من مكان واحد، مش بالإيد */
+const REPORTS_VER_TXT_ = '16.74';
+(function(){ try{ var el=document.getElementById('verNum'); if(el) el.textContent = 'v' + REPORTS_VER_TXT_; }catch(e){} })();
 </script>
 <!-- ===== نهاية v446 ===== -->
 
