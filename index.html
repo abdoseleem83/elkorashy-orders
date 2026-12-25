@@ -2992,7 +2992,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v494';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v495';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 const APP_VER_AR = String(APP_BUILD).replace(/\D/g,'').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);   // رقم الإصدار بالعربي للعرض بس
 const MIN_SERVER_BUILD = 'v358';   // ارفعه بس لما تغيّر apps_script.gs (وساعتها APP_VERSION هناك كمان)
 const VAPID_PUBLIC_KEY = 'BE8Immwt7xgsP6f4Ka1KUPA5u7qCXgqohZQqksL0B2UfGWb8t_p9XyVc6AMG84zgVt9GP1l3CLCMKX5OARxeYQ0';
@@ -7978,8 +7978,10 @@ async function buildShortageImageGroup(order, groupKey, opts){
       // «طلبية نواقص مخزن … عن يوم … …» ومن غير ساعة خالص في الورقة.
       if(COMPACT_){
         const whTxt_ = order.warehouse ? asText(order.warehouse) : '';
+        // v495: المستخدم طلب شيل شريط البيانات (الموزع/المنطقة/الهاتف/المخزن/التاريخ)
+        // من ورقة النواقص بس — التاريخ والمخزن بقوا في العنوان فوق.
         return '<div style="border:1px solid #DDE3EA;">'
-          + '<div style="position:relative;padding:54px 14px 10px;border-bottom:1px solid #DDE3EA;">'
+          + '<div style="position:relative;padding:54px 14px 10px;">'
           + '<div style="position:absolute;left:12px;top:12px;text-align:left;font-size:13.2px;color:#000000;font-weight:900;line-height:1.6;background:#F5F8FB;border:1px solid #DDE3EA;border-radius:8px;padding:6px 11px;">'
           +   '<div>' + (order._noNumber ? 'نواقص' : ('رقم #' + esc(orderNoDisplay_(order)))) + '</div>'
           +   '<div style="font-weight:800;">' + esc(dateStr) + '</div>'
@@ -7991,15 +7993,7 @@ async function buildShortageImageGroup(order, groupKey, opts){
           +     'طلبية نواقص' + (whTxt_ ? (' مخزن ' + esc(whTxt_)) : '') + ' عن يوم ' + esc(dayName_) + ' ' + esc(dateStr)
           +   '</div>'
           + '</div>'
-          + '</div>'
-          + '<table style="width:100%;border-collapse:collapse;font-size:12.6px;color:#000000;font-weight:800;background:#F1F5F9;">'
-          + '<tr>'
-          + cell('الموزع', distName_)
-          + cell('المنطقة', distRegion_)
-          + cell('الهاتف', phTxt)
-          + cell('المخزن', whTxt_)
-          + cell('التاريخ', dateStr, true)
-          + '</tr></table></div>';
+          + '</div></div>';
       }
       return '<div style="border:1px solid #DDE3EA;">'
         // v400: اللوجو في وسط الصفحة و«طلب شراء» تحته، ورقم الطلب والتاريخ على الشمال،
