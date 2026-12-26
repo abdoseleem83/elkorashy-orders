@@ -133,6 +133,18 @@
 
 ---
 
+## نتيجة الفحص على v543 (٢٦/١٢ — ١٦:٥٤) — إزالة مسار رسالة تأكيد الواتساب للموزّع
+
+**اتشال نهائيًا (حذف من الكود):** شريط تأكيد الواتساب + نص الرسالة (`waConfirmText_` · `orderWaText_` · `waConfirmLink_` · `waConfirmPhone_` · `waPendingConfirms_` · `waRowsHtml_` · `renderWaConfirmTray_`) · زرار «↗ مشاركة» (`waShareHref_` · `adminOrderWaShare_` · `ord-wa-share`) · مودال تعديل رقم الموزّع (`renderPhoneFixModal` · `waFixSave_` · `waPhoneFixes_` · `waOrderPhoneRaw_`) · تعليم «اتبعت/اتخطّى» (`waMarkDone_` · `waDoneSet_` · `waSaveDone_` · `waAnnounceAdd_` · `waAnnounced_` ومفاتيحها) · `waCheckAfterMeta_` · `refreshOrdersSilent_` · ١٠ أكشنات · ١٥ سطر CSS.
+
+**اتأكد على اللايف v543:** الإصدار `v543` · كل الدوال دي `undefined` · كارت الطلب ٧ أزرار (اتصال · واتساب · معاينة · صورة · PDF · تعديل · حذف) · لينك واتساب شات فاضي بدون `?text=` · تنبيه الأدمن (صوت + إشعار + بوب-أب) شغال · بوب-أب بيقفل ويصفّر الحالة · شرائح الحالة شغالة · A1 `del` ٠→٠ · مفيش أخطاء JS.
+
+**بند اتقفل:** G1 (الإيموجي في «📨 واتساب» و«✏️ عدّل الرقم») — الزرارين اتشالوا.
+
+**الرجوع:** `v542-live` = `e36c6d4`.
+
+---
+
 ## قواعد شغل ثابتة (مش بند في التطبيق)
 
 - **مفيش رفع قبل موافقة القرصي** (من ٢٦/١٢ بعد حادثة المسح).
