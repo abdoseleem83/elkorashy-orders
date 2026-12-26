@@ -136,7 +136,6 @@ body{
 .orderrow .oname{font-weight:800;font-size:14.5px;color:var(--navy,#0B1630);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;max-width:72%}
 .orderrow .oregion{font-size:11px;color:var(--muted);white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .orderrow .oend .statusbadge{font-size:11px;padding:3px 8px;white-space:nowrap}
-.orderrow .osub{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .orderrow .ometa{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .orderrow .oend{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
 .orderrow .otime{font-size:10px;color:#9AA9BC;font-weight:700;white-space:nowrap}
@@ -322,46 +321,6 @@ textarea{resize:vertical;min-height:60px;}
 
 /* chips */
 .chipwrap{display:flex;flex-wrap:wrap;gap:8px;}
-/* 4 في الصف — للقطاعات والألوان بالظبط زي ما طلب */
-.chipwrap.chipgrid4{display:grid;grid-template-columns:repeat(4, minmax(0,1fr));gap:7px;}
-.chipwrap.chipgrid4 .chip{padding:9px 6px;text-align:center;}
-/* لون مميّز لكل قطاع — يبقى واضح ومختلف عن اللي جنبه في شبكة الـ4 في الصف */
-/* الألوان الفعلية — خلفية تمثل اللون الحقيقي */
-
-/* الألوان الحقيقية للاختيار (أبيض، بيج، خشبي، أسود، رمادي، أرو) */
-
-
-
-
-
-
-/* الألوان بقت مربعات متساوية بالظبط (مش بيضاوي زي القطاعات) */
-.chipwrap.chipgrid4.chipsquares .chip{
-  /* ⚠️ aspect-ratio:1/1 + overflow:hidden كانوا بيقصّوا أي اسم لون طويل
-     (زي "بيج بكاوتش 6 م") ويسيبوا كلمة واحدة بس ظاهرة. المربع دلوقتي
-     "مربع لحد ما المحتوى يحتاج مساحة أكتر" — يكبر لفوق لو الاسم طويل
-     بدل ما يقص جزء منه، ومفيش overflow:hidden خالص على النص. */
-  aspect-ratio:1/1;
-  min-height:64px;
-  max-width:80px;
-  width:100%;
-  min-width:0;
-  margin:0 auto;
-  border-radius:10px;
-  padding:4px 3px;
-  font-size:10px;
-  line-height:1.2;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  white-space:normal;
-  word-break:break-word;
-  height:auto;
-}
-.chipwrap.chipgrid4.chipsquares .chip small{
-  font-size:8px;line-height:1.1;white-space:normal;word-break:break-word;
-}
 .whgrid{display:grid;grid-template-columns:repeat(2, 1fr);gap:10px;}
 
 
@@ -577,23 +536,6 @@ html[data-theme="dark"] .cartrow .pline b{color:#EAF2FF;}
   background:#E9F7EF;border:1.5px solid #25D366;text-align:center;
 }
 .wanote-t,.success .wanote-t{font-size:13.5px;color:#1F6B32;margin:0 0 12px;line-height:1.7;font-weight:600;}
-.wanote-btn,.success .wanote-btn{min-height:52px;}
-.wanote-btn{
-  width:100%;background:#25D366;color:#fff;border:none;border-radius:12px;
-  padding:15px;font-family:'Cairo',sans-serif;font-weight:800;font-size:15.5px;cursor:pointer;
-  display:flex;align-items:center;justify-content:center;gap:8px;
-  box-shadow:0 6px 18px rgba(37,211,102,.4);
-  animation:wapulse 1.4s ease-in-out infinite;
-}
-.wanote-btn.sent{
-  background:#1E8E4E;animation:none;box-shadow:none;
-}
-.wanote-btn .wanote-ico{font-size:20px;line-height:1;margin:0;}
-.wanote-btn .wanote-lbl{color:#fff;}
-.wanote-arrow{
-  font-size:30px;margin-top:6px;line-height:1;
-  animation:waarrow 1s ease-in-out infinite;
-}
 /* v393: اختيار شكل المشاركة — «طلب بسعر» / «طلب بدون سعر».
    زرين جانب بعض بمقاس لمس مريح على الموبايل (٥٢px+) ومقروضين في النور والدارك. */
 .pricerow{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
@@ -900,7 +842,6 @@ html[data-theme="dark"] .shq-imgsend{background:#0F2140;border-color:#24406B;col
 .shq-meta2 .rem.pos b{color:#1E5BD8;}
 .shq-meta2 .rem.done b{color:#C2751A;}
 .shq-meta2 .rem.neg b{color:#DC2626;}
-.shq-conv{color:#1E5BD8;font-weight:800;}
 .shq-side{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:6px;}
 .shq-qline{display:flex;align-items:center;gap:4px;}
 .shq-qlbl{font-size:10.5px;font-weight:800;color:var(--muted);width:26px;text-align:left;}
@@ -966,7 +907,6 @@ html[data-theme="dark"] .inv-search input{background:#0F2140;border-color:#24406
 .inv-name{font-size:13px;font-weight:900;color:var(--ink);}
 .inv-bal{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.75;}
 .inv-bal b{color:var(--ink);font-weight:900;}
-.inv-ok{color:#1E8E3E;font-size:11px;font-weight:900;}
 /* v524: نتيجة كل صنف في «تم الجرد» — عجز / زيادة / مطابق */
 .inv-res{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:900;padding:1px 7px;border-radius:999px;line-height:1.75;white-space:nowrap;}
 .inv-res svg{width:12px;height:12px;flex:0 0 auto;}
@@ -989,24 +929,10 @@ html[data-theme="dark"] .inv-res.none{color:#9FB2C8;background:rgba(255,255,255,
 html[data-theme="dark"] .inv-in input{background:#0F2140;border-color:#24406B;color:#EAF2FF;}
 .inv-save{border:1px solid var(--line);background:var(--surface2,#F2F6FC);border-radius:11px;padding:10px 12px;font-size:16px;cursor:pointer;flex:0 0 auto;}
 .inv-save.undo{padding:8px 10px;font-size:14px;}
-.inv-neg{color:#B3261E;}
-.inv-pos{color:#1E8E3E;}
 .inv-note{font-size:12.4px;font-weight:800;color:#1E8E3E;padding:8px 4px;}
 .inv-note2{font-size:11.8px;font-weight:800;color:var(--muted);padding:6px 4px;}
-.inv-sec{display:flex;align-items:center;gap:8px;margin:12px 0 6px;padding:7px 10px;border-radius:10px;background:var(--card,#fff);border:1px solid var(--line);border-inline-start:6px solid #C0261F;font-size:12.8px;font-weight:900;color:var(--ink);}
-.inv-sec b{font-size:11.6px;font-weight:900;color:#fff;background:#6B7A8C;border-radius:999px;padding:1px 9px;line-height:1.6;}
-.inv-sec i{font-style:normal;font-size:11.6px;font-weight:800;color:var(--muted);margin-inline-start:auto;}
-.inv-badge{display:inline-block;margin-inline-start:6px;font-size:10.8px;font-weight:900;color:#1080C0;background:rgba(16,128,192,.12);border:1px solid rgba(16,128,192,.35);border-radius:999px;padding:1px 8px;vertical-align:middle;}
-.inv-qty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:56px;flex:0 0 auto;padding-inline-start:8px;border-inline-start:1px dashed var(--line);}
-.inv-qty b{font-size:15px;font-weight:900;color:var(--ink);line-height:1.15;}
-.inv-qty span{font-size:10.4px;font-weight:800;color:var(--muted);margin-top:2px;}
-.inv-num{direction:ltr;unicode-bidi:isolate;display:inline-block;}
 .invsync{display:inline-flex;align-items:center;gap:5px;border:1px solid #DCE4EC;border-radius:999px;padding:5px 11px;font-family:inherit;font-size:11.8px;font-weight:900;cursor:pointer;max-width:100%;}
 .invsync span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.inv-sector{display:flex;align-items:center;gap:8px;margin:14px 0 4px;padding:9px 12px;border-radius:12px;background:#0B2E5B;color:#fff;font-size:13.2px;font-weight:900;}
-.inv-sector span{flex:1;min-width:0;}
-.inv-sector i{font-style:normal;font-size:11.4px;font-weight:800;color:#BFD8FF;white-space:nowrap;}
-html[data-theme="dark"] .inv-sector{background:#123059;}
 .shq-chipwrap .shq-chips.inv-subrow{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;padding-bottom:2px;scrollbar-width:none;}
 .inv-subrow::-webkit-scrollbar{height:0;}
 .inv-diff{display:inline-block;margin-inline-start:7px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:900;white-space:nowrap;}
@@ -1094,7 +1020,6 @@ button.mini2027{cursor:pointer;}
   display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;
   padding-bottom:10px;border-bottom:1px dashed var(--line);
 }
-.ordercard .dname{font-weight:800;font-size:16.2px;color:var(--navy);}
 .ordercard .dmeta{font-size:12.9px;color:var(--muted);margin-top:3px;}
 .ordercard .oid{font-size:12.3px;color:var(--muted);font-weight:700;}
 .statusbadge{
@@ -1107,10 +1032,6 @@ button.mini2027{cursor:pointer;}
 .statusbadge.preparing{background:#FBEBD1;color:#8A5A00;}
 .statusbadge.done{background:var(--success-bg);color:var(--success);}
 .statusbadge.edited{background:#ECECEC;color:#6B6B6B;}
-.oheadside{display:flex;flex-direction:column;align-items:flex-end;gap:6px;}
-.ordercard .oheadmain{flex:1;cursor:pointer;user-select:none;padding:2px 0;}
-.ordercard .oheadmain .dmeta{margin-top:2px;}
-.ordercard .ochev{color:var(--navy-soft);font-weight:800;}
 .ordercard.open{border-color:var(--navy-soft);}
 .ordercard .items{font-size:14px;}
 .ordercard .item-row{display:flex;justify-content:space-between;padding:4px 0;color:var(--ink);}
@@ -1142,7 +1063,6 @@ button.mini2027{cursor:pointer;}
 .sh-sub{font-size:13px;color:var(--shm);font-weight:700}
 .sh-x{flex:0 0 auto;border:0;background:var(--shs);color:var(--shi);width:38px;height:38px;border-radius:50%;font-size:16px;cursor:pointer}
 .sh-scroll{overflow-y:auto;padding-bottom:4px;flex:1 1 auto;min-height:0}
-.sh-lbl{font-size:12.5px;font-weight:800;color:var(--shm);margin:6px 0 2px}
 .sh-colorpanel{background:linear-gradient(180deg,#F8FBFF 0%,#EEF4FC 100%);border:1px solid #E2EAF6;border-radius:18px;padding:8px;margin-top:4px;box-shadow:inset 0 1px 0 #FFFFFF,0 1px 2px rgba(15,31,56,.04)}
 .sh-row{display:flex;align-items:center;gap:4px;background:#FFFFFF;border:1px solid #E6EDF7;border-radius:14px;padding:5px 6px;box-shadow:0 1px 1px rgba(15,31,56,.03)}
 .sh-row+.sh-row{margin-top:6px}
@@ -1166,42 +1086,16 @@ button.mini2027{cursor:pointer;}
 .sh-pick{flex:0 0 auto;height:36px;padding:0 10px;border:1px solid #BFD4F5;border-radius:10px;background:#EAF1FE;color:#1E5BD8;font-size:10.5px;font-weight:900;font-family:inherit;cursor:pointer;white-space:nowrap}
 .sh-off{flex:0 0 auto;text-align:center;font-size:10px;font-weight:800;color:#8A1F1F;background:#FDECEC;border:1px solid #E3A0A0;border-radius:10px;padding:0 6px;height:36px;display:flex;align-items:center;justify-content:center;white-space:nowrap}
 html[data-theme="dark"] .sh-colorpanel{background:linear-gradient(180deg,#F6FAFF 0%,#EAF1FB 100%);border-color:#DCE6F4}
-.sh-dots{padding:2px 2px 0;display:flex;flex-wrap:nowrap;gap:6px;justify-content:flex-start}
-.sh-dot{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:transparent;font-family:inherit;cursor:pointer;flex:1 1 0;min-width:0;padding:0;color:var(--shi)}
-.sh-dot i{width:44px;height:44px;border-radius:50%;background:var(--dc);border:2px solid rgba(0,0,0,.14);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;font-size:21px;color:var(--ck,#fff);box-shadow:inset 0 3px 6px rgba(255,255,255,.4)}
-.sh-dot.on:not(.cur) i{box-shadow:0 0 0 2px #fff,0 0 0 4px #9DB6E8}
-.sh-dot.on i{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--shb);transform:scale(1.04)}
-.sh-dot b{font-size:13.5px;font-weight:900}
-.sh-dot small{font-size:11.5px;color:var(--shm);font-weight:700;min-height:14px}
-.sh-dot small{border-radius:999px;padding:1px 7px;line-height:1.5}
-.sh-dot small:empty{display:none}
-.sh-dot.ok small{background:#16A34A;color:#fff!important}
-.sh-dot.low small{background:#F59E0B;color:#fff!important}
-.sh-dot.out small,.sh-dot.off small{background:#DC2626;color:#fff!important}
 .pt-av.out{background:#DC2626;}
 .pt-av{font-style:normal;font-size:10px;font-weight:900;border-radius:10px;padding:2px 7px;background:#16A34A;color:#fff;line-height:1.45;max-width:100%;box-sizing:border-box;white-space:normal;overflow:visible;text-align:center;word-break:normal;overflow-wrap:break-word;}
-.sh-dot.out i{border:2px dashed #DC2626}.sh-dot.low small{color:#B45309}.sh-dot.out small{color:#B91C1C}.sh-dot.off{opacity:.35}
 .sh-rows{display:flex;flex-direction:column;gap:6px}
-.sh-qtop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 2px;min-height:18px}
-.sh-q{margin-bottom:0}
-.sh-qdot{display:inline-block;width:14px;height:14px;border-radius:50%;margin-inline-end:6px;vertical-align:-2px;border:1.5px solid rgba(0,0,0,.18)}
-.sh-qname{font-size:13.5px;font-weight:900;line-height:1.3}
-.sh-qline{display:flex;align-items:center;gap:6px}
 .sh-pm{flex:0 0 auto;width:42px;height:46px;border:0;border-radius:14px;background:var(--shs);color:var(--shi);font-size:26px;font-weight:900;font-family:inherit;cursor:pointer;line-height:1}
 .sh-pm.plus{background:linear-gradient(135deg,#2A7BE8,#0B3D91);color:#fff;box-shadow:0 6px 14px rgba(30,91,216,.35)}
 .sh-qin{flex:1;min-width:0;height:46px;border:1.5px solid var(--shl)!important;border-radius:16px;background:#fff!important;color:var(--shi)!important;-webkit-text-fill-color:var(--shi);text-align:center;font-size:22px;font-weight:900;font-family:inherit}
-.sh-qin:focus{outline:2px solid var(--shb);border-color:var(--shb)}
-.sh-chips{display:flex;gap:10px;margin-top:10px}
-.sh-chip{flex:1;height:48px;border:1.5px solid var(--shl);border-radius:14px;background:#fff;color:var(--shi);font-size:17px;font-weight:900;font-family:inherit;cursor:pointer}
-.sh-chip:active,.sh-pm:active{transform:scale(.96)}
+.sh-qin:focus{outline:2px solid var(--shb);border-color:var(--shb)}.sh-pm:active{transform:scale(.96)}
 .sh-units{flex:0 0 auto;display:flex;gap:4px}
 .sh-unit{flex:0 0 auto;min-width:44px;padding:0 8px;height:46px;border:1.5px solid var(--shl);border-radius:12px;background:#fff;color:var(--shi);font-size:14px;font-weight:900;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .sh-unit.on{border-color:var(--shi);box-shadow:inset 0 0 0 1px var(--shi)}
-.sh-eq{font-size:12.5px;font-weight:900;color:var(--shb)}
-.sh-warn{margin-top:4px;padding:6px 10px;border-radius:12px;background:#FDECEC;border:1px solid #E3A0A0;color:#8A1F1F;font-size:13px;font-weight:700;line-height:1.6}
-.sh-hint{padding:18px 0;text-align:center;color:var(--shm);font-weight:700}
-.sh-go{margin-top:6px;height:54px;border:0;border-radius:16px;background:linear-gradient(135deg,#2A7BE8,#0B3D91);color:#fff;font-size:19px;font-weight:900;font-family:inherit;cursor:pointer;box-shadow:0 10px 22px rgba(30,91,216,.35)}
-.sh-go.dim{opacity:.5;box-shadow:none}
 .pcard.pt.selected{border-color:var(--navy,#1e4fd8);box-shadow:0 0 0 2px rgba(30,79,216,.25)}
 .toast{
   position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
@@ -1288,44 +1182,14 @@ html[data-theme="dark"] .sh-colorpanel{background:linear-gradient(180deg,#F6FAFF
   opacity:.5;cursor:not-allowed;
   background:var(--surface3);border-color:var(--line);color:var(--muted);
 }
-/* لون مفيش منه رصيد: أحمر واضح + كلمة "غير متوفر" تحته */
-/* لون مفيش منه رصيد خالص: أسود واضح */
-.chip.nostockchip{
-  background:#2A2A2A;border-color:#2A2A2A;color:#fff;font-weight:700;
-}
-.chip.nostockchip.active{
-  background:#000;border-color:#000;color:#fff;
-}
-.chip.nostockchip small{color:#D8D8D8;}
-.chip.nostockchip.active small{color:#fff;}
-/* لون متاح بالكامل: أخضر */
-.chip.greenchip{
-  background:var(--success-bg);border-color:var(--success);color:var(--success);font-weight:700;
-}
-.chip.greenchip.active{
-  background:var(--success);border-color:var(--success);color:#fff;
-}
-.chip.outstockchip{
-  background:#FDECEC;border-color:var(--danger);color:#8A1F1F;font-weight:700;
-}
-.chip.outstockchip.active{
-  background:var(--danger);border-color:var(--danger);color:#fff;
-}
 .chip small, .chip.disabled small{
   display:block;font-size:9.5px;font-weight:800;line-height:1.2;margin-top:1px;opacity:.9;
 }
-.chip.gold.lowstockchip{
-  border-color:#E0A800;background:#FFF8E6;color:#8A5A00;
-}
-.chip.gold.lowstockchip small{color:#8A5A00;}
-.chip.gold.lowstockchip.active small{color:#fff;}
 .lowstocknote{
   background:#FBEBD1;color:#8A5A00;border:1px solid #E0A800;
   border-radius:8px;padding:6px 9px;font-size:10.5px;font-weight:700;
   margin-top:6px;line-height:1.4;
 }
-.chip.outstockchip small{color:var(--danger);}
-.chip.outstockchip.active small{color:#fff;}
 
 /* staged product block */
 .stagedblock{
@@ -1338,14 +1202,10 @@ html[data-theme="dark"] .sh-colorpanel{background:linear-gradient(180deg,#F6FAFF
   text-decoration-color:var(--danger);
   text-decoration-thickness:3px;
 }
-.stagedhead{margin-bottom:10px;}
-.stagedname{font-weight:800;font-size:15.7px;color:var(--navy);}
 .edittag{
   display:inline-block;background:#FBEBD1;color:#8A5A00;font-size:11.2px;font-weight:800;
   padding:2px 8px;border-radius:6px;margin-right:6px;vertical-align:middle;
 }
-.stagedmain{font-size:12.9px;color:var(--muted);margin-top:1px;}
-.colorqtytable{margin-top:6px;margin-bottom:8px;}
 
 
 
@@ -1360,8 +1220,6 @@ html[data-theme="dark"] .sh-colorpanel{background:linear-gradient(180deg,#F6FAFF
 .qtystepper.small{display:flex;align-items:center;gap:3px;width:82px;justify-content:center;}
 .qtystepper.small button{width:23px;height:23px;font-size:14.6px;border-radius:6px;}
 .qtystepper.small input{width:30px;font-size:11.8px;padding:4px 1px;}
-
-.stagedbtns{display:flex;gap:8px;margin-top:12px;}
 .confirmbtn{
   flex:1;background:var(--success);color:#fff;border:none;border-radius:9px;
   padding:8px;font-family:'Cairo',sans-serif;font-weight:800;font-size:11.8px;cursor:pointer;
@@ -1389,14 +1247,6 @@ html[data-theme="dark"] .sh-colorpanel{background:linear-gradient(180deg,#F6FAFF
 }
 .qty3-btns .confirmbtn{flex:1;}
 .qty3-btns .cancelbtn{flex:1;}
-/* صفوف الاكسسوارات المكدّسة (لون + سطر وحدة/كمية + سطر سعر/إجمالي) */
-.colorqtytable.stacked{margin-top:8px;display:flex;flex-direction:column;gap:8px;}
-.cqrow2{
-  background:var(--surface3);border:1.3px solid var(--line);border-radius:10px;padding:9px 10px;
-  display:flex;flex-direction:column;gap:8px;
-}
-.cqrow2-color{font-size:13px;font-weight:800;color:var(--navy);}
-.cqrow2-line{display:flex;align-items:center;gap:8px;}
 
 
 /* cart grouped by sector */
@@ -1796,7 +1646,6 @@ html[data-theme="dark"] .authcard h3{color:#EAF1FF;}
 .exportbtn{min-height:42px;padding:0 14px;font-size:12.5px;}
 .adminbtnrow-compact .delbtn{min-height:40px;padding:8px 10px;font-size:12px;border-radius:12px;}
 .ordercard{border-radius:20px;}
-html[data-theme="dark"] .ordercard .dname{color:#6CC4FF;}
 html[data-theme="dark"] .ordercard .item-row b{color:#6CC4FF;}
 html[data-theme="dark"] .delbtn.pdf{color:#4FD3FF;border-color:rgba(41,182,246,.55);background:rgba(41,182,246,.08);}
 html[data-theme="dark"] .delbtn.edit{color:#6CC4FF;border-color:rgba(108,196,255,.55);background:rgba(79,182,255,.08);}
@@ -1824,7 +1673,6 @@ input[type=text],input[type=tel],input[type=number],input[type=password],textare
 .mini2027 span{font-size:11.5px;font-weight:800;}
 .bn-t{font-size:11.5px;font-weight:800;}
 .tooltile{font-size:13.5px;font-weight:800;}
-.ordercard .dname{font-size:17.5px;font-weight:900;}
 .ordercard .dmeta,.ordercard .oid{font-size:13.5px;font-weight:700;}
 .ordercard .items,.ordercard .item-row{font-size:15px;font-weight:700;}
 .ordercard .item-row b{font-weight:900;}
@@ -1923,7 +1771,6 @@ header.top p.sub{font-size:10.5px;}
 .whcol .whcolhead{padding:6px 10px;font-size:13px;border-radius:10px;margin-bottom:8px;}
 .whcol .whcolhead .whcount{font-size:11px;padding:0 7px;}
 .ordercard{padding:12px;border-radius:16px;}
-.ordercard .dname{font-size:15.5px;}
 .ordercard .dmeta,.ordercard .oid{font-size:12.5px;}
 .ordercard .items,.ordercard .item-row{font-size:13.5px;}
 .statusbadge{font-size:11.5px;padding:3px 9px;}
@@ -2157,19 +2004,16 @@ html[data-theme="light"]{
   --grad:linear-gradient(135deg,#3A64D0 0%,#1E48B8 55%,#13307F 100%);
 }
 html[data-theme="light"] h1,html[data-theme="light"] h2,html[data-theme="light"] h3,html[data-theme="light"] .card b,html[data-theme="light"] .cartgrouptitle{color:#0B1020 !important;}
-/* v506 — قاعدة .card b في اللايت كانت بتغلّب لون عنوان المجموعة؛ ده اللي فاضل بلون أبيض */
-#app .inv-sec b{color:#fff!important;-webkit-text-fill-color:#fff!important;}
 /* ═══ v506 — شكل «أ» المختار: شريط المجموعة فاتح بحدود رفيعة، العنوان كحلي، وحبّة العدد بحدود ═══ */
-#app .famsec,#app .shq-sec,#app .shq-sec.main,#app .inv-sector{
+#app .famsec,#app .shq-sec,#app .shq-sec.main{
   background:var(--card,#fff)!important;background-image:none!important;
   border:1px solid var(--line)!important;border-bottom:2px solid var(--line)!important;
   box-shadow:none!important;border-radius:12px!important;padding:9px 12px!important;}
-#app .famsec b,#app .shq-sec b,#app .inv-sector span{
+#app .famsec b,#app .shq-sec b{
   color:var(--navy)!important;-webkit-text-fill-color:var(--navy)!important;letter-spacing:0!important;}
 #app .famsec small,#app .shq-sec small{
   background:transparent!important;border:1.2px solid var(--line)!important;border-radius:999px!important;
   color:var(--navy)!important;-webkit-text-fill-color:var(--navy)!important;font-weight:900!important;padding:2px 9px!important;}
-#app .inv-sector i{color:var(--muted)!important;font-size:11.4px!important;}
 /* v518: شريط المجموعة بلون القطاع — محدد [style] بيغلب قواعد v506 من غير ما نلمسها */
 #app .famsec[style]{background:var(--fs-bg,#FFB547)!important;background-image:var(--fs-bg,#FFB547)!important;
   border:1px solid var(--fs-bd,#F0780C)!important;border-bottom:2px solid var(--fs-bd,#F0780C)!important;
@@ -2522,7 +2366,6 @@ html .homesec.secsec::before{width:7px !important;height:28px !important;}
 .movechip{position:relative;align-self:flex-start;display:inline-flex;align-items:center;gap:4px;border:1.5px dashed var(--navy-soft);color:var(--navy);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:900;cursor:pointer;}
 .movechip select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer;border:0;}
 .pcard.pt.grp{border-style:dashed;}
-.pt-tag.grpn{background:#E0ECFF;color:#0B3D91;}
 .grpcard .vchips{display:flex;flex-wrap:wrap;gap:8px;padding-top:4px;}
 .vchip{position:relative;display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--navy-soft);background:var(--card);color:var(--navy);border-radius:999px;padding:9px 16px;font-family:inherit;font-weight:900;font-size:13.5px;cursor:pointer;}
 .vchip .pt-dot{position:static;display:inline-block;flex:0 0 auto;}
@@ -2640,17 +2483,10 @@ html[data-theme="dark"] .acc-families.is-open .acc-family:not(.on) b{color:#0F24
 html[data-theme="dark"] .acc-families.is-open .acc-family:not(.on) small{color:#2E4259;}
 .acc-families.is-open .acc-family:not(.on) b{color:#0F2438;font-weight:800;}
 @media(max-width:350px){.acc-family{padding:8px;min-height:100px;}.acc-family b{font-size:11.5px;}.acc-family small{font-size:9px;}}
-
-/* الفاتح: قاعدة .card b المهمة كانت بتغلب لون الرقم جوه الكارت */
-html[data-theme="light"] .card .pt-price .pp b,
-html[data-theme="light"] .pt-price .pp b{color:#C62828!important;-webkit-text-fill-color:#C62828!important;}
-html[data-theme="light"] .card .pt-price .pp i,
-html[data-theme="light"] .pt-price .pp i{color:#6B5548!important;-webkit-text-fill-color:#6B5548!important;}
 html[data-theme="light"] .card .sh-price .sp b,
 html[data-theme="light"] .sh-price .sp b{color:#C62828!important;-webkit-text-fill-color:#C62828!important;}
 html[data-theme="light"] .card .sh-price .sp i,
 html[data-theme="light"] .sh-price .sp i{color:#6B5548!important;-webkit-text-fill-color:#6B5548!important;}
-html[data-theme="dark"] .card .pt-price .pp b{color:#C62828!important;-webkit-text-fill-color:#C62828!important;}
 /* ═══ v478 (مقترح) — شاشة اختيار اللون بشكل أهدى: كارت لكل لون بسعره وحالته والزرار جواه ═══ */
 .sh-colorpanel{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;}
 .sh-rows{display:flex!important;flex-direction:column;gap:10px;}
@@ -2732,13 +2568,8 @@ html[data-theme="dark"] .productgrid > .pcard.pt:nth-child(even){background:#182
 .pcard.pt.acc-nosq{display:grid!important;grid-template-columns:1fr auto;align-items:center;gap:6px 12px;padding:12px 14px;text-align:right;min-height:0;}
 .pcard.pt.acc-nosq .pt-name{grid-column:1;grid-row:1;width:auto!important;flex:none!important;text-align:right;font-size:15px;line-height:1.45;min-height:0;font-weight:900;}
 .pcard.pt.acc-nosq .pc-sq{grid-column:2;grid-row:1;width:auto!important;height:auto!important;min-height:0!important;margin:0!important;background:transparent!important;overflow:visible;}
-.pcard.pt.acc-nosq .pc-circ{position:static!important;margin:0!important;min-width:58px;height:58px;}
-.pcard.pt.acc-nosq > .availnote,.pcard.pt.acc-nosq > .pt-tag{grid-column:1/-1;grid-row:2;}
-@media (max-width:520px){ .pcard.pt.acc-nosq .pt-name{font-size:13.5px;} .pcard.pt.acc-nosq .pc-circ{min-width:52px;height:52px;} }
-
-/* Revision: quiet background behind each available color name and circle. */
-
- .stock-unknown-note{font-size:10px;color:var(--muted);line-height:1.5}.cdot.unknown i{box-shadow:none!important;opacity:.7}
+.pcard.pt.acc-nosq .pc-circ{position:static!important;margin:0!important;min-width:58px;height:58px;}.pcard.pt.acc-nosq > .pt-tag{grid-column:1/-1;grid-row:2;}
+@media (max-width:520px){ .pcard.pt.acc-nosq .pt-name{font-size:13.5px;} .pcard.pt.acc-nosq .pc-circ{min-width:52px;height:52px;} }.cdot.unknown i{box-shadow:none!important;opacity:.7}
 .bottomnav-in{grid-template-columns:1fr 1fr 52px 1fr 1fr!important;max-width:600px!important;}
 /* v448: ٢ + الزائد + ٢. حساب الإدارة عنده ٤ عناصر (رئيسية، طلباتي | ＋ | إدارة، إعدادات).
    الموزع عنده ٣ (مفيش إدارة) فخانة الإعدادات بتاخد الضعف عشان الزائد يفضل في النص بالظبط. */
@@ -2762,36 +2593,12 @@ html[data-theme="dark"] .productgrid > .pcard.pt:nth-child(even){background:#182
 .acc-card-pick{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;width:100%;flex:1;display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px 2px 4px;min-height:118px;}
 .acc-card-move{align-self:center;min-height:32px;justify-content:center;font-size:11px;padding:4px 11px;margin-top:2px;}
 </style><style>
-/* v382: مربعين السعر خلفية بيضا وكتابة حمرا بولد، والمختار بحد أحمر أتخن */
-.pt-price{margin-top:4px;padding-top:5px;border-top:1px dashed #C7D6EC;display:flex;align-items:stretch;justify-content:center;gap:5px;width:100%;}
-.pt-price .pp{flex:1;min-width:0;background:#FFFFFF;border:1.5px solid #DCDCDC;border-radius:9px;padding:2px 4px 3px;display:flex;flex-direction:column;align-items:center;box-shadow:0 1px 3px rgba(62,42,30,.10);}
-.pt-price .pp i{font-style:normal;font-size:7px;font-weight:800;color:#6B5548!important;-webkit-text-fill-color:#6B5548!important;line-height:1.4;white-space:nowrap;display:block;max-width:100%;overflow:visible;letter-spacing:-.25px;}
-.pt-price .pp{min-height:34px;justify-content:center;}
-.pt-price .pp b{font-size:11px;font-weight:900;color:#C62828!important;-webkit-text-fill-color:#C62828!important;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;line-height:1.3;letter-spacing:-.2px;max-width:100%;overflow:hidden;white-space:nowrap;display:block;text-align:center;}
-.pt-price .pp b.lng{font-size:9.2px;letter-spacing:-.4px;}
-.pt-price .pp b.xlng{font-size:8.4px;letter-spacing:-.5px;}
-.pt-price{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
-.pt-price .pp.on{border:2.5px solid #C62828;padding:1px 2px 2px;box-shadow:0 2px 8px rgba(198,40,40,.22);}
-.pt-price .pp{position:relative;}
-
-html[data-theme="dark"] .pt-price{border-top-color:#33507F;}
-html[data-theme="dark"] .pt-price .pp{background:#FFFFFF;border-color:#D8DEE8;}
-html[data-theme="dark"] .pt-price .pp i{color:#6B5548;}
-html[data-theme="dark"] .pt-price .pp b{color:#C62828;}
-html[data-theme="dark"] .pt-price .pp.on{border-color:#C62828;}
 /* v387: شكل الكارت المختار (كارت كبير) — رسمة في النص، الاسم تحتها، وشريط سفلي بسطرين سعر + كبسولة المتاح */
 .productgrid .pcard.pt{padding:10px 8px 0!important;border-radius:16px!important;justify-content:flex-start!important;gap:0!important;overflow:hidden;}
 .productgrid .pcard.pt .pcshape{height:78px!important;width:auto!important;max-width:90%!important;object-fit:contain!important;margin:0 auto 2px!important;border:0!important;background:transparent!important;padding:0!important;}
 .productgrid .pcard.pt .pclogo{max-width:74px;}
 .productgrid .pcard.pt .pt-name{margin:4px 0 6px!important;min-height:36px!important;text-align:center;}
 .productgrid .pcard.pt .pt-av{margin:0 0 8px;}
-.pt-price{flex-direction:column!important;align-items:stretch!important;gap:3px!important;margin-top:auto!important;border-top:1px dashed #C7D6EC!important;padding:6px 2px 0!important;width:100%!important;}
-.pt-price .pp{flex-direction:row!important;align-items:baseline!important;justify-content:space-between!important;gap:6px!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;min-height:0!important;border-radius:0!important;}
-.pt-price .pp i{font-size:10px!important;color:#6B5548!important;white-space:nowrap!important;}
-.pt-price .pp b{font-size:14px!important;line-height:1.35!important;}
-.pt-price .pp.on{background:transparent!important;border:0!important;box-shadow:none!important;}
-.pt-price .pp.on b{color:#B71C1C!important;}
-html[data-theme="dark"] .pt-price .pp{background:transparent!important;border:0!important;}
 /* v389: شكل الكارت المختار (دمج ب) — خلفية بلون القطاع + مربع أبيض للرسمة + سعر في دايرة + شريط متاح سفلي */
 html .productgrid .pcard.pt{background:linear-gradient(160deg,var(--sc1,#0B3D91),var(--sc2,#153A6B))!important;border:0!important;border-radius:14px!important;padding:8px 8px 0!important;overflow:hidden;justify-content:flex-start!important;gap:0!important;box-shadow:0 3px 10px rgba(11,61,145,.16)!important;}
 html .productgrid > .pcard.pt:nth-child(even){background:linear-gradient(160deg,var(--sc1,#0B3D91),var(--sc2,#153A6B))!important;border:0!important;}
@@ -2805,15 +2612,8 @@ html[data-theme="dark"] .productgrid .pcard.pt,html[data-theme="dark"] .productg
 .pc-circ .pc-circ-lbl{font-style:normal;font-size:8.5px;font-weight:900;color:#C2410C;margin-top:2px;line-height:1;white-space:nowrap;letter-spacing:0;}
 html[data-theme="dark"] .pc-circ{background:#fff;}
 html[data-theme="dark"] .pc-circ b,html[data-theme="dark"] .pc-circ .pc-circ-lbl{color:#C2410C;}
-.pc-line{display:flex;align-items:stretch;justify-content:center;gap:0;width:100%;max-width:100%;margin:1px 0 5px;direction:rtl;flex:0 0 auto;}
-.pc-line .pl-o,.pc-line .pl-r{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-width:0;flex:1 1 0;padding:0 2px;}
-.pc-line .pl-o i,.pc-line .pl-r i{font-style:normal;font-size:7.5px;font-weight:800;color:rgba(255,255,255,.8);white-space:nowrap;line-height:1.2;}
-.pc-line .pl-o b{font-size:11.5px;font-weight:900;color:#FFFFFF;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;line-height:1.15;white-space:nowrap;}
-.pc-line .pl-r b{font-size:10px;font-weight:800;color:rgba(255,255,255,.92);direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;line-height:1.2;white-space:nowrap;}
-.pc-line .pl-div{width:1px;background:rgba(255,255,255,.35);margin:1px 0;}
 .pc-circ i{font-style:normal;font-size:9px;font-weight:800;color:#6B5548;margin-top:1px;}
 .productgrid .pcard.pt .pt-name{color:#fff!important;margin:7px 2px 7px!important;min-height:36px!important;text-align:center;font-size:12.5px!important;line-height:1.4!important;display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important;}
-.productgrid .pcard.pt .pt-price{display:none!important;}
 /* ===== v438: كروت الإكسسوارات ٤ في السطر على الموبايل — كارت صغير: الاسم سطرين بالكتير والسعر تحته ===== */
 @media (max-width:900px){
   .acc-order .acc-results .productgrid.listmode{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;}
@@ -2831,21 +2631,17 @@ html[data-theme="dark"] .pc-circ b,html[data-theme="dark"] .pc-circ .pc-circ-lbl
 .productgrid .pcard.pt .pt-tag{background:#fff!important;color:#0B3D91!important;margin:2px 0 6px;}
 html[data-theme] .productgrid .pcard.pt .pt-name b.dv,html[data-theme] .productgrid .pcard.pt .pt-name .dv{color:#FFD166!important;-webkit-text-fill-color:#FFD166!important;}
 .productgrid .pcard.pt .pt-dot{display:none!important;}
-/* شريط السعر في الورقة: عرض بس، والاختيار بقى تحت جنب الكمية */
-.sh-salah{text-align:center;font-size:11.5px;font-weight:800;color:#8A6D1F;margin:0 0 6px;letter-spacing:.2px;}
 .sh-price{display:flex;gap:8px;align-items:stretch;margin:2px 0 8px;}
 .sh-price .sp{flex:1;min-width:0;background:#FFFFFF;border:1.5px solid #DCDCDC;border-radius:12px;padding:6px 9px;display:flex;flex-direction:column;gap:1px;box-shadow:0 1px 4px rgba(62,42,30,.10);}
 .sh-price .sp i{font-style:normal;font-size:10.5px;font-weight:800;color:#6B5548!important;-webkit-text-fill-color:#6B5548!important;display:inline-flex;align-items:center;gap:4px;max-width:100%;overflow:hidden;}
 .sh-price .sp .pv{display:flex;align-items:baseline;gap:4px;}
 .sh-price .sp b{font-size:16.5px;font-weight:900;color:#C62828!important;-webkit-text-fill-color:#C62828!important;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;line-height:1.25;max-width:100%;overflow:hidden;white-space:nowrap;}
 .sh-price .sp b.lng{font-size:14px;}
-.sh-price .sp b.xlng{font-size:12.5px;}
 .sh-price{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 .sh-price .sp u{text-decoration:none;font-size:10px;font-weight:800;color:#6B5548;}
 .sh-price .sp.on{border:2.5px solid #C62828;padding:5px 8px;box-shadow:0 3px 10px rgba(198,40,40,.20);}
 .sh-price .sp{position:relative;}
 .sh-price .sp.on::after{content:'✓';position:absolute;top:-8px;left:-6px;width:18px;height:18px;border-radius:50%;background:#C62828;color:#FFFFFF;font-size:12px;font-weight:900;line-height:18px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.28);}
-html[data-theme="dark"] .sh-salah{color:#8A6D1F;}
 /* ورقة الصنف دايمًا بيضا، فشريط السعر فيها بيفضل أبيض بكتابة أسمر في الوضعين */
 html[data-theme="dark"] .sh-price .sp.on{border-color:#C62828;}
 /* اختيار الوحدة جنب الكمية */
@@ -2896,31 +2692,11 @@ html[data-theme="dark"] .productgrid .pcard.pt.acc-nosq[data-main*="اكسسوا
 <style id="unified-hub-css">
 /* ═══ دمج «القرشي» (معاينة) — خانة الإدارة وكروت التقارير ═══ */
 .hub{padding:12px 12px 26px;}
-.hub-hero{background:var(--brand-gradient);border-radius:var(--radius);padding:16px;color:#fff;box-shadow:var(--shadow-md);margin-bottom:4px;}
-.hub-hero b{display:block;font-size:19px;font-weight:900;letter-spacing:.2px;}
-.hub-hero small{display:block;margin-top:4px;font-size:12.6px;font-weight:700;opacity:.93;}
-.hub-sec{display:flex;align-items:center;gap:8px;margin:16px 4px 9px;font-size:13px;font-weight:900;color:var(--navy);}
-.hub-sec::after{content:'';flex:1;height:1px;background:var(--line);}
-.hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
 /* v455: على الكمبيوتر كانت الكروت بتتمدد على عرض الشاشة كله (كارت 610px لنص سطر).
    بنحصر المحتوى في 1100px ونخلي الشبكة 3 أعمدة من 900px وطالع. */
 @media (min-width:900px){
   .hub{max-width:1100px;width:100%;margin:0 auto;padding:18px 16px 30px;}
-  .hub-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
-  .hub-hero{padding:20px 18px;}
-  .hub-hero b{font-size:22px;}
-  .hub-hero small{font-size:13.4px;}
-  .hubcard{min-height:80px;}
 }
-.hubcard{display:flex;align-items:center;gap:10px;text-align:right;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:12px;font-family:inherit;cursor:pointer;box-shadow:var(--shadow-sm);transition:transform .15s,box-shadow .15s;min-height:74px;color:var(--ink);}
-.hubcard:active{transform:scale(.985);}
-.hubcard-wide{grid-column:1/-1;min-height:84px;}
-.hubcard-ic{flex:0 0 auto;width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:var(--hc-bg,rgba(0,36,104,.10));color:var(--hc,#002468);border:1.5px solid var(--hc-bd,rgba(0,36,104,.22));}
-.hubcard-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;}
-.hubcard-tx b{font-size:14px;font-weight:900;color:var(--navy);line-height:1.25;}
-.hubcard-tx small{font-size:11.6px;font-weight:700;color:var(--muted);line-height:1.35;}
-.hubcard-ar{flex:0 0 auto;color:var(--muted);font-size:20px;font-weight:900;line-height:1;}
-.hub-new{display:inline-block;min-width:20px;padding:1px 6px;border-radius:999px;background:#1E8E3E;color:#fff;font-size:11px;font-weight:900;font-style:normal;margin-inline-start:6px;}
 /* v503: شاشة «القرشي» — أيقونات مسطّحة ملوّنة ٤ في الصف، من غير كروت ولا خلفيات ولا ظل */
 .hub.fx-hub{display:grid;grid-template-rows:repeat(4,1fr);padding:4px 5px 8px;box-sizing:border-box;}
 .fx-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;align-content:center;}
@@ -2938,10 +2714,6 @@ html[data-theme="dark"] .fx-badge{box-shadow:0 1px 4px rgba(0,0,0,.5),0 0 0 2px 
   .fx-ic svg{width:58px;height:58px;}
   .fx-t{font-size:14px;max-width:112px;}
 }
-html[data-theme="dark"] .hubcard-tx b{color:#EAF2FF;}
-html[data-theme="dark"] .hubcard{border-color:#2A3752;}
-/* في الداكن ألوان الأيقونات الغامقة (الكحلي) كانت بتختفي — بنفتّحها شوية */
-html[data-theme="dark"] .hubcard-ic{filter:brightness(1.75) saturate(1.05);}
 
 /* شاشة التقارير جوه التطبيق — بتاخد الشاشة كلها وتخفي هيدر وناف الموزعين */
 html[data-view="reports"] .fixedhead-outer,
@@ -3089,7 +2861,9 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v543';   // v543: شيل رسالة تأكيد الواتساب للموزّع — تنبيه الأدمن بس
+const APP_BUILD = 'v544';   // v544: تنظيف — كلاسات CSS ميتة + رسايل التشخيص تحت مفتاح DEBUG_
+const DEBUG_ = false;
+function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
    الكود ده اتشال من ملف التقارير في 16.78، بس أي جهاز لسه فيه نسخة قديمة من
    ملف التقارير في الكاش ممكن يشغّله ويفضّي قايمة العملاء المحلية مرة واحدة.
@@ -3601,7 +3375,7 @@ async function ensureLibs_(){
     return names.every(n=>LIB_READY_[n]());
   }catch(e){
     names.forEach(n=>{ libLoading_[n] = null; });   // نسمح بمحاولة تانية
-    console.warn('ensureLibs_:', e);
+    logErr_('ensureLibs_:', e);
     return false;
   }
 }
@@ -4536,7 +4310,7 @@ function renderCartItemsHtml(cart){
 let toastTimer=null;
 // v353: رسالة مفهومة للموزّع بدل النص الخام للخطأ. التفاصيل الفنية بتتطبع في الكونسول بس.
 function friendlyErr_(e, fallback){
-  try{ console.error(e); }catch(_){}
+  try{ logErr_(e); }catch(_){}
   const m = e && e.message ? String(e.message) : '';
   // رسائل التطبيق نفسه بتكون عربي واضح؛ أي نص إنجليزي أو فيه كود HTTP أو سطور بتتخفي
   if(m && /[\u0600-\u06FF]/.test(m) && !/[A-Za-z]{3,}|HTTP|[0-9]{3}|\n/.test(m)) return m;
@@ -4598,7 +4372,7 @@ async function registerPush(){
     localStorage.setItem(LS_PUSH_SUB, JSON.stringify(sub.toJSON()));
     await sendPushSubToServer(sub.toJSON());
     return sub;
-  }catch(e){ console.warn('registerPush:',e); return null; }
+  }catch(e){ logErr_('registerPush:',e); return null; }
 }
 
 async function sendPushSubToServer(subJson){
@@ -4607,7 +4381,7 @@ async function sendPushSubToServer(subJson){
     // السيرفر بياخد اسم المستخدم من التوكن نفسه — قبل كده كان بياخده من
     // البيانات المبعوتة، يعني أي حد كان يقدر يمسح اشتراك أي مستخدم تاني.
     await apiPost({ action:'savePushSub', token:getUserToken(), sub: subJson });
-  }catch(e){ console.warn('sendPushSubToServer:',e); }
+  }catch(e){ logErr_('sendPushSubToServer:',e); }
 }
 
 async function ensurePushRegistered(){
@@ -6377,7 +6151,7 @@ async function actuallySubmit(){
     state.errorDetail = 'نوع العملية: ' + (isUpdate ? 'تعديل' : 'جديد')
       + '\nرقم الطلب: ' + id
       + '\nعدد الأصناف: ' + (order.items ? order.items.length : 0);
-    console.error('actuallySubmit failed:', e);
+    logErr_('actuallySubmit failed:', e);
   }
   state.submitting = false;
   render();
@@ -6644,7 +6418,7 @@ function canNativeShareFiles_(files){
 // تنزيل عدة ملفات بفاصل صغير — كروم على الكمبيوتر بيرفض التنزيلات المتتالية الفورية
 function downloadFilesStaggered_(files){
  const delayedGeneration=captureStockGeneration_();
-  files.forEach((f, i)=> setTimeout(()=>{ if(!stockGenerationCurrent_(delayedGeneration))return;try{ downloadBlob(f, f.name || ('ملف_' + (i+1))); }catch(e){ console.error(e); } }, i * 350));
+  files.forEach((f, i)=> setTimeout(()=>{ if(!stockGenerationCurrent_(delayedGeneration))return;try{ downloadBlob(f, f.name || ('ملف_' + (i+1))); }catch(e){ logErr_(e); } }, i * 350));
 }
 
 function downloadBlob(blob, filename){
@@ -6949,7 +6723,7 @@ async function downloadSuccessOrderFiles_(){
         const sbase = 'نواقص_' + group.label.replace(/\s+/g,'_') + '_' + orderNo;
         blobs.forEach((b,i)=> files.push(new File([b], sbase + (blobs.length>1 ? '_'+(i+1) : '') + '.png', {type:'image/png'})));
       }
-    }catch(e){ console.error('shortage images in success download failed:', e); }
+    }catch(e){ logErr_('shortage images in success download failed:', e); }
 
     if(!files.length){ showToast('مش قادر أجهّز ملف الطلب. جرّب تاني.'); return; }
     openFilesPanel_(files, {
@@ -6957,7 +6731,7 @@ async function downloadSuccessOrderFiles_(){
       note: 'صورة الطلب + الـPDF + صور النواقص. الملفات بتتنزّل على جهازك تلقائيًا — لو كروم منع واحدة، دوس «تنزيل» جنبها.'
     });
   }catch(e){
-    console.error('downloadSuccessOrderFiles_ failed:', e);
+    logErr_('downloadSuccessOrderFiles_ failed:', e);
     showToast(friendlyErr_(e,'مش قادر أجهّز ملف الطلب. جرّب تاني.'));
   }finally{
     state.succDlBusy = false; render();
@@ -6986,7 +6760,7 @@ async function openSentOrderPreview_(){
       out.push({ label: g.label, count: g.items.length, url: canvas.toDataURL('image/png') });
     }
   }catch(e){
-    console.error('openSentOrderPreview_ failed:', e);
+    logErr_('openSentOrderPreview_ failed:', e);
   }
   if(!state.orderPreview) return;      // المستخدم قفل المعاينة وهو مستني
   state.orderPreview.groups = out;
@@ -7017,7 +6791,7 @@ async function openOrderPreview_(){
       out.push({ label: g.label, count: g.items.length, url: canvas.toDataURL('image/png') });
     }
   }catch(e){
-    console.error('openOrderPreview_ failed:', e);
+    logErr_('openOrderPreview_ failed:', e);
   }
   if(!state.orderPreview) return;      // المستخدم قفل المعاينة وهو مستني — مفيش حاجة نعملها
   state.orderPreview.groups = out;
@@ -7073,7 +6847,7 @@ async function buildOrderPreviewPdf_(){
       pages: totalPages
     };
   }catch(e){
-    console.error('buildOrderPreviewPdf_ failed:', e);
+    logErr_('buildOrderPreviewPdf_ failed:', e);
     if(state.orderPreview) state.orderPreview.pdfErr = 'مش قادر أجهّز الـPDF. جرّب تاني.';
   }
   if(state.orderPreview) state.orderPreview.pdfBusy = false;
@@ -7614,7 +7388,7 @@ async function shareShortage_(order, busyStateKey, prepareOnly, withPrice){
     if(prepareOnly===true || (prepareOnly==='auto' && navigator.userActivation && !navigator.userActivation.isActive)){ render(); return {ok:true,ready:true}; }
     await trySendReadyFiles_();
   }catch(e){
-    console.error('shareShortage_ failed:', e);
+    logErr_('shareShortage_ failed:', e);
     showToast(friendlyErr_(e,'حصل خطأ في تجهيز الملفات. جرّب تاني.'));
     releaseWaWindow();
   }finally{
@@ -7718,7 +7492,7 @@ async function shareShortageGroupOnly_(order, groupKey){
       setTimeout(()=>{ if(stockGenerationCurrent_(outputGeneration))window.open(waUrl_, '_blank'); }, 900);
     }
   }catch(e){
-    console.error('shareShortageGroupOnly_ failed:', e);
+    logErr_('shareShortageGroupOnly_ failed:', e);
     showToast(friendlyErr_(e,'حصل خطأ في تجهيز الصور. جرّب تاني.'));
     releaseWaWindow();
   }finally{
@@ -8366,7 +8140,7 @@ async function buildShortageImageGroup(order, groupKey, opts){
       // v458: ورقة النواقص صورة واحدة طويلة بطولها الطبيعي — اتشال تمديد نسبة A4
       const blob = await canvasToPngBlob_(canvas);
       if(blob) blobs.push(blob);
-    }catch(e){ console.error('buildShortageImageGroup failed (v' + variant + ' page ' + (p+1) + '):', e); }
+    }catch(e){ logErr_('buildShortageImageGroup failed (v' + variant + ' page ' + (p+1) + '):', e); }
     try{ document.body.removeChild(wrap); }catch(e){}
   }
   return blobs;
@@ -8487,7 +8261,7 @@ async function buildWarehouseImage(order, mainGroup, rows, pageNo, pageCount){
       20000, 'warehouse-img'
     );
     blob = await canvasToPngBlob_(canvas);
-  }catch(e){ console.error('buildWarehouseImage failed:', e); }
+  }catch(e){ logErr_('buildWarehouseImage failed:', e); }
   try{ document.body.removeChild(wrap); }catch(e){}
   return blob;
 }
@@ -11228,7 +11002,7 @@ async function shqSendGroupImage_(key){
   }catch(e){
     if(e && e.name === 'AbortError') return;
     try{ downloadFilesStaggered_(set.files); showToast('اتحمّلت الصورة — ارفقها من معرض الصور'); }
-    catch(e2){ console.error('shqSendGroupImage_ failed:', e2); showToast('حصل خطأ في تجهيز الصورة. جرّب تاني.'); }
+    catch(e2){ logErr_('shqSendGroupImage_ failed:', e2); showToast('حصل خطأ في تجهيز الصورة. جرّب تاني.'); }
   }
 }
 function renderShqImgMenu_(){
@@ -11277,7 +11051,7 @@ async function shqSubmit_(){
     state.shqConfirm = true;
   }catch(e){
     if(e && e.message === 'unauthorized'){ state.shqErr = 'الجلسة خلصت — افتح شاشة الطلب وسجّل الدخول تاني'; }
-    else { state.shqErr = 'ماحصلش تأكيد إن الطلب اتحفظ — جرّب تاني'; console.error('shqSubmit_ failed:', e); }
+    else { state.shqErr = 'ماحصلش تأكيد إن الطلب اتحفظ — جرّب تاني'; logErr_('shqSubmit_ failed:', e); }
   }
   state.shqSending = false; render();
 }
@@ -13611,7 +13385,7 @@ async function buildOrderSheetCanvas_(order, opts){
           sheet.appendChild(sp);
         }
       }
-    }catch(e){ console.error('fillPage failed:', e); }
+    }catch(e){ logErr_('fillPage failed:', e); }
   }
   try{
     await ensurePdfFonts_();
@@ -13620,7 +13394,7 @@ async function buildOrderSheetCanvas_(order, opts){
       25000, 'order-sheet'
     );
   }catch(e){
-    console.error('buildOrderSheetCanvas_ failed:', e);
+    logErr_('buildOrderSheetCanvas_ failed:', e);
     showToast(friendlyErr_(e,'تعذّر تجهيز الورقة. جرّب تاني.'));
     return null;
   }finally{
@@ -13744,7 +13518,7 @@ async function adminOrderSheet_(id, kind){
     state.previewModal = { imgUrl: imgData, blob: pdfBlob, filename: base + '.pdf', kind:'pdf', stockGeneration:null };
     render();
   }catch(e){
-    console.error('adminOrderSheet_ failed:', e);
+    logErr_('adminOrderSheet_ failed:', e);
     showToast(friendlyErr_(e,'حصل خطأ في تجهيز الملف. جرّب تاني.'));
   }finally{
     if(state.orderSheetBusy) delete state.orderSheetBusy[id];
@@ -14346,7 +14120,7 @@ function render(){
   }catch(err){
     // لو أي جزء من الشاشة فشل يترندر، مانسيبش الشاشة "هنجانة" بصمت — نوريّ رسالة
     // واضحة بدل ما تفضل واقفة من غير أي تفسير.
-    console.error('render() failed:', err);
+    logErr_('render() failed:', err);
     unlock();
     try{ showToast('⚠️ حصل خطأ في عرض الشاشة. حدّث الصفحة.'); }catch(e){}
   }
@@ -14827,7 +14601,7 @@ function showFatalError(msg){
   // v350: مفيش Stack Trace إنجليزي على شاشة الموزّع. رسالة قصيرة بالعربي،
   // والتفاصيل التقنية تتخزن وتظهر للإدارة بس من زرار «تفاصيل».
   // التفاصيل الفنية في الكونسول بس (مش على شاشة الموزّع ولا الإدارة)
-  try{ console.error(msg); }catch(e){}
+  try{ logErr_(msg); }catch(e){}
   state.errorDetail = '';
   state.saveError = 'حصل خطأ غير متوقع. جرّب تحديث الصفحة، ولو حصل تاني بلّغ الإدارة.';
   try{ render(); }catch(e){
@@ -15197,7 +14971,7 @@ async function onActionInner(act, el){
         state.shqImgSets = sets; state.shqImgMenu = true; render();
       }catch(e){
         state.shqImageBusy = false; render();
-        console.error('shq-image failed:', e);
+        logErr_('shq-image failed:', e);
         showToast(friendlyErr_(e,'حصل خطأ في تجهيز الصورة. جرّب تاني.'));
       }
       break;
