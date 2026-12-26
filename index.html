@@ -2942,6 +2942,7 @@ function orderSheetPdf_(canvas){
   const ppm = canvas.width / PW;                    // بكسل لكل مم
   const geo = canvas._sheetGeo || {};
   const headPx = Math.max(0, Math.round(geo.headPx || 0));
+  const headNoColsPx = Math.max(0, Math.round(geo.theadTopPx || 0));   // v553: رأس من غير عناوين أعمدة
   const rows = (geo.rowsPx || []).filter(r => r[1] > r[0]).sort((a,b) => a[0] - b[0]);
   const tailTop = Math.min(canvas.height, Math.round(geo.tailTopPx == null ? canvas.height : geo.tailTopPx));
   const usablePx = Math.floor(USABLE * ppm);
@@ -2984,7 +2985,11 @@ function orderSheetPdf_(canvas){
   const slice = document.createElement('canvas');
   const cx = slice.getContext('2d');
   pages.forEach((p, i) => {
-    const rep = i ? Math.min(headPx, Math.floor(usablePx * 0.5)) : 0;
+    /* v553: لو الصفحة مفيش فيها ولا صف جدول (صفحة الملخص/الإجمالي بس) بنرسم
+       رأس الورقة لحد أول الجدول — من غير سطر عناوين أعمدة فاضي تحتيه. */
+    const pageHasRows = rows.some(r => r[1] > p.y0 + 1 && r[0] < p.y0 + p.h - 1);
+    const headCap = Math.min(headPx, Math.floor(usablePx * 0.5));
+    const rep = i ? (pageHasRows ? headCap : Math.min(headNoColsPx || headCap, headCap)) : 0;
     slice.width = canvas.width;
     slice.height = rep + p.h;
     cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, slice.width, slice.height);
@@ -3012,7 +3017,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v552';   // v552: رأس ورقة الطلب أكبر (الاسم 20.5px) + خطوط الـPDF بتتحمّل قبل قياس fillPage (إصلاح صفحة زيادة)
+const APP_BUILD = 'v553';   // v553: صفحة الملخص من غير سطر عناوين فاضي + عنوان ورقة الإرسال يتبع محتواها + بادج «غير متوفر» شكل واحد
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -6550,9 +6555,13 @@ function storedLineTotal_(it){
 // شارة «غير متوفر»: بادج أحمر مدوّر الحواف بكتابة بيضا وظل خفيف يديها إحساس بارز.
 // ⚠️ شكل واحد لكل المستندات (صورة الطلب + الطباعة/المعاينة) عشان العميل يشوف نفس العلامة.
 // ⚠️ مسافات الحروف صفر هنا: html2canvas بيكسر تشكيل العربي لو لقى letter-spacing.
-function unavailBadgeHTML_(extra){
+function unavailBadgeHTML_(extra, k){
+  /* v553: k = تصغير متناسب لنفس الشكل (ورقة الطلب مزدحمة فالبادج بيصغر معاها).
+     كل المقاسات بتتقاس من نفس الأرقام، فالشكل يفضل واحد في كل المستندات. */
+  k = Number(k) || 1;
+  const px = function(n){ return (Math.round(n * k * 10) / 10) + 'px'; };
   return '<span style="display:inline-block;background:#DC2626;color:#FFFFFF;'
-    + 'font-size:12px;font-weight:900;line-height:1;padding:4px 10px;border-radius:11px;'
+    + 'font-size:' + px(12) + ';font-weight:900;line-height:1;padding:' + px(4) + ' ' + px(10) + ';border-radius:' + px(11) + ';'
     + 'white-space:nowrap;vertical-align:middle;letter-spacing:0;'
     + 'box-shadow:0 1px 2px rgba(0,0,0,.35);' + (extra || '') + '">غير متوفر</span>';
 }
@@ -13256,6 +13265,23 @@ function sheetSendGroups_(order){
     else g = groups[2];
     g.items.push(it);
   });
+  /* v553: العنوان يتبع اللي في المجموعة فعلاً — ورقة فيها إكسسوارات بس كانت
+     بتطلع «كومبن واكسسوارات» (وكذلك كرافت لوحده كان بيطلع «كرافت ونيو»). */
+  groups.forEach(function(g){
+    const mains = [];
+    g.items.forEach(function(it){
+      const m = asText(it.main).trim();
+      if(m && mains.indexOf(m) < 0) mains.push(m);
+    });
+    if(!mains.length) return;
+    const all = function(re){ return mains.every(function(m){ return re.test(m); }); };
+    if(g.key === 'combin_acc'){
+      g.label = (all(/اكسسوار/) || mains.every(function(m){ return isAccMain_(m); })) ? 'اكسسوارات'
+              : (all(/كومبن/) ? 'كومبن' : 'كومبن واكسسوارات');
+    } else if(g.key === 'kraft_new'){
+      g.label = all(/كرافت/) ? 'كرافت' : (all(/نيو/) ? 'نيو' : 'كرافت ونيو');
+    }
+  });
   return groups.filter(function(g){ return g.items.length > 0; });
 }
 
@@ -13365,7 +13391,7 @@ function orderSheetHTMLRaw_(order, opts){
         + '</td>'
         + '<td style="' + tdr + ';padding:4px 4px;white-space:normal;line-height:1.25;">'
         +   esc(it.color || '—')
-        +   (isItemUnavailableForOrder_(it, order) ? '<span style="display:inline-block;vertical-align:middle;margin-right:3px;padding:0 4px;border:1px solid #B4534A;background:#FBEDEB;color:#8A1F17;border-radius:999px;font-size:8.8px;font-weight:800;line-height:1.5;white-space:nowrap;">غير متوفر</span>' : '')
+        +   (isItemUnavailableForOrder_(it, order) ? '<span style="margin-right:3px;">' + unavailBadgeHTML_('', 0.73) + '</span>' : '')
         + '</td>'
         + '<td style="' + tdr + ';font-weight:800;">' + esc(it.qty) + '</td>'
         + '<td style="' + tdr + '">' + esc(orderUnitLabel_(it)) + '</td>'
@@ -13553,6 +13579,8 @@ async function buildOrderSheetCanvas_(order, opts){
         cv._sheetGeo = {
           scale: usedScale,
           headPx: thead ? rel(thead) : 0,
+          /* v553: بداية الجدول (تحت بيانات الطلب) — صفحة فيها ملخص بس مش محتاجة سطر عناوين الأعمدة */
+          theadTopPx: thead ? Math.round((thead.getBoundingClientRect().top - wr.top) * k) : 0,
           rowsPx: rowsPx,
           tailTopPx: table ? rel(table) : cv.height
         };
