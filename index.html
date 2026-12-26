@@ -25,6 +25,13 @@ try{
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" crossorigin="anonymous">
 <style>
+/* v551: خطوط الـPDF مضمّنة محليًا (بتتحمّل عند أول PDF بس، والـSW بيخزّنها).
+   LatinPDF = Liberation Sans (مقاساته مطابقة لأريال حرف بحرف، مرخّص OFL).
+   ArabicPDF = Noto Sans Arabic (مرخّص OFL) — أقرب بديل متاح قانونًا لعربي أريال. */
+@font-face{font-family:'LatinPDF';font-style:normal;font-weight:400;font-display:swap;src:url('fonts/latin-400.woff') format('woff')}
+@font-face{font-family:'LatinPDF';font-style:normal;font-weight:700 900;font-display:swap;src:url('fonts/latin-700.woff') format('woff')}
+@font-face{font-family:'ArabicPDF';font-style:normal;font-weight:400;font-display:swap;src:url('fonts/arabic-400.woff') format('woff')}
+@font-face{font-family:'ArabicPDF';font-style:normal;font-weight:700 900;font-display:swap;src:url('fonts/arabic-700.woff') format('woff')}
 :root{
   /* 🎨 درجات الأزرق دي مستخرجة فعليًا من لوجو الشركة (ELKORASHI) — أزرق
      كحلي عميق في الحروف، أزرق زاهي متوسط في المنتصف، وسماوي لامع في بريق
@@ -2915,6 +2922,7 @@ function stampPdfFooter_(doc, pageNum, totalPages){
    • رأس الورقة (اللوجو + العنوان + بيانات الموزع + عناوين الأعمدة) بيتكرر أعلى كل صفحة بعد الأولى.
    • آخر ORDER_PDF_FOOT_MM مم من كل صفحة محجوزة لرقم الصفحة — مفيش محتوى تحتها.
    • بلوك الملخص/الإجمالي/الملاحظة مايتقسمش بين صفحتين. */
+const PDF_FONT_STACK = "'LatinPDF','ArabicPDF',Arial,sans-serif";   // v551: خطوط PDF مضمّنة
 const ORDER_PDF_FOOT_MM = 9;                          // شريط رقم الصفحة أسفل الورقة
 const ORDER_PDF_USABLE_MM = 297 - ORDER_PDF_FOOT_MM;  // 288 مم مساحة محتوى
 /* دقة ورقة الطلب: 2 دايمًا لو الذاكرة تسمح، وبننزل بالكتير لـ1.75 في الأوردرات الضخمة.
@@ -2993,7 +3001,9 @@ function orderSheetPdf_(canvas){
 async function ensurePdfFonts_(){
   try{
     if(!document.fonts || !document.fonts.load) return;
-    await Promise.all(['400 16px Cairo','700 16px Cairo','800 16px Cairo','900 16px Cairo'].map(f=>document.fonts.load(f)));
+    await Promise.all(['400 16px Cairo','700 16px Cairo','800 16px Cairo','900 16px Cairo',
+      '400 16px LatinPDF','700 16px LatinPDF','800 16px LatinPDF','900 16px LatinPDF',
+      '400 16px ArabicPDF','700 16px ArabicPDF','800 16px ArabicPDF','900 16px ArabicPDF'].map(f=>document.fonts.load(f)));
     await document.fonts.ready;
   }catch(e){}
 }
@@ -3002,7 +3012,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v550';   // v550: ورقة الطلب PDF — تقطيع على حدود الصفوف + تكرار رأس الجدول + رقم صفحة في شريط فاضي + دقة الموبايل 2
+const APP_BUILD = 'v551';   // v551: خطوط الـPDF مضمّنة (Liberation Sans + Noto Sans Arabic) + بادج «غير متوفر» في ورقة الطلب
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -7174,7 +7184,7 @@ async function exportStockPDF(){
   const wrap = document.createElement('div');
   wrap.style.position='fixed'; wrap.style.top='-9999px'; wrap.style.left='-9999px';
   wrap.style.width='860px';
-  wrap.style.fontFamily = "'Cairo', sans-serif";
+  wrap.style.fontFamily = PDF_FONT_STACK;
   wrap.style.direction='rtl';
   wrap.style.background='#FFFFFF';
   wrap.style.letterSpacing='0';
@@ -8220,7 +8230,7 @@ async function buildShortageImageGroup(order, groupKey, opts){
     const wrap = document.createElement('div');
     wrap.style.position='fixed'; wrap.style.top='-9999px'; wrap.style.left='-9999px';
     wrap.style.width = withPrice ? '1180px' : '900px';
-    wrap.style.fontFamily = "'Cairo', sans-serif";
+    wrap.style.fontFamily = PDF_FONT_STACK;
     wrap.style.direction='rtl';
     wrap.style.background='#FFFFFF';
     wrap.style.letterSpacing='0';
@@ -8296,7 +8306,7 @@ async function buildWarehouseImage(order, mainGroup, rows, pageNo, pageCount){
   const wrap = document.createElement('div');
   wrap.style.position='fixed'; wrap.style.top='-9999px'; wrap.style.left='-9999px';
   wrap.style.width='760px';
-  wrap.style.fontFamily = "'Cairo', sans-serif";
+  wrap.style.fontFamily = PDF_FONT_STACK;
   wrap.style.direction='rtl';
   wrap.style.background='#FFFFFF';
   // 🐞 بق حقيقي: أي خلية جوه الجدول من غير color صريح كانت بترث لون النص
@@ -11715,7 +11725,7 @@ async function buildInvExportDoc_(model){
   if(!(await ensureLibs_('html2canvas'))){ showToast('مكتبة الصورة مش جاهزة، جرّب تاني'); return null; }
   await preloadLogos_([logoSrc_()]);
   const wrap = document.createElement('div');
-  wrap.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:760px;background:#fff;color:#0F1F38;font-family:Cairo,sans-serif;direction:rtl;letter-spacing:0;';
+  wrap.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:760px;background:#fff;color:#0F1F38;font-family:"LatinPDF","ArabicPDF",Arial,sans-serif;direction:rtl;letter-spacing:0;';
   wrap.innerHTML = invExportDocHTML_(model);
   document.body.appendChild(wrap);
  pvcFixDom_(wrap);
@@ -13355,7 +13365,7 @@ function orderSheetHTMLRaw_(order, opts){
         + '</td>'
         + '<td style="' + tdr + ';padding:4px 4px;white-space:normal;line-height:1.25;">'
         +   esc(it.color || '—')
-        +   (isItemUnavailableForOrder_(it, order) ? '<span style="color:#C0261F;font-weight:800;font-size:9.4px;"> · غير متوفر</span>' : '')
+        +   (isItemUnavailableForOrder_(it, order) ? '<span style="display:inline-block;vertical-align:middle;margin-right:3px;padding:0 4px;border:1px solid #B4534A;background:#FBEDEB;color:#8A1F17;border-radius:999px;font-size:8.8px;font-weight:800;line-height:1.5;white-space:nowrap;">غير متوفر</span>' : '')
         + '</td>'
         + '<td style="' + tdr + ';font-weight:800;">' + esc(it.qty) + '</td>'
         + '<td style="' + tdr + '">' + esc(orderUnitLabel_(it)) + '</td>'
@@ -13434,7 +13444,7 @@ async function buildOrderSheetCanvas_(order, opts){
   const wrap = document.createElement('div');
   wrap.style.position='fixed'; wrap.style.top='-9999px'; wrap.style.left='-9999px';
   wrap.style.width=(opts.width || 760) + 'px';
-  wrap.style.fontFamily = "'Cairo', sans-serif";
+  wrap.style.fontFamily = PDF_FONT_STACK;
   wrap.style.direction='rtl';
   wrap.style.background='#FFFFFF';
   // ⚠️ مسافات الحروف تفضل صفر جوه الورقة: html2canvas لما يلاقي letter-spacing

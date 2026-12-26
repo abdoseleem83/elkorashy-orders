@@ -1,7 +1,12 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<style>html,body{overscroll-behavior-y:none}</style>
+<style>html,body{overscroll-behavior-y:none}/* v551: خطوط الـPDF المضمّنة (نفس ملفات التطبيق الأم) — بتتحمّل عند أول PDF */
+@font-face{font-family:'LatinPDF';font-style:normal;font-weight:400;font-display:swap;src:url('lib/fonts/latin-400.woff') format('woff')}
+@font-face{font-family:'LatinPDF';font-style:normal;font-weight:700 900;font-display:swap;src:url('lib/fonts/latin-700.woff') format('woff')}
+@font-face{font-family:'ArabicPDF';font-style:normal;font-weight:400;font-display:swap;src:url('lib/fonts/arabic-400.woff') format('woff')}
+@font-face{font-family:'ArabicPDF';font-style:normal;font-weight:700 900;font-display:swap;src:url('lib/fonts/arabic-700.woff') format('woff')}
+</style>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -6305,7 +6310,7 @@ function fitDocTable_(el, pageW){
 }
 function mkDoc(bodyHtml, landscape){
   const el=document.createElement('div');
-  el.style.cssText='position:fixed;left:-99999px;top:0;width:'+(landscape?1120:780)+'px;background:#fff;color:#111;padding:18px;direction:rtl;font-family:"Cairo",Tahoma,Arial,sans-serif;box-sizing:border-box';
+  el.style.cssText='position:fixed;left:-99999px;top:0;width:'+(landscape?1120:780)+'px;background:#fff;color:#111;padding:18px;direction:rtl;font-family:"LatinPDF","ArabicPDF",Arial,sans-serif;box-sizing:border-box';
   el.innerHTML=DOC_CSS+docHeader()+bodyHtml;
   document.body.appendChild(el);
   fitDocTable_(el, landscape?1120:780);   /* v16.22 — قبل قياس عرض المستند، عشان الجدول يدخل الورقة بدل ما يوسّعها */
@@ -6363,7 +6368,7 @@ async function docImagePages(el, title, single){
     const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
     if(head) x.drawImage(canvas,0,tb[0],canvas.width,tb[1],0,0,canvas.width,head);
     x.drawImage(canvas,0,a,canvas.width,b-a,0,head,canvas.width,b-a);
-    x.fillStyle='#667'; x.font='bold '+Math.round(fh*0.5)+'px "Cairo", Tahoma, Arial, sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.direction='rtl';
+    x.fillStyle='#667'; x.font='bold '+Math.round(fh*0.5)+'px "LatinPDF", "ArabicPDF", Arial, sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.direction='rtl';
     x.fillText('صفحة '+(i+1)+' من '+N, c.width/2, head+(b-a)+fh/2);
     return c;
   });
@@ -6399,7 +6404,7 @@ let pdfPending=null;
    مقارنة حقيقية مفيش شريط نسبة ومفيش أي رقم مستهدف مخترع. */
 let dshCtx=null;
 const DASH_CSS=`<style>
-.dsh{font-family:"Cairo",Tahoma,Arial,sans-serif;color:#0f172a;direction:rtl;display:flex;flex-direction:column}
+.dsh{font-family:"LatinPDF","ArabicPDF",Arial,sans-serif;color:#0f172a;direction:rtl;display:flex;flex-direction:column}
 .dsh-h{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;border-bottom:3px solid #1d4ed8;padding-bottom:6px;margin:0 0 10px}
 .dsh-h b{display:block;font-size:16px;color:#1d4ed8;line-height:1.35}
 .dsh-h span{font-size:11px;color:#667085}
@@ -6806,7 +6811,7 @@ async function doExportDocPdf(bodyHtml, filename, landscape, single, dashOverrid
     for(let i=1;i<=N;i++){
       const c=document.createElement('canvas'); c.width=360; c.height=40;
       const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
-      x.fillStyle='#555'; x.font='bold 22px "Cairo", Tahoma, Arial, sans-serif'; x.textAlign='center'; x.textBaseline='middle';
+      x.fillStyle='#555'; x.font='bold 22px "LatinPDF", "ArabicPDF", Arial, sans-serif'; x.textAlign='center'; x.textBaseline='middle';
       x.direction='rtl'; x.fillText('صفحة '+i+' من '+N, c.width/2, c.height/2);
       pdf.setPage(i);
       const w=126, h=14;
@@ -12856,7 +12861,7 @@ html[data-embed="1"] body{padding-bottom:0!important}
   }
 })();
 /* v16.74 — رقم النسخة في الهيدر بيتكتب من مكان واحد، مش بالإيد */
-const REPORTS_VER_TXT_ = '16.78';
+const REPORTS_VER_TXT_ = '16.79';
 (function(){ try{ var el=document.getElementById('verNum'); if(el) el.textContent = 'v' + REPORTS_VER_TXT_; }catch(e){} })();
 </script>
 <!-- ===== نهاية v446 ===== -->
