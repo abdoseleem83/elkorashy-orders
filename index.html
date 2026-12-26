@@ -985,6 +985,11 @@ html[data-theme="dark"] .inv-search input{background:#0F2140;border-color:#24406
 .inv-res.exc{color:#127A3E;background:rgba(18,122,62,.11);}
 .inv-res.eq{color:var(--ink);background:rgba(15,31,56,.07);}
 .inv-res.none{color:var(--muted);background:rgba(15,31,56,.05);}
+/* v526: تعديل كمية الصنف من «تم الجرد» */
+.inv-editrow{display:flex;align-items:center;gap:6px;margin-top:6px;}
+.inv-editbtn{border:1.2px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;padding:4px 10px;font-family:inherit;font-size:11.6px;font-weight:800;cursor:pointer;}
+.inv-editbtn.ok{background:#1080C0;border-color:#1080C0;color:#fff;}
+.inv-editin{flex:0 0 96px;max-width:96px;border:1.5px solid #1080C0;border-radius:9px;padding:5px 8px;font-family:inherit;font-size:13.5px;font-weight:900;text-align:center;background:var(--card);color:var(--ink);direction:ltr;unicode-bidi:isolate;}
 html[data-theme="dark"] .inv-res.def{color:#FF9E96;background:rgba(255,110,100,.16);}
 html[data-theme="dark"] .inv-res.exc{color:#74E6A2;background:rgba(70,220,140,.16);}
 html[data-theme="dark"] .inv-res.eq{color:#E8F0FA;background:rgba(255,255,255,.10);}
@@ -3093,7 +3098,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v525';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v526';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
    الكود ده اتشال من ملف التقارير في 16.78، بس أي جهاز لسه فيه نسخة قديمة من
    ملف التقارير في الكاش ممكن يشغّله ويفضّي قايمة العملاء المحلية مرة واحدة.
@@ -12432,23 +12437,50 @@ function renderInvDoneList_(){
   const byName = new Map(items.map(i=>[i.name,i]));
   const names = Object.keys(counts);
   if(!names.length) return `<div class="shq-empty">لسه ماتجردش أي صنف — اكتب الكميات في «إدخال الجرد»</div>`;
+  // v526: فلتر النتيجة (الكل · مطابق · عجز · زيادة) + تعديل كمية الصنف
+  const all = names.map(n=>{
+    const it = byName.get(n) || {name:n, mainGroup:'غير مصنف', rollQty:1};
+    const book = invBook_(wh.name, it);
+    const act = Number((counts[n]||{}).actual)||0;
+    const diff = (book==null) ? null : Math.round((act-book)*100)/100;
+    const kind = (diff==null) ? 'none' : (diff===0 ? 'eq' : (diff<0?'def':'exc'));
+    return { n:n, it:it, book:book, act:act, diff:diff, kind:kind };
+  });
+  const cnt = k => all.filter(r=>r.kind===k).length;
+  const f = String((state.inv||{}).dfilter||'all');
+  const chips = [['all','الكل',all.length],['eq','مطابق',cnt('eq')],['def','عجز',cnt('def')],['exc','زيادة',cnt('exc')]];
+  const chipHtml = '<div class="chipwrap" style="margin:2px 0 8px;">'+chips.map(c=>
+      `<button class="chip ${f===c[0]?'active':''}" data-act="inv-dfilter" data-val="${c[0]}" style="min-height:34px;font-weight:800;font-size:12px;">${c[1]} <small style="opacity:.72;">(${c[2]})</small></button>`
+    ).join('')+'</div>';
+  const rows = all.filter(r=> f==='all' ? true : r.kind===f);
+  if(!rows.length) return chipHtml + `<div class="shq-empty">مفيش أصناف في التصنيف ده</div>`;
   // v469: نفس تقطيع قايمة الإدخال — ما نرسمش ألف سطر مرة واحدة
   const lim = Math.max(40, Number((state.inv||{}).limit)||80);
-  const shown = names.slice(0, lim);
-  const more = names.length > shown.length
-    ? `<button type="button" class="inv-more" data-act="inv-more">عرض المزيد (${shown.length} من ${names.length})</button>` : '';
-  return shown.map(n=>{
-    const it = byName.get(n) || {name:n, mainGroup:'غير مصنف', rollQty:1};
-    const row = { it, book: invBook_(wh.name, it), done:true, val: counts[n] };
+  const shown = rows.slice(0, lim);
+  const more = rows.length > shown.length
+    ? `<button type="button" class="inv-more" data-act="inv-more">عرض المزيد (${shown.length} من ${rows.length})</button>` : '';
+  const editName = String((state.inv||{}).editName||'');
+  const editVal = (state.inv||{}).editVal;
+  const body = shown.map(r=>{
+    const editing = editName === r.n;
+    const row = { it: r.it, book: r.book, done:true, val: counts[r.n] };
     return `
     <div class="shq-row inv-row done">
       <div class="inv-main">
-        <div class="inv-name">${invColorName_(n, byName.get(n))} ${invDoneChip_(row)}</div>
-        <div class="inv-bal">الرصيد: <b>${row.book==null?'—':invFmt_(row.book)}</b> · الجرد: <b>${invFmt_(Number((counts[n]||{}).actual)||0)}</b></div>
+        <div class="inv-name">${invColorName_(r.n, byName.get(r.n))} ${invDoneChip_(row)}</div>
+        <div class="inv-bal">الرصيد: <b>${r.book==null?'—':invFmt_(r.book)}</b> · الجرد: <b>${invFmt_(r.act)}</b></div>
+        ${editing
+          ? `<div class="inv-editrow">
+               <input class="inv-editin" type="text" inputmode="decimal" value="${esc(editVal==null?String(r.act):String(editVal))}" data-act="inv-edit-val" data-name="${esc(r.n)}" aria-label="الكمية">
+               <button type="button" class="inv-editbtn ok" data-act="inv-edit-save" data-name="${esc(r.n)}">حفظ</button>
+               <button type="button" class="inv-editbtn" data-act="inv-edit-cancel">إلغاء</button>
+             </div>`
+          : `<div class="inv-editrow"><button type="button" class="inv-editbtn" data-act="inv-edit" data-name="${esc(r.n)}">تعديل</button></div>`}
       </div>
-      <button type="button" class="inv-save undo" data-act="inv-uncount" data-name="${esc(n)}" title="رجّعه لقايمة الجرد" aria-label="رجوع">${ico_('backArrow',17)}</button>
+      <button type="button" class="inv-save undo" data-act="inv-uncount" data-name="${esc(r.n)}" title="رجّعه لقايمة الجرد" aria-label="رجوع">${ico_('backArrow',17)}</button>
     </div>`;
-  }).join('') + more;
+  }).join('');
+  return chipHtml + body + more;
 }
 
 function renderInvResult_(model){
@@ -14486,6 +14518,13 @@ function onInputChange(act, el, val){
       }, 220);
       break;
     }
+    case 'inv-edit-val':{
+      state.inv = state.inv||{};
+      const v0 = numDigits_(val, 7);
+      if(el && el.value !== v0){ const atEnd = (el.selectionStart===el.value.length); el.value = v0; if(atEnd){ try{ el.setSelectionRange(v0.length,v0.length); }catch(e){} } }
+      state.inv.editVal = v0;
+      break;
+    }
     case 'inv-draft':{
       const wh = invWhSel_(), name = el.getAttribute('data-name')||'', kind = el.getAttribute('data-kind')||'q';
       const dr = invDraftStore_(); const wd = dr[wh.id] || (dr[wh.id]={});
@@ -15123,6 +15162,31 @@ async function onActionInner(act, el){
       delete (dr[wh.id]||{})[name];
       invSaveStores_(all, dr);
       showToast('اتحفظ ✅ — في «تم الجرد»');
+      render(); break;
+    }
+    case 'inv-dfilter':{ state.inv = state.inv||{}; state.inv.dfilter = el.getAttribute('data-val')||'all'; state.inv.limit=80; state.inv.editName=''; render(); break; }
+    case 'inv-edit':{
+      state.inv = state.inv||{};
+      const nm = el.getAttribute('data-name')||'';
+      const wh0 = invWhSel_(); const c0 = invCountsOf_(wh0.id).counts;
+      state.inv.editName = nm;
+      state.inv.editVal = String(Number((c0[nm]||{}).actual)||0);
+      render();
+      try{ const inp = document.querySelector('[data-act="inv-edit-val"]'); if(inp){ inp.focus(); inp.select(); } }catch(e){}
+      break;
+    }
+    case 'inv-edit-cancel':{ state.inv = state.inv||{}; state.inv.editName=''; state.inv.editVal=null; render(); break; }
+    case 'inv-edit-save':{
+      const wh = invWhSel_();
+      const nm = el.getAttribute('data-name')||'';
+      const v = numDigits_(String(((state.inv||{}).editVal==null)?'':state.inv.editVal), 7);
+      if(v===''){ showToast('اكتب الكمية الأول'); break; }
+      const all = invCountsStore_();
+      if(!all[wh.id] || !all[wh.id].counts || !all[wh.id].counts[nm]){ showToast('الصنف مش موجود في الجرد'); break; }
+      all[wh.id].counts[nm] = Object.assign({}, all[wh.id].counts[nm], {actual:Number(v)});
+      invSaveStores_(all, null);
+      state.inv.editName=''; state.inv.editVal=null;
+      showToast('اتعدّلت ✅ — النتيجة والإجماليات اتحدثت');
       render(); break;
     }
     case 'inv-uncount':{
