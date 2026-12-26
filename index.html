@@ -2172,6 +2172,14 @@ html[data-theme="light"] h1,html[data-theme="light"] h2,html[data-theme="light"]
 #app .famsec[style] b{color:var(--fs-txt,#0B2A5B)!important;-webkit-text-fill-color:var(--fs-txt,#0B2A5B)!important;}
 #app .famsec[style] small{background:var(--fs-chip,#fff)!important;border:1px solid var(--fs-chip,#fff)!important;
   color:var(--fs-chiptxt,#F0780C)!important;-webkit-text-fill-color:var(--fs-chiptxt,#F0780C)!important;}
+/* v521: نفس فكرة لون المجموعة — على شرايط مجموعات النواقص والجرد كمان.
+   العنوان الأعلى للقطاع (.shq-sec.main) بيفضل غامق عشان الترتيب يفضل باين. */
+#app .shq-sec[style]{background:var(--fs-bg,#1E5BD8)!important;background-image:var(--fs-bg,#1E5BD8)!important;
+  border:1px solid var(--fs-bd,#0B3D91)!important;border-bottom:2px solid var(--fs-bd,#0B3D91)!important;
+  box-shadow:0 4px 12px -6px var(--fs-bd,#0B3D91)!important;}
+#app .shq-sec[style] b{color:var(--fs-txt,#fff)!important;-webkit-text-fill-color:var(--fs-txt,#fff)!important;}
+#app .shq-sec[style] small{background:var(--fs-chip,#fff)!important;border:1px solid var(--fs-chip,#fff)!important;
+  color:var(--fs-chiptxt,#0B3D91)!important;-webkit-text-fill-color:var(--fs-chiptxt,#0B3D91)!important;}
 
 /* v413: قاعدة «.card b» فوق كانت بتغلب لون رقم السعر في دايرة الكارت (لأنها !important
    وأعلى في الأولوية) فكان الرقم يفضل غامق في الوضع الفاتح. القاعدة دي أعلى أولوية. */
@@ -3053,7 +3061,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v520';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v521';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
    الكود ده اتشال من ملف التقارير في 16.78، بس أي جهاز لسه فيه نسخة قديمة من
    ملف التقارير في الكاش ممكن يشغّله ويفضّي قايمة العملاء المحلية مرة واحدة.
@@ -9362,6 +9370,9 @@ function cartCount_(){
 function renderCartFab_(){
   if(!state.currentUser) return '';
   if(state.view==='reports') return '';           // التقارير شاشة كاملة فوق كل حاجة
+  // v521: الجرد والنواقص واللوحات فيها صف تابات فوق — زرار السلة العايم كان بيغطي
+  // تاب «النتيجة» في الجرد. في الشاشات دي السلة ملهاش لازمة، فبنخفيها بدل ما تزاحم.
+  if(['inv','shortage','ahub','manage','admin'].indexOf(state.view)>=0) return '';
   if(state.view==='order' && state.cartOpen) return '';
   const n = cartCount_();
   return `<button class="cartfab" data-act="open-cart-review" aria-label="السلة" title="السلة">${ico_('cart',20)}${n?`<i class="cartfab-n">${n}</i>`:''}</button>`;
@@ -10161,8 +10172,7 @@ function renderOrderView(){
             if(!accSearch_ && !q){
               const buckets = familyBuckets_(visible.map(e=>({ main:e.main, product:e.name, groupKey:itemGroupKey_(e.main,e.name), e:e })));
               if(buckets.length > 1){
-                const _th = famSecTheme_(state.mainGroup);
-                return buckets.map(b=>`<div class="famsec" style="--fs-bg:${_th.bg};--fs-bd:${_th.bd};--fs-txt:${_th.txt};--fs-chip:${_th.chipBg};--fs-chiptxt:${_th.chipTxt}"><b>${esc(b.label)}</b><small>${b.items.length} صنف</small></div>`
+                return buckets.map((b,_bi)=>`<div class="famsec" style="${grpThemeStyle_(grpTheme_(b.label,_bi))}"><b>${esc(b.label)}</b><small>${b.items.length} صنف</small></div>`
                   + groupVariants_(b.items.map(x=>x.e)).map(cardOf).join('')).join('');
               }
             }
@@ -11618,7 +11628,7 @@ function invGroupedHtml_(rows, card){
   const order = familyOrder_();
   const rank = k => { const i = order.indexOf(k); return i<0 ? 999 : i; };
   const list = Array.from(map.values()).sort((a,b)=> rank(a.key)-rank(b.key));
-  return list.map(b=> (b.label ? `<div class="shq-sec"><b>${esc(b.label)}</b><small>${b.items.length} صنف</small></div>` : '')
+  return list.map((b,_bi)=> (b.label ? `<div class="shq-sec" style="${grpThemeStyle_(grpTheme_(b.label,_bi))}"><b>${esc(b.label)}</b><small>${b.items.length} صنف</small></div>` : '')
     + b.items.map(card).join('')).join('');
 }
 function invGroups_(){
@@ -12486,8 +12496,8 @@ function shqGroupedHtml_(rows){
   const out = [];
   byMain.forEach((list, main)=>{
     if(multi) out.push(`<div class="shq-sec main"><b>${esc(main)}</b><small>${list.length} صنف</small></div>`);
-    familyBuckets_(list).forEach(b=>{
-      out.push(`<div class="shq-sec"><b>${esc(b.label)}</b><small>${b.items.length} صنف</small></div>`);
+    familyBuckets_(list).forEach((b,_bi)=>{
+      out.push(`<div class="shq-sec" style="${grpThemeStyle_(grpTheme_(b.label,_bi))}"><b>${esc(b.label)}</b><small>${b.items.length} صنف</small></div>`);
       out.push(b.items.map(renderShortageRow_).join(''));
     });
   });
@@ -12707,6 +12717,35 @@ function famSecTheme_(main){
   const dark = lum(b) < 0.55;
   return { bg:'linear-gradient(135deg,'+a+','+b+')', bd:b,
            txt: dark? '#FFFFFF':'#0B2A5B', chipBg: dark? 'rgba(255,255,255,.94)':'#FFFFFF', chipTxt: b };
+}
+// v521: لون مختلف لكل مجموعة — نفس اللون في كتالوج الطلبيات والنواقص والجرد
+// (القرشي 2026-12-26: «عناوين المجموعات تاخد لون مختلف لكل مجموعة»).
+const GRP_COLORS_ = [
+  ['#1E5BD8','#0B3D91'],  // أزرق
+  ['#0E9F6E','#056B4A'],  // أخضر
+  ['#C2410C','#7C2D12'],  // برتقالي
+  ['#7C3AED','#4C1D95'],  // بنفسجي
+  ['#0891B2','#155E75'],  // تركواز
+  ['#BE123C','#881337'],  // أحمر
+  ['#4D7C0F','#365314'],  // زيتي
+  ['#B45309','#713F12'],  // عسلي
+  ['#475569','#1E293B'],  // رمادي مزرق
+  ['#A21CAF','#701A75']   // موف
+];
+function grpTheme_(name, idx){
+  let i = Number.isFinite(idx) ? idx : -1;
+  if(i < 0){
+    let h = 0; const s = String(name||'');
+    for(let k=0;k<s.length;k++) h = (h*31 + s.charCodeAt(k)) >>> 0;
+    i = h % GRP_COLORS_.length;
+  }
+  const n = GRP_COLORS_.length;
+  const pair = GRP_COLORS_[((i % n) + n) % n];
+  return { bg:'linear-gradient(135deg,'+pair[0]+','+pair[1]+')', bd:pair[1],
+           txt:'#FFFFFF', chipBg:'rgba(255,255,255,.95)', chipTxt:pair[1] };
+}
+function grpThemeStyle_(th){
+  return `--fs-bg:${th.bg};--fs-bd:${th.bd};--fs-txt:${th.txt};--fs-chip:${th.chipBg};--fs-chiptxt:${th.chipTxt}`;
 }
 function _hubFlatItem_(k){
   const c = HUB_ITEMS_[k];
@@ -15081,12 +15120,20 @@ async function onActionInner(act, el){
       render(); break;
     }
     case 'inv-uncount':{
+      // v521: الصنف اللي خلص ورجع من «تم الجرد» لازم يرجع بالكمية اللي اتكتبت،
+      // مش صفر. قبل كده كنا بنمسح العدد من المحفوظ من غير ما ننقله للمسودّة،
+      // فالخانات كانت تفتح فاضية (صفر) والقرشي يضطر يكتبه تاني.
       const wh = invWhSel_();
       const name = el.getAttribute('data-name')||'';
-      const all = invCountsStore_();
+      const all = invCountsStore_(), dr = invDraftStore_();
+      const saved = (all[wh.id] && all[wh.id].counts) ? all[wh.id].counts[name] : null;
+      if(saved){
+        dr[wh.id] = dr[wh.id] || {};
+        dr[wh.id][name] = Object.assign({}, saved);
+      }
       if(all[wh.id] && all[wh.id].counts){ delete all[wh.id].counts[name]; }
-      invSaveStores_(all, null);
-      showToast('رجع لقايمة الجرد');
+      invSaveStores_(all, dr);
+      showToast(saved ? 'رجع لقايمة الجرد بالكمية اللي كتبتها' : 'رجع لقايمة الجرد');
       render(); break;
     }
     case 'open-report-wh':{
