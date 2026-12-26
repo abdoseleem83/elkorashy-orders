@@ -3107,7 +3107,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v540';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v541';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
    الكود ده اتشال من ملف التقارير في 16.78، بس أي جهاز لسه فيه نسخة قديمة من
    ملف التقارير في الكاش ممكن يشغّله ويفضّي قايمة العملاء المحلية مرة واحدة.
@@ -12239,7 +12239,7 @@ const INV_SYNC_INDEX_ = INV_SYNC_PREFIX_ + 'index';
    ٢) علامات الحذف اللي جاية من جهاز تاني مش بتتحول لحذف على الجهاز ده ومش بتترفع.
    ٣) نسخة احتياطية على السيرفر لكل مفتاح قبل أي دمج/استبدال، باسم فيه التاريخ والوقت.
    ⚠️ الحمايات دي مايتشالش حاجة منها غير بأمر صريح من القرشي. */
-const SYNC_FREEZE_ = false;  // v538: الرفع شغال — الحارس الجديد هو اللي بيمنع المسح
+const SYNC_FREEZE_ = true;   // v541: الرفع مقفول لحد موافقة القرصي — التنزيل شغال بالحمايات
 const INV_SYNC_URL_ = 'https://script.google.com/macros/s/AKfycbyOOLyOIBu8vl6LyTlCaEJJQceCP1l285yio0_aT18-xDBEKxFiyaEAtShuv1I3YUoNlQ/exec';
 
 function invJson_(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
