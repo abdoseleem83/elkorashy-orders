@@ -3107,7 +3107,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v539';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v540';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
    الكود ده اتشال من ملف التقارير في 16.78، بس أي جهاز لسه فيه نسخة قديمة من
    ملف التقارير في الكاش ممكن يشغّله ويفضّي قايمة العملاء المحلية مرة واحدة.
@@ -12403,9 +12403,11 @@ async function invSyncNow(quiet){
       if(mine <= base && theirs <= base) continue;
       const iChanged = mine > base, theyChanged = theirs > base;
       const local = invJson_(k, null);
+      // v540: قراءة السيرفر فشلت ≠ السيرفر فاضي. لو القراءة فشلت بنرمي استثناء
+      // وبنوقف الدورة — مفيش أي كتابة من غير ما نقرأ حالة السيرفر الأول.
       const getServer = async ()=>{
         const r = await invSyncApi_({ action:'get', key:INV_SYNC_PREFIX_ + k }, true, cfg);
-        if(!r || !r.ok) return undefined;
+        if(!r || r.ok !== true) throw new Error('get-failed');
         const v = JSON.parse(r.value || 'null');
         return (v === null || v === undefined) ? undefined : v;
       };
@@ -12415,6 +12417,7 @@ async function invSyncNow(quiet){
       };
       const pushVal = async (val, rev)=>{
         if(SYNC_FREEZE_) return false;   // v536: الرفع شغال — العلم بيسيب باب للطوارئ
+        if(invIsEmptyData_(k, val)) return false;   // v540: مستند فاضي مايترفعش خالص
         // v536: نسخة احتياطية على السيرفر للقيمة اللي هنستبدلها
         let cur;
         try{ cur = await getServer(); await invServerBackup_(k, (cur === undefined ? val : cur), 'pre-push'); }catch(e){}
