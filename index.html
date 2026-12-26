@@ -3107,7 +3107,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v535';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v536';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
    الكود ده اتشال من ملف التقارير في 16.78، بس أي جهاز لسه فيه نسخة قديمة من
    ملف التقارير في الكاش ممكن يشغّله ويفضّي قايمة العملاء المحلية مرة واحدة.
@@ -11109,6 +11109,7 @@ function shqTomb_(k){
     S.qty = S.qty||{}; S.ts = S.ts||{}; S.del = S.del||{};
     if(k in S.qty) return;
     S.ts[k] = Date.now(); S.del[k] = 1;
+    try{ invDelMineMark_(shqStoreKey_(), k); }catch(e){}   // v536: الحذف ده من الجهاز ده
   }catch(e){}
 }
 function shqSave_(){
@@ -12232,12 +12233,13 @@ function invSyncKeys_(){
 }
 const INV_SYNC_PREFIX_ = 'elk2:';
 const INV_SYNC_INDEX_ = INV_SYNC_PREFIX_ + 'index';
-/* ═══ v535: المزامنة للقراءة فقط (طوارئ) ═══
-   بعد ضياع مسودة النواقص (قايمة الـ٢٦) — الرفع (push) مقفول تمامًا من أي جهاز،
-   والتنزيل (pull) شغال عادي عشان الأجهزة تشوف المسودة اللي اترجعت على السيرفر.
-   الحماية: مفيش حذف تلقائي، وأي صنف موجود عند الجهاز والسيرفر جاي بحذفه بيفضل.
-   ⚠️ رجوع الرفع مايتعملش غير بأمر صريح من القرشي. */
-const SYNC_FREEZE_ = true;   // v535: معناه «الرفع مقفول» — التنزيل مسموح
+/* ═══ v536: الرفع رجع شغال — بالحمايات ═══
+   بعد ضياع مسودة النواقص (قايمة الـ٢٦) وطوارئ v534/v535:
+   ١) مفيش حذف تلقائي — الحذف بس لما المستخدم يدوس × أو «تصفير».
+   ٢) علامات الحذف اللي جاية من جهاز تاني مش بتتحول لحذف على الجهاز ده ومش بتترفع.
+   ٣) نسخة احتياطية على السيرفر لكل مفتاح قبل أي دمج/استبدال، باسم فيه التاريخ والوقت.
+   ⚠️ الحمايات دي مايتشالش حاجة منها غير بأمر صريح من القرشي. */
+const SYNC_FREEZE_ = false;  // v536: الرفع شغال — الحمايات اللي تحت هي اللي بتحمي
 const INV_SYNC_URL_ = 'https://script.google.com/macros/s/AKfycbyOOLyOIBu8vl6LyTlCaEJJQceCP1l285yio0_aT18-xDBEKxFiyaEAtShuv1I3YUoNlQ/exec';
 
 function invJson_(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
@@ -12319,6 +12321,36 @@ async function invSyncApi_(payload, isGet, cfg){
   }
   return d;
 }
+/* ═══ v536: حماية قايمة النواقص ═══ */
+const INV_DELMINE_ = '_delMine_';
+function invDelMine_(){ return invJson_(INV_DELMINE_, {}) || {}; }
+function invDelMineMark_(k, rid){
+  try{ const all = invDelMine_(); const m = all[k] || (all[k] = {}); m[rid] = Date.now(); invSetJson_(INV_DELMINE_, all); }catch(e){}
+}
+function invDelMineHas_(k, rid){ const all = invDelMine_(); return !!(all[k] && all[k][rid]); }
+/* أي علامة حذف: صنف لسه موجود، أو حذف مش من الجهاز ده ← بتتشال من القيمة */
+function invSanitizeDel_(k, val){
+  let n = 0;
+  try{
+    if(!val || !val.del) return 0;
+    const q = val.qty || {};
+    Object.keys(val.del).forEach(function(rid){
+      if(Number(q[rid]) > 0){ delete val.del[rid]; n++; return; }
+      if(!invDelMineHas_(k, rid)){ delete val.del[rid]; n++; }
+    });
+  }catch(e){}
+  return n;
+}
+/* نسخة احتياطية على السيرفر قبل أي دمج/استبدال — باسم فيه التاريخ والوقت */
+async function invServerBackup_(k, val, tag){
+  try{
+    const d = new Date(); const p = n => String(n).padStart(2,'0');
+    const stamp = d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+    const bk = 'backup:' + k + ':' + stamp + ':' + (tag || 'x');
+    const w = await invSyncApi_({ action:'set', key: INV_SYNC_PREFIX_ + bk, value: JSON.stringify(val) }, false, invSyncCfg_());
+    return (w && w.ok) ? bk : '';
+  }catch(e){ return ''; }
+}
 // مزامنة واحدة: فهرس السيرفر ← مقارنة ثلاثية لكل مفتاح ← رفع/تنزيل/دمج
 async function invSyncNow(quiet){
   const cfg = invSyncCfg_();
@@ -12354,7 +12386,9 @@ async function invSyncNow(quiet){
         invWriteBase_(k, val);
       };
       const pushVal = async (val, rev)=>{
-        if(SYNC_FREEZE_) return false;   // v535: الرفع مقفول — مفيش أي كتابة على السيرفر
+        if(SYNC_FREEZE_) return false;   // v536: الرفع شغال — العلم بيسيب باب للطوارئ
+        // v536: نسخة احتياطية على السيرفر للقيمة اللي هنستبدلها
+        try{ const cur = await getServer(); await invServerBackup_(k, (cur === undefined ? val : cur), 'pre-push'); }catch(e){}
         const w = await invSyncApi_({ action:'set', key:INV_SYNC_PREFIX_ + k, value: JSON.stringify(val) }, false, cfg);
         if(!w || w.ok !== true) throw new Error('no-ack');
         idx[k] = rev;
@@ -12396,6 +12430,8 @@ async function invSyncNow(quiet){
             try{ localStorage.setItem('_backup_' + k + '_' + mine, JSON.stringify(local)); }catch(e){}
             if(!pulled[k]) clash.push(k);   // مسودة عمرها ما اترفعت → تنبيه + زرار رجوع
           }
+          // v536: علامات الحذف الجاية من جهاز تاني مش بتتحول لحذف على الجهاز ده
+          try{ const cut = invSanitizeDel_(k, srv); if(cut) showToast('اتجاهلنا حذف ' + cut + ' صنف جاي من جهاز تاني'); }catch(e){}
           setLocal(srv); revs[k] = theirs; pulled[k] = theirs; invSetJson_('_syncPulled_', pulled);
         }
       } else {
@@ -12406,6 +12442,8 @@ async function invSyncNow(quiet){
         } else {
           const r = invMerge3_(local, srv, invReadBase_(k), mine >= theirs);
           if(r.clash){ try{ localStorage.setItem('_backup_' + k + '_' + mine, JSON.stringify(local)); }catch(e){} clash.push(k); }
+          // v536: مش بنرفع حذف جهاز تاني، والصنف اللي لسه موجود مش بيتحذف
+          try{ const cut = invSanitizeDel_(k, r.val); if(cut) showToast('اتمنع حذف ' + cut + ' صنف لسه موجود'); }catch(e){}
           setLocal(r.val);
           if(SYNC_FREEZE_){
             // v535: الدمج بيتم على الجهاز بس — مفيش رفع
