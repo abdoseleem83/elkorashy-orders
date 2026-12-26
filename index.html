@@ -3107,7 +3107,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v533';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v534';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
    الكود ده اتشال من ملف التقارير في 16.78، بس أي جهاز لسه فيه نسخة قديمة من
    ملف التقارير في الكاش ممكن يشغّله ويفضّي قايمة العملاء المحلية مرة واحدة.
@@ -11102,6 +11102,15 @@ function shqLoad_(){
   shqStampLegacyRows_();
 }
 function shqWriteLocal_(){ try{ localStorage.setItem(shqStoreKey_(), JSON.stringify(state.shortage)); }catch(e){} }
+// v534: الحذف بيتسجل بس لما المستخدم يمسح الصنف بنفسه
+function shqTomb_(k){
+  try{
+    const S = state.shortage; if(!S || !k) return;
+    S.qty = S.qty||{}; S.ts = S.ts||{}; S.del = S.del||{};
+    if(k in S.qty) return;
+    S.ts[k] = Date.now(); S.del[k] = 1;
+  }catch(e){}
+}
 function shqSave_(){
   const S = state.shortage || (state.shortage = {});
   S.qty = S.qty || {}; S.ts = S.ts || {}; S.del = S.del || {};
@@ -11112,9 +11121,9 @@ function shqSave_(){
     if(prev[k] !== S.qty[k]){ S.ts[k] = now; touched = true; }
     if(S.del[k]) delete S.del[k];
   });
-  Object.keys(prev).forEach(function(k){
-    if(!(k in S.qty) && prev[k] > 0){ S.ts[k] = now; S.del[k] = 1; touched = true; }
-  });
+  // v534: اتشال الحذف التلقائي — كان بيعمل «محذوف» لأي صنف اختفى من الحالة
+  // (بعد أي استبدال/دمج) وده اللي ضيّع قايمة النواقص. الحذف بقى بس لما
+  // المستخدم يدوس × على الصنف أو «تصفير» بنفسه (shqTomb_).
   state._shqSnap = Object.assign({}, S.qty);
   shqWriteLocal_();
   // v488: مسودة النواقص بقت بتتزامن مع الأجهزة التانية (elk_shortage2_<المخزن>)
@@ -12223,6 +12232,11 @@ function invSyncKeys_(){
 }
 const INV_SYNC_PREFIX_ = 'elk2:';
 const INV_SYNC_INDEX_ = INV_SYNC_PREFIX_ + 'index';
+/* ═══ v534: إيقاف المزامنة مؤقتًا (طوارئ) ═══
+   بعد ضياع مسودة النواقص (قايمة الـ٢٦) — بنمنع أي رفع أو تنزيل من أي جهاز
+   لحد ما نراجع ونرجّع الأرقام. التطبيق شغال عادي وكل حاجة بتتحفظ على الجهاز.
+   ⚠️ مايتشالش غير بموافقة صريحة من القرشي. */
+const SYNC_FREEZE_ = true;
 const INV_SYNC_URL_ = 'https://script.google.com/macros/s/AKfycbyOOLyOIBu8vl6LyTlCaEJJQceCP1l285yio0_aT18-xDBEKxFiyaEAtShuv1I3YUoNlQ/exec';
 
 function invJson_(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
@@ -12290,6 +12304,7 @@ function invSyncSet_(patch){
   if((state.view === 'inv' || state.view === 'shortage') && state.adminUnlocked) render();
 }
 async function invSyncApi_(payload, isGet, cfg){
+  if(SYNC_FREEZE_ && !isGet) throw new Error('frozen');   // v534: مفيش أي كتابة على السيرفر
   const tk = cfg.key || '';
   const url = cfg.url + (isGet ? ('?' + new URLSearchParams(Object.assign({token:tk}, payload))) : '');
   const body = isGet ? '' : JSON.stringify(Object.assign({token:tk}, payload));
@@ -12306,6 +12321,7 @@ async function invSyncApi_(payload, isGet, cfg){
 // مزامنة واحدة: فهرس السيرفر ← مقارنة ثلاثية لكل مفتاح ← رفع/تنزيل/دمج
 async function invSyncNow(quiet){
   const cfg = invSyncCfg_();
+  if(SYNC_FREEZE_){ invSyncSet_({ s:'frozen' }); return; }   // v534: المزامنة متوقفة مؤقتًا
   if(!cfg.url) return;
   if(!cfg.key){ invSyncSet_({ s:'needkey' }); return; }
   if(navigator.onLine === false){ invSyncSet_({ s:'offline' }); return; }
@@ -12362,6 +12378,12 @@ async function invSyncNow(quiet){
           await pushVal(local, Math.max(mine, theirs) + 1);
           invWriteBase_(k, local);
         } else {
+          // v534: حماية — لو السيرفر جاي بحذف صنف إحنا لسه معانا ومحذفناهوش بنفسنا، بنحتفظ بيه
+          try{
+            const myQ=(local&&local.qty)||{}, myD=(local&&local.del)||{}, sD=(srv&&srv.del)||{};
+            const keep=[]; Object.keys(myQ).forEach(k=>{ if(sD[k] && !myD[k]) keep.push(k); });
+            if(keep.length && srv && srv.qty){ keep.forEach(k=>{ srv.qty[k]=myQ[k]; delete srv.del[k]; }); try{ showToast('اتمنع حذف '+keep.length+' صنف كان على السيرفر'); }catch(e){} }
+          }catch(e){}
           // الأحدث (السيرفر) بيكسب — والنسخة المحلية القديمة بتتحفظ على الجهاز
           if(!invIsEmpty_(local) && !invSame_(local, srv)){
             try{ localStorage.setItem('_backup_' + k + '_' + mine, JSON.stringify(local)); }catch(e){}
@@ -12431,6 +12453,7 @@ function invSyncPillHtml_(){
   if(!cfg.url) return '';
   if(!cfg.key || st.s === 'needkey') return b('inv-sync-open', ico_('key',13) + '<span>فعّل المزامنة</span>', '#8A5A00', '#FFF7EA', '#F0DDB6');
   if(st.s === 'busy') return b('inv-sync-now', ico_('refresh',13) + '<span>بيزامن…</span>', '#002050', '#F2F9FF', '#BBD8F0');
+  if(st.s === 'frozen' || SYNC_FREEZE_) return b('inv-sync-now', ico_('xCircle',13) + '<span>المزامنة متوقفة مؤقتًا — الحفظ على الجهاز</span>', '#8A5A00', '#FFF7EA', '#F0DDB6');
   if(st.s === 'offline') return b('inv-sync-now', ico_('refresh',13) + '<span>مستني نت — هيزامن لوحده</span>', '#6B7A8C', '#F4F7FB', '#DCE4EC');
   if(st.s === 'clash') return b('inv-sync-restore', ico_('xCircle',13) + '<span>فيه تعارض — راجع النسخة المحفوظة</span>', '#C0261F', '#FDEDEC', '#F3C9C5');
   if(st.s === 'err') return b('inv-sync-now', ico_('xCircle',13) + '<span>المزامنة واقفة — اضغط للمحاولة</span>', '#C0261F', '#FDEDEC', '#F3C9C5');
@@ -15605,8 +15628,8 @@ async function onActionInner(act, el){
       if(w && w!==shqWh_()){ shqSave_(); shqSetWh_(w); shqLoad_(); render(); }
       break;
     }
-    case 'shq-reset': state.shortage.qty = {}; state.shortage.unit = {}; shqSave_(); render(); break;
-    case 'shq-clear': delete (state.shortage.qty||{})[el.getAttribute('data-row')]; shqSave_(); render(); break;
+    case 'shq-reset': Object.keys(state.shortage.qty||{}).forEach(shqTomb_); state.shortage.qty = {}; state.shortage.unit = {}; shqSave_(); render(); break;
+    case 'shq-clear': { const _rid = el.getAttribute('data-row'); delete (state.shortage.qty||{})[_rid]; shqTomb_(_rid); shqSave_(); render(); break; }
     case 'shq-unit': {
       const rid = el.getAttribute('data-row'), u = el.getAttribute('data-val');
       state.shortage.unit = state.shortage.unit || {}; state.shortage.unit[rid] = u; shqSave_(); render();
