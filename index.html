@@ -374,24 +374,6 @@ textarea{resize:vertical;min-height:60px;}
   background:var(--navy);color:#fff;border:none;border-radius:7px;
   padding:5px 12px;font-family:'Cairo',sans-serif;font-weight:800;font-size:11px;cursor:pointer;
 }
-/* 📨 تأكيد واتساب للموزّع (v344) */
-.waconf{background:var(--card);border:1.5px solid var(--success);border-radius:12px;padding:8px 10px;margin-bottom:10px;}
-.waconf-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800;font-size:13px;color:var(--ink);margin-bottom:6px;}
-.waconf-head b{background:var(--success);color:#fff;border-radius:999px;min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;padding:0 6px;}
-.waconf-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;row-gap:4px;padding:6px 0;border-top:1px solid var(--line);}
-.waconf-row .wc-info{display:flex;flex-direction:column;min-width:0;font-size:13px;color:var(--ink);}
-.waconf-row .wc-info b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.waconf-row .wc-info span{font-size:11.5px;color:var(--muted);font-weight:700;}
-.waconf .wc-bad{color:#DC2626;font-style:normal;font-weight:800;}
-.waconf-row .wc-btns{display:flex;gap:6px;flex-shrink:0;}
-.waconf button{font-family:'Cairo',sans-serif;font-weight:800;font-size:12px;border:none;border-radius:8px;padding:7px 12px;cursor:pointer;}
-.waconf .wc-send{background:#25D366;color:#fff;}
-.waconf .wc-fix{background:#FFB300;color:#222;}
-.waconf .wc-share{background:var(--surface3);color:var(--ink);border:1px solid var(--line);}
-.waconf .wc-skip{background:var(--surface3);color:var(--muted);}
-.waconf .wc-bad{font-size:11.5px;color:var(--danger);font-weight:700;align-self:center;}
-.waconf .wc-all{background:transparent;color:var(--muted);padding:2px 6px;font-size:11.5px;}
-.modalcard .waconf{border:none;padding:0;margin:8px 0 0;text-align:right;}
 .navbadge{
   display:inline-flex;align-items:center;justify-content:center;
   background:var(--danger);color:#fff;border-radius:999px;
@@ -3107,7 +3089,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v542';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v543';   // v543: شيل رسالة تأكيد الواتساب للموزّع — تنبيه الأدمن بس
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
    الكود ده اتشال من ملف التقارير في 16.78، بس أي جهاز لسه فيه نسخة قديمة من
    ملف التقارير في الكاش ممكن يشغّله ويفضّي قايمة العملاء المحلية مرة واحدة.
@@ -3222,7 +3204,6 @@ const state = {
   regDistName:'',
   regDistRegion:'',
   regDistPhone:'',
-  phoneFix:null,   // v347: تعديل رقم موزّع — على الجهاز ده، واختياري في الشيت كمان
   regDistType:'موزع',
   forgotUsername:'',
   forgotNewPassword:'',
@@ -4669,25 +4650,6 @@ function playNotifyBeep_(){
 }
 
 // ═══════════════════════════════════════════════
-//  📨 تأكيد استلام الطلب للموزّع على واتساب (v344)
-//  أول ما يوصل طلب جديد والتطبيق مفتوح: صوت + إشعار + زرار «واتساب» بيفتح
-//  محادثة الموزّع والرسالة مكتوبة — الأدمن يضغط «إرسال» بس. مفيش إرسال تلقائي
-//  ومفيش أي تغيير في السيرفر. اللي اتبعت/اتخطّى بيتحفظ على الجهاز ده.
-//  أول مرة بس: كل الطلبات الموجودة وقتها بتتعتبر اتعاملت معاها (من غير زحمة).
-// ═══════════════════════════════════════════════
-const LS_WA_DONE = 'elkWaConfirmDone';
-const LS_WA_BASE = 'elkWaConfirmBase';
-function waDoneSet_(){
-  try{ return new Set(JSON.parse(localStorage.getItem(LS_WA_DONE) || '[]').map(String)); }catch(e){ return new Set(); }
-}
-function waSaveDone_(set){
-  try{ localStorage.setItem(LS_WA_DONE, JSON.stringify(Array.from(set).slice(-800))); }catch(e){}
-}
-function waMarkDone_(ids){
-  const set = waDoneSet_();
-  (Array.isArray(ids) ? ids : [ids]).forEach(function(i){ set.add(String(i)); });
-  waSaveDone_(set);
-}
 // ✅ v345: رقم موبايل مصري صالح بس. بيقبل أرقام عربي، مسافات/شرطات، +20 / 0020،
 // ورقم من ١٠ أرقام بيبدأ بـ 1 (الشيت بيشيل الصفر من الأول: 1006892466 = 01006892466).
 // بيرجّع 01xxxxxxxxx (١١ رقم، بيبدأ 010/011/012/015) أو '' لو الرقم مش صالح.
@@ -4700,84 +4662,6 @@ function egMobileNorm_(v){
   else if(d.indexOf('20') === 0 && d.length === 12) d = d.slice(2);
   if(d.length === 10 && d.charAt(0) === '1') d = '0' + d;
   return /^01[0125][0-9]{8}$/.test(d) ? d : '';
-}
-const LS_WA_PHONEFIX = 'elkWaPhoneFix';
-function waPhoneFixes_(){
-  try{ const m = JSON.parse(localStorage.getItem(LS_WA_PHONEFIX) || '{}'); return (m && typeof m === 'object') ? m : {}; }catch(e){ return {}; }
-}
-// الرقم اللي بنستخدمه للطلب: تصحيح الأدمن على الجهاز ده لو موجود، وإلا الرقم المحفوظ في الطلب
-function waOrderPhoneRaw_(o){
-  const fx = o && o.id != null ? waPhoneFixes_()[String(o.id)] : '';
-  return fx ? fx : (o && o.distPhone);
-}
-function waConfirmPhone_(p){
-  const n = egMobileNorm_(p);
-  return n ? '2' + n : '';
-}
-// الرسالة بالظبط زي ما بتتفتح في واتساب. «فرع …» من غير «أستاذ».
-function waConfirmText_(o){
-  const nm = asText(o && o.distName).replace(/\s+/g, ' ').trim();
-  const who = nm ? (nm.indexOf('فرع') === 0 ? nm : 'أستاذ ' + nm) : 'حضرتك';
-  return [
-    '✨ *شركة القرشي* ✨',
-    '━━━━━━━━━━━━━━',
-    'السلام عليكم ' + who + ' 🌹',
-    'معاك إدارة القرشي بخصوص طلب حضرتك رقم ' + orderNoDisplay_(o),
-    '',
-    '✅ تم استلام طلبك',
-    '🔄 جاري مراجعته على المتوفر اللحظي',
-    '📞 وهنبلغك بالرد في أقرب وقت',
-    '',
-    'ولو محتاج أي تعديل إحنا تحت أمرك 🌸',
-    'أسرة شركة القرشي تتمنى لك يوماً سعيداً 🌞',
-    '━━━━━━━━━━━━━━'
-  ].join('\n');
-}
-function waConfirmLink_(o){
-  const ph = waConfirmPhone_(waOrderPhoneRaw_(o));
-  return ph ? ('https://wa.me/' + ph + '?text=' + encodeURIComponent(waConfirmText_(o))) : '';
-}
-// الطلبات الجديدة اللي لسه ماتأكّدتش: «تم استلام الطلب»، مش تعديل، آخر ٣ أيام
-function waPendingConfirms_(){
-  if(!state.adminUnlocked || !state.waOrdersLoaded || !Array.isArray(state.orders)) return [];
-  let base = null;
-  try{ base = localStorage.getItem(LS_WA_BASE); }catch(e){}
-  if(!base){
-    const all = state.orders.map(function(o){ return o && o.id; }).filter(function(x){ return x != null; });
-    waMarkDone_(all);
-    try{ localStorage.setItem(LS_WA_BASE, String(Date.now())); }catch(e){}
-    return [];
-  }
-  const done = waDoneSet_();
-  const lim = Date.now() - 3 * 86400000;
-  return state.orders.filter(function(o){
-    return o && o.id != null && o.status === STATUS_RECEIVED && !o.editedFrom &&
-      !done.has(String(o.id)) && (!o.ts || Number(o.ts) > lim);
-  });
-}
-function waRowsHtml_(list, max){
-  return list.slice(0, max).map(function(o){
-    const ok = !!waConfirmLink_(o);
-    return `<div class="waconf-row">
-      <div class="wc-info"><b>${esc(asText(o.distName) || 'موزّع')}</b><span>#${esc(orderNoDisplay_(o))}${ok ? '' : ' · <i class="wc-bad">رقم غير صالح</i>'}</span></div>
-      <div class="wc-btns">
-        ${ok ? `<button class="wc-send" data-act="wa-confirm-send" data-id="${esc(String(o.id))}">${ico_('waIcon',14)} واتساب</button>
-        <button class="wc-share" data-act="wa-confirm-share" data-id="${esc(String(o.id))}">↗ مشاركة</button>`
-             : `<button class="wc-fix" data-act="wa-fix-phone" data-id="${esc(String(o.id))}">${ico_('editIcon',14)} عدّل الرقم</button>`}
-        <button class="wc-skip" data-act="wa-confirm-skip" data-id="${esc(String(o.id))}">تخطي</button>
-      </div>
-    </div>`;
-  }).join('');
-}
-function renderWaConfirmTray_(){
-  const list = waPendingConfirms_();
-  if(!list.length) return '';
-  return `<div class="waconf">
-    <div class="waconf-head"><span>${ico_('waIcon',14)} تأكيد واتساب للموزّعين</span><b>${list.length}</b></div>
-    ${waRowsHtml_(list, 6)}
-    ${list.length > 6 ? `<div style="font-size:11.5px;color:var(--muted);padding-top:4px;">+ ${list.length - 6} تانيين بعد ما تخلّص دول</div>` : ''}
-    <div style="text-align:left;"><button class="wc-all" data-act="wa-confirm-skip-all">تخطي الكل</button></div>
-  </div>`;
 }
 // إشعار نظام: على الأندرويد لازم من خلال الـ Service Worker، وعلى الكمبيوتر الطريقة العادية
 async function showSysNotif_(title, body){
@@ -4794,64 +4678,7 @@ async function showSysNotif_(title, body){
   }
 }
 // جلب القايمة بهدوء (من غير شاشة «جارٍ التحميل») — بنفس معالجة loadOrders
-async function refreshOrdersSilent_(){
-  const data = await apiGet('', {token: getAdminToken()});
-  if(!Array.isArray(data)) return false;
-  data.forEach(function(o){ o.status = normStatus_(o.status); });
-      data.forEach(function(o){ if(Array.isArray(o.items)) o.items = normalizeMergedItems_(o.items); });
-  const seenIds = {};
-  state.orders = data.filter(function(o){
-    if(!o || o.id == null) return true;
-    if(seenIds[o.id]) return false;
-    seenIds[o.id] = true; return true;
-  });
-  state.adminMetaCount = state.orders.length;
-  state.waOrdersLoaded = true;
-  return true;
-}
-// بعد كل فحص خفيف: لو فيه تغيير (طلب جديد/أول فحص) نجيب القايمة ونعلن عن الجديد
-// v464: الأيديهات اللي اتعلن عنها بقت بتتحفظ — كانت في الذاكرة بس، فأي تحديث
-// للصفحة كان بيرجّع إشعار «طلب لسه محتاج تأكيد» اللي المستخدم قفله.
-const LS_WA_ANNOUNCED = 'elk_wa_announced';
-let waAnnounced_ = (function(){
-  try{
-    const a = JSON.parse(localStorage.getItem(LS_WA_ANNOUNCED) || '[]');
-    return new Set(Array.isArray(a) ? a.map(String) : []);
-  }catch(e){ return new Set(); }
-})();
-function waAnnounceAdd_(ids){
-  try{
-    (ids || []).forEach(function(i){ if(i != null) waAnnounced_.add(String(i)); });
-    localStorage.setItem(LS_WA_ANNOUNCED, JSON.stringify([...waAnnounced_].slice(-400)));
-  }catch(e){}
-}
-let waBusy_ = false;
-async function waCheckAfterMeta_(d){
-  if(waBusy_) return;
-  const lastId = d && d.last && d.last.id ? String(d.last.id) : '';
-  const changed = state.waLastId === undefined || lastId !== state.waLastId || d.count !== state.waLastCount;
-  state.waLastId = lastId; state.waLastCount = d.count;
-  if(!changed) return;
-  waBusy_ = true;
-  try{
-    if(!(await refreshOrdersSilent_())) return;
-    const pend = waPendingConfirms_().filter(function(o){ return !waAnnounced_.has(String(o.id)); });
-    if(!pend.length){ render(); return; }
-    waAnnounceAdd_(pend.map(function(o){ return o.id; }));
-    const last = pend[pend.length - 1];
-    const fresh = !last.ts || (Date.now() - Number(last.ts)) < 15 * 60000;
-    const txt = pend.length === 1
-      ? (fresh ? 'طلب جديد من ' : 'طلب لسه محتاج تأكيد: ') + (asText(last.distName) || 'موزّع') + ' #' + orderNoDisplay_(last) + (fresh ? ' — ابعتله التأكيد' : '')
-      : ('واتساب: ' + pend.length + ' طلبات محتاجة تأكيد');
-    playNotifyBeep_();
-    showSysNotif_('🔔 القرشي — طلب جديد', txt);
-    if(state.view === 'admin'){ showToast(txt, 5000); }
-    else { state.newOrdersPopup = { count: pend.length, lastOrder: last, text: txt, wa: true }; }
-    render();
-  }catch(e){ /* الفحص الخفيف مايفشّلش حاجة */ }
-  finally{ waBusy_ = false; }
-}
-
+// بعد كل فحص خفيف: لو فيه تغيير (طلب جديد) ننبّه الأدمن بصوت + إشعار + بوب-أب.
 // بيتنادى لما نكتشف طلب/طلبات جديدة
 function onNewOrders_(newCount, lastOrder){
   playNotifyBeep_();
@@ -4889,7 +4716,6 @@ async function adminPollNewOrders_(){
       state.pollDiag = '⚠️ رد غير متوقع من السيرفر';
     }
     if(!d || typeof d.count !== 'number'){ render(); return; }
-    waCheckAfterMeta_(d);   // 📨 تأكيد واتساب للطلبات الجديدة (شوف فوق)
     const seen = adminSeenCount_();
     // أول مرة بعد الدخول: نثبّت العدد الحالي كخط أساس، من غير إشعار
     if(seen === null){ setAdminSeenCount_(d.count); state.adminMetaCount = d.count; render(); return; }
@@ -5283,7 +5109,6 @@ async function loadOrders(){
         seenIds[o.id] = true; return true;
       });
       state.adminMetaCount = state.orders.length;
-      state.waOrdersLoaded = true;
       // لو الأدمن شايف القايمة دلوقتي، اعتبر كل ده "متشاف" وصفّر العداد
       if(state.view === 'admin'){ setAdminSeenCount_(state.orders.length); state.adminNewCount = 0; }
     } else if(data && data.error === 'unauthorized'){
@@ -6565,52 +6390,6 @@ async function actuallySubmit(){
   // دلوقتي شاشة النجاح بتظهر فورًا، والملفات بتتولّد بضغطة زرار وقت ما تحتاجها.
 }
 
-// ✏️ v347: حفظ الرقم — على الجهاز ده على طول، وفي الشيت كمان لو الأدمن اختار
-async function waFixSave_(){
-  const f = state.phoneFix;
-  if(!f || f.busy) return;
-  const n = egMobileNorm_(f.val);
-  if(!n){ f.err = 'الرقم ده مش موبايل مصري صالح'; render(); return; }
-  const m = waPhoneFixes_(); m[String(f.id)] = n;
-  try{ localStorage.setItem(LS_WA_PHONEFIX, JSON.stringify(m)); }catch(e){}
-  const o = (state.orders || []).find(function(x){ return String(x.id) === String(f.id); });
-  if(o) o.distPhone = n;
-  const wantSheet = !!f.saveSheet && !!getAdminToken();
-  if(!wantSheet){
-    state.phoneFix = null; render();
-    showToast(f.saveSheet ? 'اتحفظ الرقم على الجهاز ده — زرار واتساب جاهز' : 'اتحفظ على الجهاز ده بس — زرار واتساب جاهز');
-    return;
-  }
-  f.busy = true; f.err = ''; render();
-  let d = null;
-  try{ d = await apiPost({ action:'adminSetOrderPhone', token:getAdminToken(), id:f.id, phone:n, alsoUser:true }); }catch(e){ d = null; }
-  state.phoneFix = null;
-  if(handleAdminUnauthorized_(d)){ render(); return; }
-  if(d && d.ok === true){
-    showToast(d.userUpdated ? 'اتحفظ في الشيت وفي بيانات الموزّع ✅' : 'اتحفظ في الشيت ✅');
-  }else{
-    showToast('اتحفظ على الجهاز ده بس — السيرفر لسه مش متحدّث' + (d && d.error ? ' (' + d.error + ')' : ''), 9000);
-  }
-  render();
-}
-// ✏️ v346: تعديل رقم الموزّع على الطلب (محلي على الجهاز ده — الشيت مالوش علاقة)
-function renderPhoneFixModal(){
-  const f = state.phoneFix; if(!f) return '';
-  const o = (state.orders || []).find(function(x){ return String(x.id) === String(f.id); }) || {};
-  const nm = asText(o.distName) || 'الموزّع';
-  return `<div style="position:fixed;inset:0;z-index:99999;background:rgba(10,20,45,.6);display:flex;align-items:center;justify-content:center;padding:18px;" data-act="wa-fix-cancel">
-    <div style="background:var(--card,#fff);color:var(--ink,#111);border-radius:22px;padding:20px 18px;width:100%;max-width:380px;box-shadow:0 20px 50px rgba(0,0,0,.35);text-align:center;" data-act="noop">
-      <div class="modalic" style="color:#0B4E86;">${ico_('editIcon',30)}</div>
-      <div style="font-size:18px;font-weight:900;margin:6px 0 4px;">تعديل رقم الموزّع</div>
-      <div style="font-size:13px;opacity:.75;margin-bottom:12px;">${esc(nm)} — الطلب #${esc(orderNoDisplay_(o))}</div>
-      <input type="tel" inputmode="numeric" autocomplete="tel" placeholder="01xxxxxxxxx" value="${esc(f.val)}" data-act="wa-fix-val" style="width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1.5px solid rgba(0,0,0,.15);font-family:'Cairo',sans-serif;font-weight:800;font-size:17px;text-align:center;letter-spacing:1px;color:#111;background:#fff;direction:ltr;">
-      <div style="font-size:12px;opacity:.7;margin-top:8px;">١١ رقم يبدأ بـ 010 أو 011 أو 012 أو 015</div>
-      <button data-act="wa-fix-sheet" style="width:100%;margin-top:10px;padding:10px;border-radius:12px;border:1.5px solid ${f.saveSheet?'#16A34A':'rgba(128,128,128,.5)'};background:${f.saveSheet?'rgba(22,163,74,.12)':'transparent'};font-family:'Cairo',sans-serif;font-weight:800;font-size:13px;color:inherit;">${f.saveSheet?'☑':'☐'} صلّحه في الشيت كمان (لكل الأجهزة)</button>
-      ${f.err ? `<div style="color:#DC2626;font-weight:800;font-size:13px;margin-top:8px;">${esc(f.err)}</div>` : ''}
-      <button class="btn" data-act="wa-fix-save" ${f.busy?'disabled':''} style="width:100%;margin-top:12px;padding:12px;font-size:16px;font-weight:900;">${f.busy?'جاري الحفظ…':'حفظ الرقم'}</button>
-      <button data-act="wa-fix-cancel" style="margin-top:8px;background:none;border:0;color:inherit;opacity:.7;font-size:13px;">إلغاء</button>
-    </div></div>`;
-}
 // 🔑 تجديد الجلسة من غير خروج: باسورد بس ← توكن جديد ← نكمّل إرسال الطلب
 function renderReauthModal(){
   const r = state.reauth;
@@ -6891,7 +6670,6 @@ function renderNewOrdersPopup(){
       <div class="modalic" style="color:#0B4E86;">${ico_('bellIcon',26)}</div>
       <h3>${esc(p.text)}</h3>
       <p>وصل دلوقتي عند المخزن — عايز تراجعه؟</p>
-      ${(function(){ const pl = waPendingConfirms_(); return pl.length ? `<div class="waconf">${waRowsHtml_(pl, 3)}</div>` : ''; })()}
       <div class="modalbtns">
         <button class="modalbtn primary" data-act="goto-new-orders">${ico_('boxIcon',14)} روح للطلبات</button>
         <button class="modalbtn" data-act="dismiss-new-orders">تجاهل دلوقتي</button>
@@ -13324,7 +13102,6 @@ function renderAdminView(){
       <span>${state.pollDiag ? esc(state.pollDiag) : 'الإشعار شغّال — بيفحص كل 45 ثانية'}</span>
       <button data-act="test-notify">${ico_('bellIcon',13)} اختبار</button>
     </div>
-    ${renderWaConfirmTray_()}
     <div class="statuschips">
       <button class="chip ${state.adminStatusFilter==='all'?'active':''}" data-act="admin-status" data-val="all">الكل (${state.orders.length})</button>
       <button class="chip ${state.adminStatusFilter===STATUS_RECEIVED?'active':''}" data-act="admin-status" data-val="${esc(STATUS_RECEIVED)}">${ico_('boxIcon',14)} ${STATUS_RECEIVED}</button>
@@ -13444,7 +13221,7 @@ function numDigits_(v,maxLen){
 // مصر: 01xxxxxxxxx → 201xxxxxxxxx · 0020... → 20... · 1012345678 (١٠ أرقام) → 20...
 // رقم أقصر من ٧ أرقام بنعتبره ناقص ومش بنحاول نتصل بيه.
 function orderPhones_(order){
-  const raw = digitsOnly_(waOrderPhoneRaw_(order));
+  const raw = digitsOnly_(order && order.distPhone);
   if(raw.length < 7) return null;
   let intl = raw;
   if(intl.indexOf('00') === 0) intl = intl.slice(2);
@@ -13464,27 +13241,12 @@ function adminOrderCall_(id){
 }
 // واتساب بيفتح شات فاضي على رقم الموزع نفسه (من غير رسالة جاهزة) — الأدمن
 // هو اللي يكتب. الرقم لازم بصيغة دولية من غير + ومن غير صفر في الأول.
-// نص رسالة واتساب الجاهزة — بطلب صريح من العميل: رقم الطلب بس، من غير أي أسعار.
-function orderWaText_(order){
-  // قالب واحد بس لكل رسائل تأكيد الطلب (الزرار اليدوي + كارت التنبيه): waConfirmText_
-  return waConfirmText_(order);
-}
-// لينك واتساب كامل للطلب: رقم الموزع بالصيغة الدولية + الرسالة الجاهزة.
-// encodeURIComponent بتحوّل العربي لـ %D8%... وده اللي بيتبعت صح على أندرويد وآيفون.
+// لينك واتساب للطلب: رقم الموزع بالصيغة الدولية، شات فاضي من غير أي رسالة.
 function orderWaHref_(order){
+  // v543: شات فاضي على رقم الموزع — مفيش أي رسالة جاهزة (بطلب القرصي)
   const ph = orderPhones_(order);
   if(!ph) return '';
-  return 'https://wa.me/' + ph.intl + '?text=' + encodeURIComponent(orderWaText_(order));
-}
-// «مشاركة»: نفس نص التأكيد بالظبط، لكن من غير رقم — واتساب بيفتح شاشة اختيار
-// (شخص أو جروب) والأدمن هو اللي يختار.
-function waShareHref_(order){
-  return 'https://wa.me/?text=' + encodeURIComponent(waConfirmText_(order));
-}
-function adminOrderWaShare_(id){
-  const ord = state.orders.find(o=>String(o.id)===String(id));
-  if(!ord) return;
-  window.open(waShareHref_(ord), '_blank');
+  return 'https://wa.me/' + ph.intl;
 }
 function adminOrderWhatsApp_(id){
   const ord = state.orders.find(o=>o.id===id);
@@ -14088,7 +13850,6 @@ function renderAdminOrdersColumn_(title, orders){
         <div class="adminbtnrow adminbtnrow-compact ordactrow${(!isDone && !state.adminEdits[o.id]) ? ' hasedit' : ''}">
           <button class="delbtn" aria-label="اتصال" title="اتصال" data-act="ord-call" data-id="${esc(o.id)}" data-href="${ph ? 'tel:' + ph.tel : ''}"${noPhone}>${ico_('phoneIcon',17)}</button>
           <button class="delbtn" aria-label="واتساب" title="واتساب" data-act="ord-wa" data-id="${esc(o.id)}" data-href="${orderWaHref_(o)}"${noPhone}>${ico_('waIcon',17)}</button>
-          <button class="delbtn" aria-label="مشاركة" title="مشاركة رسالة التأكيد على واتساب" data-act="ord-wa-share" data-id="${esc(o.id)}" style="font-size:15px;font-weight:800;">↗</button>
           <button class="delbtn" aria-label="معاينة الطلب" title="معاينة الطلب على الشاشة" data-act="ord-preview" data-id="${esc(o.id)}">${ico_('eyeIcon',17)}</button>
           <button class="delbtn" data-act="ord-image" data-id="${esc(o.id)}"${busyKind ? ' disabled' : ''}>${busyKind==='image' ? '⏳' : ico_('imageIcon',12)} صورة</button>
           <button class="delbtn" data-act="ord-pdf" data-id="${esc(o.id)}"${busyKind ? ' disabled' : ''}>${busyKind==='pdf' ? '⏳' : ico_('fileIcon',12)} PDF</button>
@@ -14548,7 +14309,7 @@ function render(){
     const banner = _showInst ? renderInstallBanner() : '';
     document.documentElement.setAttribute('data-view', state.view);   // للـCSS: عرض الشاشة حسب نوعها
     try{ state._repFrameKey = (state.view==='reports') ? reportsSrc_(state.reportsModule||'sales') : null; }catch(e){}
-    app.innerHTML = renderHeader() + banner + renderCartFab_() + view + renderBottomNav_() + renderDiagModal() + renderWarehouseModal() + renderStockModal() + renderCatalogUploadModal() + renderCartReviewModal() + renderOrderPreviewModal_() + renderAdminOrderPreview_() + renderMergeAskModal() + renderNewOrdersPopup() + renderPreviewModal() + renderSheetPicker_() + renderFilesPanel_() + renderPriceAskModal_() + renderReauthModal() + renderPhoneFixModal() + renderHideConfirmModal_() + renderAskModal_() + renderGlobalError();
+    app.innerHTML = renderHeader() + banner + renderCartFab_() + view + renderBottomNav_() + renderDiagModal() + renderWarehouseModal() + renderStockModal() + renderCatalogUploadModal() + renderCartReviewModal() + renderOrderPreviewModal_() + renderAdminOrderPreview_() + renderMergeAskModal() + renderNewOrdersPopup() + renderPreviewModal() + renderSheetPicker_() + renderFilesPanel_() + renderPriceAskModal_() + renderReauthModal() + renderHideConfirmModal_() + renderAskModal_() + renderGlobalError();
     if(state.view==='shortage'){ requestAnimationFrame(function(){ shqStickyTop_(); shqBottomOffset_(); }); if(!window.__shqScrollHook){ window.__shqScrollHook=true; window.addEventListener('scroll', function(){ if(state.view==='shortage') shqStickyTop_(); }, {passive:true}); window.addEventListener('resize', function(){ if(state.view==='shortage') shqBottomOffset_(); }); } }
     bindEvents();
     applyFixedHeaderSpacing_();
@@ -15020,7 +14781,6 @@ function onInputChange(act, el, val){
     case 'auth-username': state.authUsername = val; state.authError=''; break;
     case 'auth-password': state.authPassword = val; state.authError=''; break;
     case 'reauth-pw': if(state.reauth){ state.reauth.pw = val; state.reauth.err=''; } break;
-    case 'wa-fix-val': if(state.phoneFix){ state.phoneFix.val = val; state.phoneFix.err = ''; } break;
     case 'auth-password2': state.authPassword2 = val; state.authError=''; break;
     case 'reg-distname': state.regDistName = val; break;
     case 'reg-distregion': state.regDistRegion = val; break;
@@ -15230,11 +14990,8 @@ async function onActionInner(act, el){
     case 'dismiss-new-orders':{
       // v464: «تجاهل دلوقتي» كان بيقفل المودال بس وسايب العدّاد — ففحص الـ45 ثانية
       // كان بيرجّع نفس الطلبات «جديدة» والمودال يفتح تاني ويقفل الشاشة.
-      // مودال «طلب لسه محتاج تأكيد» (wa:true) مالوش علاقة بعدّاد الطلبات — بيتقفل
-      // بإن الأيديهات بتتحفظ في waAnnounced_ (بقت في localStorage)، فمش بنلمس العدّاد هنا.
-      const wasWa = !!(state.newOrdersPopup && state.newOrdersPopup.wa);
       state.newOrdersPopup = null;
-      if(!wasWa) markAdminOrdersSeen_();
+      markAdminOrdersSeen_();
       render();
       break;
     }
@@ -15896,7 +15653,6 @@ async function onActionInner(act, el){
       break;
     }
     case 'ord-call': adminOrderCall_(el.getAttribute('data-id')); break;
-    case 'ord-wa-share': adminOrderWaShare_(el.getAttribute('data-id')); break;
     case 'ord-wa': adminOrderWhatsApp_(el.getAttribute('data-id')); break;
     // v377: معاينة الطلب على الشاشة — نفس الورقة، من غير صورة ولا PDF
     case 'ord-preview': await openAdminOrderPreview_(el.getAttribute('data-id')); break;
@@ -15998,45 +15754,6 @@ async function onActionInner(act, el){
       adminPollNewOrders_();
       break;
     }
-    // 📨 تأكيد واتساب للموزّع (شوف renderWaConfirmTray_)
-    case 'wa-confirm-send':{
-      const id = el.getAttribute('data-id');
-      const o = (state.orders || []).find(function(x){ return String(x.id) === String(id); });
-      const link = o ? waConfirmLink_(o) : '';
-      if(!link){ showToast('رقم الموزّع مش صالح لواتساب'); break; }
-      waMarkDone_(id);
-      window.open(link, '_blank');
-      render();
-      break;
-    }
-    case 'wa-fix-phone':{
-      const id = el.getAttribute('data-id');
-      const o = (state.orders || []).find(function(x){ return String(x.id) === String(id); });
-      if(!o) break;
-      state.phoneFix = { id: String(id), val: egMobileNorm_(waOrderPhoneRaw_(o)) || '', err: '', busy: false, saveSheet: true };
-      render();
-      break;
-    }
-    case 'wa-fix-save': await waFixSave_(); break;
-    case 'wa-fix-sheet': if(state.phoneFix){ state.phoneFix.saveSheet = !state.phoneFix.saveSheet; render(); } break;
-    case 'wa-fix-cancel': state.phoneFix = null; render(); break;
-    case 'wa-confirm-share':{
-      const id = el.getAttribute('data-id');
-      const o = (state.orders || []).find(function(x){ return String(x.id) === String(id); });
-      if(!o) break;
-      waMarkDone_(id);
-      window.open(waShareHref_(o), '_blank');
-      render();
-      break;
-    }
-    case 'wa-confirm-skip':
-      waMarkDone_(el.getAttribute('data-id'));
-      render();
-      break;
-    case 'wa-confirm-skip-all':
-      waMarkDone_(waPendingConfirms_().map(function(o){ return o.id; }));
-      render();
-      break;
     case 'admin-status': state.adminStatusFilter = el.getAttribute('data-val'); render(); break;
     case 'export-excel-preparing': exportExcel(STATUS_PREPARING); break;
     case 'refresh-orders': loadOrders(); showToast('جارٍ التحديث...'); break;
