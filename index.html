@@ -3093,7 +3093,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v524';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v525';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
    الكود ده اتشال من ملف التقارير في 16.78، بس أي جهاز لسه فيه نسخة قديمة من
    ملف التقارير في الكاش ممكن يشغّله ويفضّي قايمة العملاء المحلية مرة واحدة.
@@ -11816,12 +11816,12 @@ function invExportModel_(){
     totalDef: sum(deficits), totalExc: sum(surpluses) };
 }
 
-function invExportHTML_(s, model){
+// v525: التصدير مستند واحد متصل — كل مجموعة جدول بعنوانه، والمجموعات تحت بعض في نفس الصفحة.
+// الصفحة الجديدة بتبدأ بس لما المساحة تخلص، وبنقطّع عند حدود الصفوف عشان مايتقطعش جدول في نصه.
+function invExportSheetParts_(){
   const esc2 = esc;
   const th = 'border:1px solid #DCE4EC;background:#EAF3FB;padding:6px 4px;text-align:center;font-size:12px;font-weight:800;color:#002050;white-space:nowrap;';
   const td = 'border:1px solid #E3E9F0;padding:4px 6px;text-align:center;font-size:12.4px;color:#0F1F38;';
-  const leftTxt = r => [r.addLeft?'باقي زيادة '+invFmt_(r.addLeft)+' '+(r.addUnit||'قطعة'):'', r.delLeft?'باقي عجز '+invFmt_(r.delLeft)+' '+(r.delUnit||'قطعة'):''].filter(Boolean).join(' · ');
-  // v523: التصدير بقى زي الشاشة بالظبط — الصنف · اللون · دفتري · فعلي · الفرق · الوحدة · المجموعة
   const bookTxt = r => (r.book==null || r.book==='') ? '—' : invFmt_(r.book);
   const actTxt  = r => (r.act==null || r.act==='') ? '—' : invFmt_(r.act);
   const rowOne = (r,i,sign)=>'<tr>'
@@ -11835,74 +11835,81 @@ function invExportHTML_(s, model){
   const table = (rowsHtml, label) => '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">'
     + '<thead><tr><th style="'+th+'text-align:right;padding-right:8px;">الصنف</th><th style="'+th+'width:64px;">اللون</th><th style="'+th+'width:54px;">دفتري</th><th style="'+th+'width:54px;">فعلي</th><th style="'+th+'width:60px;">'+label+'</th><th style="'+th+'width:50px;">الوحدة</th><th style="'+th+'width:150px;">المجموعة</th></tr></thead>'
     + '<tbody>'+rowsHtml+'</tbody></table>';
-  const parts = [];
-  parts.push('<div style="padding:22px 26px;direction:rtl;">'
-    + '<div style="display:flex;align-items:center;gap:12px;border-bottom:3px solid #1080C0;padding-bottom:10px;margin-bottom:12px;">'
+  const header = (model) => '<div style="display:flex;align-items:center;gap:12px;border-bottom:3px solid #1080C0;padding-bottom:10px;margin-bottom:8px;">'
     +   '<img src="'+logoSrc_()+'" style="width:46px;height:46px;border-radius:9px;object-fit:contain;background:#fff;border:1px solid #DCE4EC;padding:3px;">'
-    +   '<div style="flex:1;"><div style="font-size:19px;font-weight:800;color:#002050;">'+esc2(s.title)+'</div>'
-    +   '<div style="font-size:12.2px;color:#6B7A8C;margin-top:2px;">مخزن '+esc2(model.wh||'')+' · '+esc2(new Date().toLocaleDateString('ar-EG'))+' · عجز '+invUnitSum_(s.deficits)+' · زيادة '+invUnitSum_(s.surpluses)+'</div>'
-    +   '<div style="font-size:11.6px;color:#93A2B4;margin-top:1px;">إجمالي الجرد: عجز '+invUnitSum_(model.deficits)+' · زيادة '+invUnitSum_(model.surpluses)+'</div></div>'
-    + '</div>');
-  if(s.deficits.length){
-    parts.push('<div style="font-size:13px;font-weight:800;color:#C0261F;margin:12px 0 4px;">العجز — إجمالي '+invUnitSum_(s.deficits)+' في '+s.deficits.length+' صنف</div>');
-    parts.push(table(s.deficits.map((r,i)=>rowOne(r,i,-1)).join(''), 'العجز'));
-  }
-  if(s.surpluses.length){
-    parts.push('<div style="font-size:13px;font-weight:800;color:#127A3E;margin:12px 0 4px;">الزيادة — إجمالي '+invUnitSum_(s.surpluses)+' في '+s.surpluses.length+' صنف</div>');
-    parts.push(table(s.surpluses.map((r,i)=>rowOne(r,i,1)).join(''), 'الزيادة'));
-  }
-  parts.push('</div>');
-  return parts.join('');
+    +   '<div style="flex:1;"><div style="font-size:19px;font-weight:800;color:#002050;">نتيجة الجرد</div>'
+    +   '<div style="font-size:12.2px;color:#6B7A8C;margin-top:2px;">مخزن '+esc2(model.wh||'')+' · '+esc2(new Date().toLocaleDateString('ar-EG'))+' · عجز '+invUnitSum_(model.deficits)+' · زيادة '+invUnitSum_(model.surpluses)+'</div></div>'
+    + '</div>';
+  return { th:th, td:td, rowOne:rowOne, table:table, header:header };
 }
 
-async function buildInvExportCanvas_(s, model){
+function invExportDocHTML_(model){
+  const P = invExportSheetParts_();
+  const blocks = (model.sectors||[]).map(s=>{
+    let h = '<div data-sec-block="1" style="margin:0 0 10px;">';
+    h += '<div style="font-size:15px;font-weight:800;color:#002050;margin:4px 0 6px;padding-bottom:4px;border-bottom:2px solid #DCE4EC;">'+esc(s.title)+'</div>';
+    if(s.deficits.length){
+      h += '<div style="font-size:13px;font-weight:800;color:#C0261F;margin:8px 0 4px;">العجز — إجمالي '+invUnitSum_(s.deficits)+' في '+s.deficits.length+' صنف</div>';
+      h += P.table(s.deficits.map((r,i)=>P.rowOne(r,i,-1)).join(''), 'العجز');
+    }
+    if(s.surpluses.length){
+      h += '<div style="font-size:13px;font-weight:800;color:#127A3E;margin:10px 0 4px;">الزيادة — إجمالي '+invUnitSum_(s.surpluses)+' في '+s.surpluses.length+' صنف</div>';
+      h += P.table(s.surpluses.map((r,i)=>P.rowOne(r,i,1)).join(''), 'الزيادة');
+    }
+    h += '</div>';
+    return h;
+  }).join('');
+  return '<div style="padding:16px 24px;direction:rtl;">' + P.header(model) + blocks + '</div>';
+}
+
+async function buildInvExportDoc_(model){
   if(!(await ensureLibs_('html2canvas'))){ showToast('مكتبة الصورة مش جاهزة، جرّب تاني'); return null; }
   await preloadLogos_([logoSrc_()]);
   const wrap = document.createElement('div');
   wrap.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:760px;background:#fff;color:#0F1F38;font-family:Cairo,sans-serif;direction:rtl;letter-spacing:0;';
-  wrap.innerHTML = invExportHTML_(s, model);
+  wrap.innerHTML = invExportDocHTML_(model);
   document.body.appendChild(wrap);
   try{
     await ensurePdfFonts_();
+    const top = wrap.getBoundingClientRect().top;
+    const pos = sel => [...wrap.querySelectorAll(sel)]
+      .map(el=>Math.round(el.getBoundingClientRect().bottom - top))
+      .filter(v=>v>0).sort((a,b)=>a-b);
+    const blockEnds = pos('[data-sec-block]');
+    const rowEnds   = pos('tr');
     const c = await html2canvas(wrap, { scale:2, backgroundColor:'#ffffff', useCORS:true, allowTaint:true });
-    return c;
+    const pageCssH = Math.floor(287 * 760 / 210);
+    const totalCss = c.height / 2;
+    const cuts = [0];
+    let y = 0, guard = 0;
+    while(totalCss - y > pageCssH && guard++ < 200){
+      const target = y + pageCssH;
+      const lo = y + pageCssH * 0.40;
+      let cut = 0;
+      blockEnds.forEach(b=>{ if(b<=target && b>lo) cut = b; });
+      if(!cut) rowEnds.forEach(b=>{ if(b<=target && b>lo) cut = b; });
+      if(!cut) cut = target;
+      cuts.push(cut); y = cut;
+    }
+    cuts.push(totalCss);
+    return { canvas:c, cuts:cuts, pageCssH:pageCssH, totalCss:totalCss };
   } finally { wrap.remove(); }
-}
-// v484: صورة/PDF لكل قطاع لوحده — ورقة مستقلة
-async function buildInvExportCanvases_(){
-  const model = invExportModel_();
-  const out = [];
-  for(const s of model.sectors){
-    const c = await buildInvExportCanvas_(s, model);
-    if(c) out.push({ sector:s, canvas:c });
-  }
-  return { model:model, sheets:out };
 }
 
 async function invExportImage_(){ try{ const _w = invWhSel_(); if(_w && _w.id) invMarkClosed_(_w.id); }catch(e){} 
   if(state.invExportBusy) return;
   state.invExportBusy = 'image'; render();
   try{
-    const built = await buildInvExportCanvases_();
-    if(!built.sheets.length) return;
-    // v484: كل قطاع ورقة مستقلة — بنلزقهم في صورة واحدة بفاصل بين الورق
-    const gap = 34;
-    const w = Math.max.apply(null, built.sheets.map(x=>x.canvas.width));
-    const h = built.sheets.reduce((t,x)=>t+x.canvas.height, 0) + gap*(built.sheets.length-1);
-    const out = document.createElement('canvas'); out.width = w; out.height = h;
-    const cx = out.getContext('2d'); cx.fillStyle = '#ffffff'; cx.fillRect(0,0,w,h);
-    let y = 0;
-    built.sheets.forEach((x,i)=>{
-      if(i){ cx.fillStyle = '#DCE4EC'; cx.fillRect(0, y - gap + 16, w, 2); }
-      cx.drawImage(x.canvas, Math.round((w - x.canvas.width)/2), y);
-      y += x.canvas.height + gap;
-    });
-    const blob = await canvasToPngBlob_(out);
+    const model = invExportModel_();
+    if(!model.sectors.length) return;
+    const doc = await buildInvExportDoc_(model);
+    if(!doc) return;
+    const blob = await canvasToPngBlob_(doc.canvas);
     const fname = 'جرد_'+asText(invWhSel_().name)+'_'+new Date().toISOString().slice(0,10)+'.png';
     if(canNativeShareFiles_([new File([blob], fname, {type:'image/png'})])){
       try{ await navigator.share({ files:[new File([blob], fname, {type:'image/png'})], title:'تصدير الجرد' }); return; }catch(e){ if(e && e.name==='AbortError') return; }
     }
-    state.previewModal = { imgUrl: out.toDataURL('image/png'), blob: blob, filename: fname, kind:'image', stockGeneration:null };
+    state.previewModal = { imgUrl: doc.canvas.toDataURL('image/png'), blob: blob, filename: fname, kind:'image', stockGeneration:null };
     render();
   }catch(e){ showToast(friendlyErr_(e,'مش قادر أجهّز الصورة')); }
   finally{ state.invExportBusy=''; render(); }
@@ -11913,30 +11920,32 @@ async function invExportPdf_(){ try{ const _w = invWhSel_(); if(_w && _w.id) inv
   state.invExportBusy = 'pdf'; render();
   try{
     if(!(await ensureLibs_('jspdf'))){ showToast('مكتبة الـ PDF مش جاهزة، جرّب تاني'); return; }
-    const built = await buildInvExportCanvases_();
-    if(!built.sheets.length) return;
-    const pageHeight = 297;
-    const sheets = built.sheets.map(x=>{
-      let imgWidth = 210, imgHeight = x.canvas.height * imgWidth / x.canvas.width;
-      if(imgHeight > pageHeight - 6 && imgHeight <= (pageHeight - 6) * 1.12){ const k=(pageHeight-6)/imgHeight; imgWidth=210*k; imgHeight=imgHeight*k; }
-      return { canvas:x.canvas, imgWidth:imgWidth, imgHeight:imgHeight };
-    });
-    const totalPages = sheets.reduce((t,sh)=>t + pdfPageCount_(sh.imgHeight, pageHeight), 0);
+    const model = invExportModel_();
+    if(!model.sectors.length) return;
+    const doc = await buildInvExportDoc_(model);
+    if(!doc) return;
     const { jsPDF } = window.jspdf;
-    const doc = new jsPDF('p','mm','a4');
-    let pageNum = 0;
-    sheets.forEach((sh, idx)=>{
-      const imgX = (210 - sh.imgWidth) / 2;
-      const jpg = sh.canvas.toDataURL('image/jpeg', 0.95);
-      let heightLeft = sh.imgHeight, position = 0;
-      if(idx) doc.addPage();
-      doc.addImage(jpg,'JPEG',imgX,position,sh.imgWidth,sh.imgHeight); pageNum++; stampPdfFooter_(doc,pageNum,totalPages);
-      heightLeft -= pageHeight;
-      while(heightLeft > 0){ position = heightLeft - sh.imgHeight; doc.addPage(); pageNum++; doc.addImage(jpg,'JPEG',imgX,position,sh.imgWidth,sh.imgHeight); stampPdfFooter_(doc,pageNum,totalPages); heightLeft -= pageHeight; }
-    });
-    const blob = doc.output('blob');
+    const pdf = new jsPDF('p','mm','a4');
+    const PXMM = 210 / 760;
+    const pages = Math.max(1, doc.cuts.length - 1);
+    let firstUrl = '';
+    for(let i=0;i<pages;i++){
+      const y0 = doc.cuts[i], y1 = doc.cuts[i+1];
+      const hCss = Math.max(1, y1 - y0);
+      const tmp = document.createElement('canvas');
+      tmp.width = doc.canvas.width; tmp.height = Math.max(1, Math.ceil(hCss*2));
+      const cx = tmp.getContext('2d');
+      cx.fillStyle = '#ffffff'; cx.fillRect(0,0,tmp.width,tmp.height);
+      cx.drawImage(doc.canvas, 0, -Math.round(y0*2));
+      const jpg = tmp.toDataURL('image/jpeg', 0.95);
+      if(!i) firstUrl = tmp.toDataURL('image/png');
+      if(i) pdf.addPage();
+      pdf.addImage(jpg, 'JPEG', 0, 5, 210, hCss*PXMM);
+      stampPdfFooter_(pdf, i+1, pages);
+    }
+    const blob = pdf.output('blob');
     const fname = 'جرد_'+asText(invWhSel_().name)+'_'+new Date().toISOString().slice(0,10)+'.pdf';
-    state.previewModal = { imgUrl: sheets[0].canvas.toDataURL('image/png'), blob: blob, filename: fname, kind:'pdf', stockGeneration:null };
+    state.previewModal = { imgUrl: firstUrl, blob: blob, filename: fname, kind:'pdf', stockGeneration:null };
     render();
   }catch(e){ showToast(friendlyErr_(e,'مش قادر أجهّز الـ PDF')); }
   finally{ state.invExportBusy=''; render(); }
@@ -11950,28 +11959,22 @@ async function invExportExcel_(){ try{ const _w = invWhSel_(); if(_w && _w.id) i
     const model = invExportModel_();
     if(!model.sectors.length) return;
     const wb = new ExcelJS.Workbook();
-    const used = new Set();
-    const sheetName = (s, i) => {
-      let base = String(s.sector||'غير مصنف').replace(/[\\\/\?\*\[\]:]/g,' ').replace(/\s+/g,' ').trim().slice(0,28) || ('قطاع '+(i+1));
-      let nm = base, k = 2; while(used.has(nm)){ nm = base.slice(0,26)+' '+k; k++; }
-      used.add(nm); return nm;
-    };
-    model.sectors.forEach((s, si)=>{
-      const ws = wb.addWorksheet(sheetName(s, si), { views:[{ rightToLeft:true }] });
-      ws.columns = [{width:42},{width:16},{width:11},{width:11},{width:12},{width:10},{width:22}];
-      ws.addRow([s.title]).font = { bold:true, size:14 };
-      ws.addRow(['المخزن', model.wh, 'عجز', invUnitSum_(s.deficits), 'زيادة', invUnitSum_(s.surpluses)]);
-      if(s.deficits.length){
-        ws.addRow([]);
-        ws.addRow(['العجز — إجمالي '+invUnitSum_(s.deficits)]).font = { bold:true, color:{argb:'FFC0261F'} };
+    const ws = wb.addWorksheet('الجرد', { views:[{ rightToLeft:true }] });
+    ws.columns = [{width:42},{width:16},{width:11},{width:11},{width:12},{width:10},{width:22}];
+    ws.addRow(['نتيجة الجرد — مخزن '+model.wh]).font = { bold:true, size:14 };
+    ws.addRow(['التاريخ', new Date().toLocaleDateString('ar-EG'), 'عجز', invUnitSum_(model.deficits), 'زيادة', invUnitSum_(model.surpluses)]);
+    model.sectors.forEach((s2, si)=>{
+      ws.addRow([]);
+      ws.addRow([s2.title]).font = { bold:true, size:12 };
+      if(s2.deficits.length){
+        ws.addRow(['العجز — إجمالي '+invUnitSum_(s2.deficits)]).font = { bold:true, color:{argb:'FFC0261F'} };
         ws.addRow(['الصنف','اللون','دفتري','فعلي','العجز','الوحدة','المجموعة']).font = { bold:true };
-        s.deficits.forEach(r=>ws.addRow([r.product||r.name, r.color||'—', (r.book==null?'—':r.book), (r.act==null?'—':r.act), -r.diff, r.unit||'قطعة', r.mg||'']));
+        s2.deficits.forEach(r=>ws.addRow([r.product||r.name, r.color||'—', (r.book==null?'—':r.book), (r.act==null?'—':r.act), -r.diff, r.unit||'قطعة', r.mg||'']));
       }
-      if(s.surpluses.length){
-        ws.addRow([]);
-        ws.addRow(['الزيادة — إجمالي '+invUnitSum_(s.surpluses)]).font = { bold:true, color:{argb:'FF127A3E'} };
+      if(s2.surpluses.length){
+        ws.addRow(['الزيادة — إجمالي '+invUnitSum_(s2.surpluses)]).font = { bold:true, color:{argb:'FF127A3E'} };
         ws.addRow(['الصنف','اللون','دفتري','فعلي','الزيادة','الوحدة','المجموعة']).font = { bold:true };
-        s.surpluses.forEach(r=>ws.addRow([r.product||r.name, r.color||'—', (r.book==null?'—':r.book), (r.act==null?'—':r.act), r.diff, r.unit||'قطعة', r.mg||'']));
+        s2.surpluses.forEach(r=>ws.addRow([r.product||r.name, r.color||'—', (r.book==null?'—':r.book), (r.act==null?'—':r.act), r.diff, r.unit||'قطعة', r.mg||'']));
       }
     });
     const summary = wb.addWorksheet('ملخص', { views:[{ rightToLeft:true }] });
