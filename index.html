@@ -3107,7 +3107,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v541';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v542';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
    الكود ده اتشال من ملف التقارير في 16.78، بس أي جهاز لسه فيه نسخة قديمة من
    ملف التقارير في الكاش ممكن يشغّله ويفضّي قايمة العملاء المحلية مرة واحدة.
@@ -4022,10 +4022,6 @@ function isProductFullyUnavailable(main, product){
   const opts = colorsForProduct(main, product);
   return opts.length>0 && opts.every(c=>c.available===false);
 }
-function isColorUnavailable(main, product, color){
-  const item = findCatalogItem(main, product, color);
-  return item ? item.available===false : false;
-}
 // ═══ v375: إخفاء الأصناف من كتالوج الموزعين ═══════════════════════════
 // إخفاء **يدوي** بس: الإدارة بتدوس زرار الإخفاء على الصنف → عمود «مخفي» = نعم
 // في شيت الأصناف، والصنف يختفي خالص من كتالوج الموزعين لحد ما ترجعه.
@@ -4765,9 +4761,9 @@ function waRowsHtml_(list, max){
     return `<div class="waconf-row">
       <div class="wc-info"><b>${esc(asText(o.distName) || 'موزّع')}</b><span>#${esc(orderNoDisplay_(o))}${ok ? '' : ' · <i class="wc-bad">رقم غير صالح</i>'}</span></div>
       <div class="wc-btns">
-        ${ok ? `<button class="wc-send" data-act="wa-confirm-send" data-id="${esc(String(o.id))}">📨 واتساب</button>
+        ${ok ? `<button class="wc-send" data-act="wa-confirm-send" data-id="${esc(String(o.id))}">${ico_('waIcon',14)} واتساب</button>
         <button class="wc-share" data-act="wa-confirm-share" data-id="${esc(String(o.id))}">↗ مشاركة</button>`
-             : `<button class="wc-fix" data-act="wa-fix-phone" data-id="${esc(String(o.id))}">✏️ عدّل الرقم</button>`}
+             : `<button class="wc-fix" data-act="wa-fix-phone" data-id="${esc(String(o.id))}">${ico_('editIcon',14)} عدّل الرقم</button>`}
         <button class="wc-skip" data-act="wa-confirm-skip" data-id="${esc(String(o.id))}">تخطي</button>
       </div>
     </div>`;
@@ -4777,7 +4773,7 @@ function renderWaConfirmTray_(){
   const list = waPendingConfirms_();
   if(!list.length) return '';
   return `<div class="waconf">
-    <div class="waconf-head"><span>📨 تأكيد واتساب للموزّعين</span><b>${list.length}</b></div>
+    <div class="waconf-head"><span>${ico_('waIcon',14)} تأكيد واتساب للموزّعين</span><b>${list.length}</b></div>
     ${waRowsHtml_(list, 6)}
     ${list.length > 6 ? `<div style="font-size:11.5px;color:var(--muted);padding-top:4px;">+ ${list.length - 6} تانيين بعد ما تخلّص دول</div>` : ''}
     <div style="text-align:left;"><button class="wc-all" data-act="wa-confirm-skip-all">تخطي الكل</button></div>
@@ -4845,8 +4841,8 @@ async function waCheckAfterMeta_(d){
     const last = pend[pend.length - 1];
     const fresh = !last.ts || (Date.now() - Number(last.ts)) < 15 * 60000;
     const txt = pend.length === 1
-      ? (fresh ? '📨 طلب جديد من ' : '📨 طلب لسه محتاج تأكيد: ') + (asText(last.distName) || 'موزّع') + ' #' + orderNoDisplay_(last) + (fresh ? ' — ابعتله التأكيد' : '')
-      : ('📨 ' + pend.length + ' طلبات محتاجة تأكيد واتساب');
+      ? (fresh ? 'طلب جديد من ' : 'طلب لسه محتاج تأكيد: ') + (asText(last.distName) || 'موزّع') + ' #' + orderNoDisplay_(last) + (fresh ? ' — ابعتله التأكيد' : '')
+      : ('واتساب: ' + pend.length + ' طلبات محتاجة تأكيد');
     playNotifyBeep_();
     showSysNotif_('🔔 القرشي — طلب جديد', txt);
     if(state.view === 'admin'){ showToast(txt, 5000); }
@@ -4866,8 +4862,8 @@ function onNewOrders_(newCount, lastOrder){
   const total = (state.newOrdersPopup ? state.newOrdersPopup.count : 0) + newCount;
   const who = lastOrder && lastOrder.distName ? (' من ' + lastOrder.distName) : '';
   const txt = total === 1
-    ? ('📦 طلب جديد' + who)
-    : ('📦 ' + total + ' طلبات جديدة' + who);
+    ? ('طلب جديد' + who)
+    : (total + ' طلبات جديدة' + who);
   state.newOrdersPopup = { count: total, lastOrder: lastOrder, text: txt };
   // إشعار نظام لو المستخدم مسموح (بيبان حتى لو التطبيق في الخلفية القريبة)
   showSysNotif_('🔔 القرشي — متابعة المخزن', txt);
@@ -6604,7 +6600,7 @@ function renderPhoneFixModal(){
   const nm = asText(o.distName) || 'الموزّع';
   return `<div style="position:fixed;inset:0;z-index:99999;background:rgba(10,20,45,.6);display:flex;align-items:center;justify-content:center;padding:18px;" data-act="wa-fix-cancel">
     <div style="background:var(--card,#fff);color:var(--ink,#111);border-radius:22px;padding:20px 18px;width:100%;max-width:380px;box-shadow:0 20px 50px rgba(0,0,0,.35);text-align:center;" data-act="noop">
-      <div style="font-size:34px;">✏️</div>
+      <div class="modalic" style="color:#0B4E86;">${ico_('editIcon',30)}</div>
       <div style="font-size:18px;font-weight:900;margin:6px 0 4px;">تعديل رقم الموزّع</div>
       <div style="font-size:13px;opacity:.75;margin-bottom:12px;">${esc(nm)} — الطلب #${esc(orderNoDisplay_(o))}</div>
       <input type="tel" inputmode="numeric" autocomplete="tel" placeholder="01xxxxxxxxx" value="${esc(f.val)}" data-act="wa-fix-val" style="width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1.5px solid rgba(0,0,0,.15);font-family:'Cairo',sans-serif;font-weight:800;font-size:17px;text-align:center;letter-spacing:1px;color:#111;background:#fff;direction:ltr;">
@@ -6622,7 +6618,7 @@ function renderReauthModal(){
   const u = state.currentUser && state.currentUser.username ? state.currentUser.username : '';
   return `<div style="position:fixed;inset:0;z-index:99999;background:rgba(10,20,45,.6);display:flex;align-items:center;justify-content:center;padding:18px;">
     <div style="background:var(--card,#fff);color:var(--ink,#111);border-radius:22px;padding:20px 18px;width:100%;max-width:380px;box-shadow:0 20px 50px rgba(0,0,0,.35);text-align:center;">
-      <div style="font-size:34px;">🔑</div>
+      <div class="modalic" style="color:#0B4E86;">${ico_('key',30)}</div>
       <div style="font-size:18px;font-weight:900;margin:6px 0 4px;">الجلسة خلصت — اكتب الباسورد بس</div>
       <div style="font-size:13px;opacity:.75;margin-bottom:12px;">طلبك محفوظ زي ما هو، وهيتبعت أول ما تأكد${u?` (الحساب: ${esc(u)})`:''}</div>
       <input type="password" autocomplete="current-password" placeholder="كلمة المرور" value="${esc(r.pw)}" data-act="reauth-pw" style="width:100%;box-sizing:border-box;padding:12px;font-size:16px;border-radius:12px;border:1.5px solid #8FA6D0;text-align:center;">
@@ -6852,9 +6848,6 @@ function cartTotalsHtml_(cart){
   return '<div class="carttotal inv"><span>إجمالي الطلب</span><b>' + fmtMoney_(roundMoney_(sum)) + ' ج.م</b></div>'
     + (unpriced ? '<div class="cartnote">' + unpriced + ' صنف من غير سعر — مش داخل في الإجمالي</div>' : '');
 }
-function defaultUnitLabel_(main, product){
-  try{ const u = unitOptionsForGroup(main, product); return (u && u[0]) || ''; }catch(e){ return ''; }
-}
 // 📱 شاشة المشاركة الأصلية (navigator.share) للموبايل بس. على الكمبيوتر متصفحات
 // كتير (كروم/إيدج على ويندوز) بتعرّف navigator.canShare وبتفتح قايمة مشاركة النظام
 // اللي مفيهاش واتساب — فكانت الصور «مابتتبعتش». على الكمبيوتر بنرجع للتنزيل + واتساب.
@@ -6895,12 +6888,12 @@ function renderNewOrdersPopup(){
   return `
   <div class="modalbg" data-act="dismiss-new-orders">
     <div class="modalcard" data-act="noop">
-      <div class="modalic">🔔</div>
+      <div class="modalic" style="color:#0B4E86;">${ico_('bellIcon',26)}</div>
       <h3>${esc(p.text)}</h3>
       <p>وصل دلوقتي عند المخزن — عايز تراجعه؟</p>
       ${(function(){ const pl = waPendingConfirms_(); return pl.length ? `<div class="waconf">${waRowsHtml_(pl, 3)}</div>` : ''; })()}
       <div class="modalbtns">
-        <button class="modalbtn primary" data-act="goto-new-orders">📦 روح للطلبات</button>
+        <button class="modalbtn primary" data-act="goto-new-orders">${ico_('boxIcon',14)} روح للطلبات</button>
         <button class="modalbtn" data-act="dismiss-new-orders">تجاهل دلوقتي</button>
       </div>
     </div>
@@ -6916,7 +6909,7 @@ function renderMergeAskModal(){
   return `
   <div class="modalbg">
     <div class="modalcard" data-act="noop">
-      <div class="modalic">🤔</div>
+      <div class="modalic" style="color:#0B4E86;">${ico_('checkCircle',26)}</div>
       <h3>تضيفه على الطلب القديم ولا ده طلب جديد؟</h3>
       <p>عندك طلب سابق النهارده <b>#${esc(orderNoDisplay_(last))}</b> لسه "لم يستلم". تحب الأصناف الجديدة تتضاف عليه (يتعتبر تعديل)، ولا ده طلب منفصل تمامًا؟</p>
       <div class="modalbtns">
@@ -6934,7 +6927,7 @@ function renderPriceAskModal_(){
   return `
   <div class="modalbg" data-act="price-ask-close">
     <div class="modalcard" data-act="noop">
-      <div class="modalic">📤</div>
+      <div class="modalic" style="color:#0B4E86;">${ico_('shareIcon',26)}</div>
       <h3>تحب تشارك الطلب إزاي؟</h3>
       <p>الطلب اتسجّل خلاص ومش هيتغيّر. الفرق بس في الملفات اللي هتتبعت: فيها الأسعار ولا لأ.</p>
       <div class="modalbtns">
@@ -6951,7 +6944,7 @@ function renderWarehouseModal(){
   return `
   <div class="modalbg" data-act="close-warehouse">
     <div class="modalcard" data-act="noop">
-      <div class="modalic">🏬</div>
+      <div class="modalic" style="color:#0B4E86;">${ico_('store',30)}</div>
       <h3>برجاء اختيار المخزن</h3>
       <p>لسهولة توجيهه للمسؤول</p>
       <div class="modalbtns">
@@ -7413,7 +7406,7 @@ function renderStockModal(){
   <div class="modalbg" data-act="close-stock">
     <div class="previewmodal" data-act="noop" style="max-width:640px;">
       <div class="previewhead">
-        <span>📊 الأرصدة المتاحة</span>
+        <span>${ico_('repChart',14)} الأرصدة المتاحة</span>
         <button class="previewclose" data-act="close-stock">✕</button>
       </div>
       <div style="padding:8px 10px 0;">
@@ -9121,7 +9114,7 @@ async function restoreBackup359_(file){
     const keys=Object.keys(d.keys).filter(function(k){ return BK_KEYS359_.indexOf(k)>=0; });
     if(!keys.length) throw new Error('الملف مفيهوش بيانات');
     const msg='هيتم استبدال بياناتك على الجهاز ببيانات النسخة ('+keys.length+' عنصر): الأوردرات المحفوظة، الطلبات المستنية الإرسال، والمسودة.\n\nمهم: الحساب والبصمة والإشعارات مش جوه الملف، فلو رجّعت النسخة على جهاز تاني هتدخل بحسابك تاني.\n\nمتأكد؟';
-    if(!confirm(msg)) return;
+    if(!(await askConfirm_({ title:'استرجاع نسخة احتياطية؟', body: esc(msg).replace(/\n/g,'<br>'), ok:'استرجع البيانات', danger:true }))) return;
     const before={};
     for(const k of BK_KEYS359_){ try{ const v=localStorage.getItem(k); if(v!==null) before[k]=v; }catch(e){} }
     try{
@@ -9443,7 +9436,7 @@ function renderHomeView(){
   const needWh_ = !state.warehouse && !isClientAccount();
   const whPick_ = `
     <div class="card homewh">
-      <h3>🏬 هتحمّل من أنهي مخزن؟</h3>
+      <h3 style="display:flex;align-items:center;gap:7px;justify-content:center;">${ico_('store',18)} هتحمّل من أنهي مخزن؟</h3>
       <div class="whgrid">
         ${WAREHOUSES.map(w=>`
           <button class="whtile" data-act="pick-warehouse-inline" data-val="${esc(w)}">
@@ -9459,7 +9452,7 @@ function renderHomeView(){
         <path d="M100 100h98" stroke-width="3"/><circle cx="40" cy="30" r="22" opacity=".35"/><circle cx="62" cy="84" r="10" opacity=".35"/>
       </svg>
       <div class="hh-txt">
-        <b>${state.warehouse ? `🏬 إنت اخترت مخزن <span class="hh-wh">${esc(state.warehouse)}</span>` : 'جاهز تطلب؟'}</b>
+        <b>${state.warehouse ? `إنت اخترت مخزن <span class="hh-wh">${esc(state.warehouse)}</span>` : 'جاهز تطلب؟'}</b>
       </div>
     </div>`;
   return `
@@ -10189,7 +10182,7 @@ function renderOrderView(){
     catalogErrorBanner = `<div class="editbanner" style="background:#F8D7DA;border:1px solid #C24450;color:#7A1F28;">
       ⛔ <b>مفيش اتصال بالسيرفر — الأرصدة مش ظاهرة خالص</b>
       <div style="font-size:12.5px;margin-top:4px;font-weight:400;">الأصناف اللي تحت أساميها بس. <b>ماتعتمدش على "متاح" دلوقتي</b> — ممكن يكون فيه أصناف موقوفة أو خلصت من المخزن.</div>
-      <button class="chip" data-act="retry-catalog" style="margin-top:8px;">🔄 حاول تاني</button>
+      <button class="chip" data-act="retry-catalog" style="margin-top:8px;">${ico_('refresh',14)} حاول تاني</button>
     </div>`;
   } else if(state.catalogStale){
     const age = state.catalogAgeMin >= 60
@@ -10198,7 +10191,7 @@ function renderOrderView(){
     catalogErrorBanner = `<div class="editbanner" style="background:#FBEBD1;">
       ⚠️ <b>مفيش نت — الأرصدة دي محفوظة ${esc(age)}</b>
       <div style="font-size:12.5px;margin-top:4px;font-weight:400;">تقدر تكمّل طلبك عادي، بس يفضل تتأكد من المتاح قبل ما تبعت.</div>
-      <button class="chip" data-act="retry-catalog" style="margin-top:8px;">🔄 حدّث دلوقتي</button>
+      <button class="chip" data-act="retry-catalog" style="margin-top:8px;">${ico_('refresh',14)} حدّث دلوقتي</button>
     </div>`;
   }
   // v350: صندوق الخطأ بقى واحد لكل الشاشات (renderGlobalError) — مفيش نسخة تانية هنا
@@ -10226,12 +10219,12 @@ function renderOrderView(){
                     : '💻 اختار شكل ملفات الطلب: بسعر ولا بدون سعر — هتتنزّل وتفتح واتساب.'))}</p>
           <div class="pricerow">
             <button class="pricepick${state.lastShareMode==='price'?' primary':''}" data-act="share-choice" data-mode="price" ${state.shareShortageBusy?'disabled':''}>
-              <span class="pp-ic">💰</span>
+              <span class="pp-ic">${ico_('repWallet',18)}</span>
               <span class="pp-t">طلب بسعر</span>
               <span class="pp-s">بالأسعار والإجمالي</span>
             </button>
             <button class="pricepick${state.lastShareMode==='noprice'?' primary':''}" data-act="share-choice" data-mode="noprice" ${state.shareShortageBusy?'disabled':''}>
-              <span class="pp-ic">📄</span>
+              <span class="pp-ic">${ico_('fileIcon',18)}</span>
               <span class="pp-t">طلب بدون سعر</span>
               <span class="pp-s">أصناف وكميات بس</span>
             </button>
@@ -10407,7 +10400,7 @@ function renderOrderView(){
     ? `<div class="warehousewarn">⚠ الأصناف في مخزن "${esc(state.warehouse)}" غير معتمدة إلا وقت التحميل فقط، نظرًا لعدم حجز بضاعة مسبقًا.</div>` : '';
   const topBanners_ = `
       ${actingForHtml_()}
-      ${state.editingOrderId ? `<div class="editbanner">✏️ بتعدّل على طلب سابق #${esc(state.editingOrderId.toUpperCase())}</div>` : ''}
+      ${state.editingOrderId ? `<div class="editbanner">${ico_('editIcon',14)} بتعدّل على طلب سابق #${esc(state.editingOrderId.toUpperCase())}</div>` : ''}
       ${willMergeToday ? (state.mainGroup===ACC_GROUP ? `<div class="editbanner acc-pending"><b>طلب النهارده لسه "لم يستلم".</b> عند الإرسال: تضيف عليه ولا طلب منفصل؟</div>` : `<div class="editbanner" style="background:#FBEBD1;">ℹ️ عندك طلب النهارده لسه "لم يستلم" — وقت الإرسال هنسألك تضيف عليه ولا يتسجّل منفصل</div>`) : ''}
       ${whWarn_}`;
   const distForm_ = `
@@ -10435,7 +10428,7 @@ function renderOrderView(){
   const distSummary_ = distComplete_ ? `
     <div class="card distcard">
       <div class="distsum">
-        <span class="dsic">👤</span>
+        <span class="dsic">${ico_('manageIcon',16)}</span>
         <span class="dstxt"><b>${esc(state.distName)}</b><small>${esc(state.distRegion)} · ${esc(state.distPhone)}</small></span>
         <button class="dsedit" data-act="dist-edit">تعديل</button>
       </div>
@@ -10502,7 +10495,7 @@ function renderResumeModal(){
   return `
   <div class="modalbg">
     <div class="modalcard">
-      <div class="modalic">🛒</div>
+      <div class="modalic" style="color:#0B4E86;">${ico_('cart',26)}</div>
       <h3>عندك طلب لسه ما خلصتوش</h3>
       <p>محفوظ عندك طلب فيه <b>${count}</b> صنف${state.pendingDraft.distName ? ' باسم <b>'+esc(state.pendingDraft.distName)+'</b>' : ''}. عايز تكمل عليه؟</p>
       <div class="modalbtns">
@@ -10665,7 +10658,7 @@ function renderManageItemsTab(){
     <button class="savebtn" style="width:100%;margin-bottom:12px;" data-act="manage-new-item">${ico_('plusCircle',15)} إضافة صنف جديد</button>
     <button class="exportbtn" style="width:100%;margin-bottom:12px;" data-act="show-stock">${ico_('boxesIcon',14)} عرض الأرصدة المتاحة (بحث + تصدير PDF)</button>
     <div style="display:flex;gap:8px;margin-bottom:12px;">
-      <button class="exportbtn danger" style="flex:1;" data-act="manage-clear-all-stock" ${state.manageClearAllBusy?'disabled':''}>${state.manageClearAllBusy ? '⏳ جارٍ...' : '📦 صفّر كل الأرصدة'}</button>
+      <button class="exportbtn danger" style="flex:1;" data-act="manage-clear-all-stock" ${state.manageClearAllBusy?'disabled':''}>${state.manageClearAllBusy ? 'جارٍ...' : ' صفّر كل الأرصدة'}</button>
     </div>
     <div style="display:flex;gap:8px;margin-bottom:12px;">
       <button class="exportbtn" style="flex:1;" data-act="manage-export-catalog" ${state.manageExportBusy?'disabled':''}>${state.manageExportBusy ? '⏳ جارٍ التصدير...' : ico_('downloadIcon',13) + ' تصدير Excel'}</button>
@@ -10696,7 +10689,7 @@ function renderManageItemsTab(){
             ${hs==='manual'
               ? `<button class="managerow-edit hidebtn on" data-act="manage-unhide-item" data-val="${esc(nm)}" data-main="${esc(it.main)}" title="رجّع الصنف للكتالوج">${ico_('eyeOffIcon',15)}</button>`
               : `<button class="managerow-edit hidebtn" data-act="manage-hide-item" data-val="${esc(nm)}" data-main="${esc(it.main)}" title="اخفي الصنف من كتالوج الموزعين">${ico_('eyeIcon',15)}</button>`}
-            <button class="managerow-edit" data-act="manage-clear-stock" data-val="${esc(it.name||it.product)}" title="امسح الرصيد (يبقى كأنه مش موجود)">📦❌</button>
+            <button class="managerow-edit" data-act="manage-clear-stock" data-val="${esc(it.name||it.product)}" title="امسح الرصيد (يبقى كأنه مش موجود)">${ico_('xCircle',14)}</button>
             <button class="managerow-edit" data-act="manage-edit-item" data-val="${esc(it.name||it.product)}">${ico_('editIcon',15)}</button>
           </div>
         </div>
@@ -10711,7 +10704,7 @@ function renderManageEditForm_(){
   const d = state.manageEditDraft || {};
   return `
   <div class="card">
-    <h2>${isNew ? '➕ إضافة صنف جديد' : '✏️ تعديل: ' + esc(d.name||'')}</h2>
+    <h2>${isNew ? ico_('plusCircle',16) + ' إضافة صنف جديد' : ico_('editIcon',16) + ' تعديل: ' + esc(d.name||'')}</h2>
     <label>القطاع *</label>
     <select class="cqselect" style="width:100%;margin-bottom:10px;" data-act="manage-draft-main">
       <option value="">اختار القطاع</option>
@@ -10977,7 +10970,7 @@ function renderHideConfirmModal_(){
 }
 
 async function manageClearStock(name){
-  if(!confirm('تمسح رصيد "' + name + '" فعليًا؟ هيبقى غير متاح كإنه مفيش رصيد خالص.')) return;
+  if(!(await askConfirm_({ title:'مسح رصيد صنف؟', body:'هيتم مسح رصيد «' + esc(name) + '» — هيبقى ظاهر كإنه مفيش رصيد خالص.', ok:'امسح الرصيد', danger:true }))) return;
   try{
     const r = await apiPost({ action:'manageUpdateCatalogItem', token:getManageToken(), item:{ name, stock:'' } });
     if(r && r.ok){
@@ -10995,7 +10988,7 @@ async function manageClearStock(name){
 async function manageClearAllStock(){
   const n = CATALOG.length;
   if(!n){ showToast('مفيش أصناف محمّلة'); return; }
-  if(!confirm('هيتصفّر الرصيد لكل الأصناف (' + n + ' صنف) — هيظهروا "مفيش رصيد" لحد ما تحطه تاني. متأكد؟')) return;
+  if(!(await askConfirm_({ title:'تصفير كل الأرصدة؟', body:'هيتصفّر رصيد كل الأصناف (' + n + ' صنف) — هيظهروا «مفيش رصيد» لحد ما تحطه تاني.', ok:'صفّر الكل', danger:true }))) return;
   state.manageClearAllBusy = true; render();
   try{
     const r = await apiPost({ action:'manageClearAllStock', token:getManageToken() });
@@ -11009,12 +11002,13 @@ async function manageClearAllStock(){
 
 
 // ═══ v427: شاشة «طلب النواقص» (الإدارة) ═══
+const SHQ_PAGE_ = 50;   // v542: عدد صفوف شاشة النواقص في المرة
 const SHQ_GROUPS_ = [
   { id:'all',      label:'الكل',       color:'#0B3D91', test:()=>true },
   { id:'kraft',    label:'كرافت',      color:'#C9A227', test:m=>String(m).includes('كرافت') },
   { id:'combin',   label:'كومبن',      color:'#8A5A2B', test:m=>String(m).includes('كومبن') },
   { id:'newline',  label:'نيو لاين',   color:'#1E5BD8', test:m=>String(m).includes('نيو') },
-  { id:'acc',      label:'اكسسوارات',  color:'#2E7D32', test:m=>String(m).includes('اكسسوار') }
+  { id:'acc',      label:'إكسسوارات',  color:'#2E7D32', test:m=>String(m).includes('اكسسوار') }
 ];
 const SHQ_COLORS_ = ['كل الألوان','ابيض','بيج','خشبي','رمادي','اسود'];
 // ═══ v463: مخزن شاشة النواقص مستقل عن مخزن الطلب ═══
@@ -12239,7 +12233,7 @@ const INV_SYNC_INDEX_ = INV_SYNC_PREFIX_ + 'index';
    ٢) علامات الحذف اللي جاية من جهاز تاني مش بتتحول لحذف على الجهاز ده ومش بتترفع.
    ٣) نسخة احتياطية على السيرفر لكل مفتاح قبل أي دمج/استبدال، باسم فيه التاريخ والوقت.
    ⚠️ الحمايات دي مايتشالش حاجة منها غير بأمر صريح من القرشي. */
-const SYNC_FREEZE_ = true;   // v541: الرفع مقفول لحد موافقة القرصي — التنزيل شغال بالحمايات
+const SYNC_FREEZE_ = false;  // v542: الرفع رجع شغال — الحمايات (v538–v540) هي اللي بتحمي
 const INV_SYNC_URL_ = 'https://script.google.com/macros/s/AKfycbyOOLyOIBu8vl6LyTlCaEJJQceCP1l285yio0_aT18-xDBEKxFiyaEAtShuv1I3YUoNlQ/exec';
 
 function invJson_(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
@@ -12357,18 +12351,6 @@ function invDelMineMark_(k, rid){
 }
 function invDelMineHas_(k, rid){ const all = invDelMine_(); return !!(all[k] && all[k][rid]); }
 /* أي علامة حذف: صنف لسه موجود، أو حذف مش من الجهاز ده ← بتتشال من القيمة */
-function invSanitizeDel_(k, val){
-  let n = 0;
-  try{
-    if(!val || !val.del) return 0;
-    const q = val.qty || {};
-    Object.keys(val.del).forEach(function(rid){
-      if(Number(q[rid]) > 0){ delete val.del[rid]; n++; return; }
-      if(!invDelMineHas_(k, rid)){ delete val.del[rid]; n++; }
-    });
-  }catch(e){}
-  return n;
-}
 /* نسخة احتياطية على السيرفر قبل أي دمج/استبدال — باسم فيه التاريخ والوقت */
 async function invServerBackup_(k, val, tag){
   try{
@@ -12698,6 +12680,41 @@ function renderInventoryView(){
   </main>${invArchiveConfirmHtml_()}`;
 }
 
+/* ═══ v542: تأكيد جوه التطبيق بدل نافذة المتصفح ═══
+   كل عملية خطيرة (حذف · تصفير · استبدال) بتسأل بمودال بشكل التطبيق،
+   وبترجع Promise(true/false) عشان الكود يكمّل بعد ما المستخدم يجاوب. */
+let __askResolve = null;
+function askConfirm_(opts){
+  return new Promise(function(resolve){
+    try{ if(__askResolve) __askResolve(false); }catch(e){}
+    __askResolve = resolve;
+    state.ask = Object.assign({}, opts || {});
+    render();
+  });
+}
+function askAnswer_(v){
+  const r = __askResolve; __askResolve = null;
+  state.ask = null;
+  try{ render(); }catch(e){}
+  if(r) r(!!v);
+}
+function renderAskModal_(){
+  const a = state.ask;
+  if(!a) return '';
+  const col = a.danger ? '#C0261F' : '#0B4E86';
+  return `
+  <div class="modalbg" data-act="ask-no">
+    <div class="modalcard" data-act="noop">
+      <div class="modalic" style="color:${col};">${ico_(a.danger ? 'xCircle' : 'checkCircle', 26)}</div>
+      <h3>${esc(a.title || 'متأكد؟')}</h3>
+      <p>${a.body || ''}</p>
+      <div class="modalbtns">
+        <button class="modalbtn primary" data-act="ask-yes" style="${a.danger ? 'background:#C0261F;border-color:#C0261F;' : ''}">${esc(a.ok || 'تأكيد')}</button>
+        <button class="modalbtn" data-act="ask-no" style="color:var(--muted);">إلغاء</button>
+      </div>
+    </div>
+  </div>`;
+}
 // v531: سؤال تأكيد الأرشفة — مودال جوه التطبيق (مش نافذة المتصفح) عشان يبان بشكل التطبيق
 function invArchiveConfirmHtml_(){
   if(!(state.inv && state.inv.confirmArchive)) return '';
@@ -12942,6 +12959,9 @@ function renderShortageView(){
   const S = state.shortage || { groups:[], colors:[], only:false, qty:{}, unit:{} };
   const rows = shqRows_();
   const shown = S.only ? rows.filter(it=>shqQty_(it)>0) : rows;
+  // v542: عرض تدريجي — ٥٠ صف في الأول وزرار «المزيد»، بدل ٩٨٩ صف مرة واحدة
+  const limit = Math.max(Number(state.shqLimit) || SHQ_PAGE_, SHQ_PAGE_);
+  const page = shown.slice(0, limit);
   const t = shqTotals_();
   // v458: شيبس متعددة الاختيار — «الكل» بترجّع كل حاجة، وأي شيب بتتضاف/تتشال من الاختيار
   const gsel = shqGroupsSel_(), csel = shqColorsSel_();
@@ -12987,7 +13007,8 @@ function renderShortageView(){
     <div class="shq-chipwrap"><div class="chips shq-chips">${groups}</div></div>
     <div class="shq-chipwrap">${colorsHtml}</div>
     <div class="shq-list">
-      ${shown.length ? shqGroupedHtml_(shown) : '<div class="shq-empty">مفيش أصناف بالفلتر ده</div>'}
+      ${shown.length ? shqGroupedHtml_(page) : '<div class="shq-empty">مفيش أصناف بالفلتر ده</div>'}
+      ${shown.length > page.length ? `<div style="padding:14px 6px 4px;text-align:center;"><button type="button" class="shq-img" data-act="shq-more" style="min-height:44px;padding:0 18px;">عرض المزيد — ${page.length} من ${shown.length}</button></div>` : ''}
     </div>
     ${`<div class="shq-bar"${t.count?'':' style="display:none"'}>
       <span class="shq-bar-txt">${[t.count+' صنف', t.rolls>0?shqFmt_(t.rolls)+' لفة':'', t.sticks>0?shqFmt_(t.sticks)+' عود':'', t.cartons>0?shqFmt_(t.cartons)+' كرتونة':'', t.units>0?shqFmt_(t.units)+' عدد':''].filter(Boolean).join(' · ')}</span>
@@ -13143,15 +13164,6 @@ function hubBadgeOf_(k){
   return 0;
 }
 // v518: شريط عنوان المجموعة في شاشة الأصناف بياخد لون القطاع المختار (نفس لون التاب)
-function famSecTheme_(main){
-  let a='#FFB547', b='#F0780C';
-  try{ const art = sectorArt_(main); if(art && art.g){ a=art.g[0]; b=art.g[1]; } }catch(e){}
-  const rgb = h => { const n=parseInt(String(h).replace('#',''),16); return [(n>>16)&255,(n>>8)&255,n&255]; };
-  const lum = h => { const c=rgb(h).map(v=>v/255); const f=v=> v<=0.03928? v/12.92 : Math.pow((v+0.055)/1.055,2.4); return 0.2126*f(c[0])+0.7152*f(c[1])+0.0722*f(c[2]); };
-  const dark = lum(b) < 0.55;
-  return { bg:'linear-gradient(135deg,'+a+','+b+')', bd:b,
-           txt: dark? '#FFFFFF':'#0B2A5B', chipBg: dark? 'rgba(255,255,255,.94)':'#FFFFFF', chipTxt: b };
-}
 // v521: لون مختلف لكل مجموعة — نفس اللون في كتالوج الطلبيات والنواقص والجرد
 // (القرشي 2026-12-26: «عناوين المجموعات تاخد لون مختلف لكل مجموعة»).
 const GRP_COLORS_ = [
@@ -14536,7 +14548,7 @@ function render(){
     const banner = _showInst ? renderInstallBanner() : '';
     document.documentElement.setAttribute('data-view', state.view);   // للـCSS: عرض الشاشة حسب نوعها
     try{ state._repFrameKey = (state.view==='reports') ? reportsSrc_(state.reportsModule||'sales') : null; }catch(e){}
-    app.innerHTML = renderHeader() + banner + renderCartFab_() + view + renderBottomNav_() + renderDiagModal() + renderWarehouseModal() + renderStockModal() + renderCatalogUploadModal() + renderCartReviewModal() + renderOrderPreviewModal_() + renderAdminOrderPreview_() + renderMergeAskModal() + renderNewOrdersPopup() + renderPreviewModal() + renderSheetPicker_() + renderFilesPanel_() + renderPriceAskModal_() + renderReauthModal() + renderPhoneFixModal() + renderHideConfirmModal_() + renderGlobalError();
+    app.innerHTML = renderHeader() + banner + renderCartFab_() + view + renderBottomNav_() + renderDiagModal() + renderWarehouseModal() + renderStockModal() + renderCatalogUploadModal() + renderCartReviewModal() + renderOrderPreviewModal_() + renderAdminOrderPreview_() + renderMergeAskModal() + renderNewOrdersPopup() + renderPreviewModal() + renderSheetPicker_() + renderFilesPanel_() + renderPriceAskModal_() + renderReauthModal() + renderPhoneFixModal() + renderHideConfirmModal_() + renderAskModal_() + renderGlobalError();
     if(state.view==='shortage'){ requestAnimationFrame(function(){ shqStickyTop_(); shqBottomOffset_(); }); if(!window.__shqScrollHook){ window.__shqScrollHook=true; window.addEventListener('scroll', function(){ if(state.view==='shortage') shqStickyTop_(); }, {passive:true}); window.addEventListener('resize', function(){ if(state.view==='shortage') shqBottomOffset_(); }); } }
     bindEvents();
     applyFixedHeaderSpacing_();
@@ -14608,7 +14620,7 @@ function renderAuthView(){
       ${mode==='login' ? `
       <div class="authfeat2027">
         <button type="button" class="mini2027 s-green${state.postLoginView==='order'?' on':''}" data-act="login-dest" data-val="order"><b>⚡</b><span>طلب سريع</span></button>
-        <button type="button" class="mini2027 s-purple${state.postLoginView==='myorders'?' on':''}" data-act="login-dest" data-val="myorders"><b>📦</b><span>تابع طلباتك</span></button>
+        <button type="button" class="mini2027 s-purple${state.postLoginView==='myorders'?' on':''}" data-act="login-dest" data-val="myorders"><b>${ico_('boxIcon',18)}</b><span>تابع طلباتك</span></button>
         <button type="button" class="mini2027 s-gold${state.postLoginView==='shortage'?' on':''}" data-act="login-dest" data-val="shortage"><b>📋</b><span>نواقص</span></button>
       </div>
       ${state.postLoginView ? `<div class="destHint2027">🎯 بعد الدخول هتروح لـ: <b>${state.postLoginView==='order'?'طلب سريع':(state.postLoginView==='myorders'?'تابع طلباتك':'نواقص (من طلباتك)')}</b></div>` : ''}` : ''}
@@ -14622,7 +14634,7 @@ function renderBiometricGate(){
     <h3>الجهاز ده متعرّف عليه</h3>
     <p style="font-size:14px;color:var(--muted);text-align:center;margin:0 0 18px;">افتح حسابك بالبصمة أو التعرف على الوجه</p>
     <button data-act="biometric-unlock" ${state.biometricBusy?'disabled':''} style="display:flex;align-items:center;justify-content:center;gap:8px;">
-      ${state.biometricBusy ? 'جارٍ التحقق...' : '👆 افتح بالبصمة'}
+      ${state.biometricBusy ? 'جارٍ التحقق...' : 'افتح بالبصمة'}
     </button>
     <div class="authlinks" style="justify-content:center;">
       <span class="lnk" data-act="use-password-login">دخول بكلمة المرور بدل كده</span>
@@ -15382,11 +15394,11 @@ async function onActionInner(act, el){
     case 'manage-save-item': manageSaveItem(); break;
     case 'manage-approve-reg': manageDecideReg(el.getAttribute('data-val'), true); break;
     case 'manage-reject-reg':
-      if(confirm('متأكد إنك عايز ترفض طلب التسجيل ده؟')) manageDecideReg(el.getAttribute('data-val'), false);
+      if(await askConfirm_({ title:'رفض طلب تسجيل؟', body:'الموزّع مش هيتفعّل، والطلب هيتشال من قايمة الانتظار.', ok:'ارفض الطلب', danger:true })) manageDecideReg(el.getAttribute('data-val'), false);
       break;
     case 'manage-approve-pw': manageDecidePw(el.getAttribute('data-val'), true); break;
     case 'manage-reject-pw':
-      if(confirm('متأكد إنك عايز ترفض طلب إعادة تعيين كلمة السر ده؟')) manageDecidePw(el.getAttribute('data-val'), false);
+      if(await askConfirm_({ title:'رفض إعادة تعيين كلمة السر؟', body:'الطلب هيتشال، والموزّع هيفضل على كلمة السر القديمة.', ok:'ارفض الطلب', danger:true })) manageDecidePw(el.getAttribute('data-val'), false);
       break;
     case 'staged-qty-dec':{
       const s = state.staged.find(x=>x.key===el.getAttribute('data-key'));
@@ -15508,7 +15520,7 @@ async function onActionInner(act, el){
         }
       }catch(e){}
       if(!best){ showToast('مفيش نسخة محفوظة على الجهاز'); break; }
-      if(!confirm('فيه نسخة محفوظة من «' + best.key + '» وقت التعارض. ترجّعها؟ (هتترفع للسيرفر بعد كده)')) break;
+      if(!(await askConfirm_({ title:'رجوع نسخة محفوظة؟', body:'فيه نسخة محفوظة من «' + esc(best.key) + '» وقت التعارض. لو رجّعتها هتترفع للسيرفر بعد كده.', ok:'رجّع النسخة' }))) break;
       try{
         const val = JSON.parse(localStorage.getItem(best.k));
         localStorage.setItem(best.key, JSON.stringify(val));
@@ -15531,7 +15543,7 @@ async function onActionInner(act, el){
       let names = Object.keys(d).filter(n=>d[n] && d[n].actual!=null && !isNaN(Number(d[n].actual)));
       if(grouped) names = names.filter(n=>inFilter.has(n));
       if(!names.length){ showToast('مفيش أرقام مكتوبة لسه'); break; }
-      if(!confirm('ترحيل '+names.length+' صنف مكتوب لنتيجة الجرد؟')) break;
+      if(!(await askConfirm_({ title:'ترحيل أصناف الجرد؟', body:'هيتم ترحيل ' + names.length + ' صنف مكتوب لنتيجة الجرد.', ok:'رحّل الأصناف' }))) break;
       all[wh.id] = all[wh.id] || {date:new Date().toISOString().slice(0,10), counts:{}};
       all[wh.id].counts = all[wh.id].counts || {};
       names.forEach(n=>{ all[wh.id].counts[n] = d[n]; delete d[n]; });
@@ -15542,7 +15554,7 @@ async function onActionInner(act, el){
     }
     case 'inv-new':{
       const wh = invWhSel_();
-      if(!confirm('بدء جرد جديد لمخزن ' + wh.name + '؟ هيتمسح الجرد الحالي للمخزن ده.')) break;
+      if(!(await askConfirm_({ title:'بدء جرد جديد؟', body:'الجرد الحالي لمخزن «' + esc(wh.name) + '» هيتحفظ في الأرشيف الأول، وبعدها يبدأ جرد جديد فاضي.', ok:'ابدأ جرد جديد', danger:true }))) break;
       try{ invArchiveSave_(wh.id); }catch(e){}   // v527: الجرد الحالي بيتحفظ في الأرشيف قبل ما يتمسح
       const all = invCountsStore_(); all[wh.id] = {date:new Date().toISOString().slice(0,10), counts:{}};
       const dr = invDraftStore_(); dr[wh.id] = {};
@@ -15569,6 +15581,8 @@ async function onActionInner(act, el){
       if(!curA || !curA.counts || !Object.keys(curA.counts).length){ showToast('مفيش جرد يتأرشف — اكتب كميات الأول'); break; }
       state.inv = state.inv || {}; state.inv.confirmArchive = true; render(); break;
     }
+    case 'ask-yes': askAnswer_(true); break;
+    case 'ask-no': askAnswer_(false); break;
     case 'inv-archive-no':{ state.inv = state.inv || {}; state.inv.confirmArchive = false; render(); break; }
     case 'inv-archive-yes':{
       const whA = invWhSel_();
@@ -15708,16 +15722,17 @@ async function onActionInner(act, el){
       const arr = shqGroupsSel_().slice();
       if(v==='all'){ arr.length = 0; }
       else { const i = arr.indexOf(v); if(i>=0) arr.splice(i,1); else arr.push(v); }
-      state.shortage.groups = arr; shqSave_(); if(!shqRepaintChips_()) render(); break;
+      state.shortage.groups = arr; state.shqLimit = SHQ_PAGE_; shqSave_(); if(!shqRepaintChips_()) render(); break;
     }
     case 'shq-color':{
       const i = parseInt(el.getAttribute('data-val'))||0;
       const arr = shqColorsSel_().slice();
       if(i===0){ arr.length = 0; }
       else { const k = arr.indexOf(i); if(k>=0) arr.splice(k,1); else arr.push(i); }
-      state.shortage.colors = arr; shqSave_(); if(!shqRepaintChips_()) render(); break;
+      state.shortage.colors = arr; state.shqLimit = SHQ_PAGE_; shqSave_(); if(!shqRepaintChips_()) render(); break;
     }
-    case 'shq-only': state.shortage.only = !state.shortage.only; shqSave_(); render(); break;
+    case 'shq-more': state.shqLimit = (Number(state.shqLimit) || SHQ_PAGE_) + 100; render(); break;
+    case 'shq-only': state.shqLimit = SHQ_PAGE_; state.shortage.only = !state.shortage.only; shqSave_(); render(); break;
     case 'shq-warehouse': {
       const w = el.getAttribute('data-val');
       if(w && w!==shqWh_()){ shqSave_(); shqSetWh_(w); shqLoad_(); render(); }
@@ -15932,7 +15947,7 @@ async function onActionInner(act, el){
     }
     case 'delete-order':{
       const id = el.getAttribute('data-id');
-      if(confirm('متأكد إنك عايز تحذف الطلب ده نهائيًا؟')) deleteOrder(id);
+      if(await askConfirm_({ title:'حذف الطلب نهائيًا؟', body:'الطلب هيتشال من السيرفر ومن كل الأجهزة. مش هينفع ترجّعه.', ok:'احذف الطلب', danger:true })) deleteOrder(id);
       break;
     }
     // ✏️ بطلب صريح: زرار تعديل واضح على أي طلب "لم يستلم" في شاشة طلباتي —
@@ -15963,11 +15978,11 @@ async function onActionInner(act, el){
     }
     case 'delete-my-order':{
       const id = el.getAttribute('data-id');
-      if(confirm('متأكد إنك عايز تحذف الطلب ده نهائيًا؟')) await deleteMyOrder(id);
+      if(await askConfirm_({ title:'حذف الطلب نهائيًا؟', body:'الطلب هيتشال من السيرفر ومن كل الأجهزة. مش هينفع ترجّعه.', ok:'احذف الطلب', danger:true })) await deleteMyOrder(id);
       break;
     }
     case 'delete-delivered':
-      if(confirm('هيتم حذف كل الطلبات "' + STATUS_DONE + '" نهائيًا. متأكد؟')) deleteDeliveredOrders();
+      if(await askConfirm_({ title:'حذف كل الطلبات المنفذة؟', body:'كل الطلبات «' + esc(STATUS_DONE) + '» هتتحذف نهائيًا من السيرفر ومن الأجهزة.', ok:'احذف الكل', danger:true })) deleteDeliveredOrders();
       break;
     case 'toggle-order': {
       const id = el.getAttribute('data-id');
