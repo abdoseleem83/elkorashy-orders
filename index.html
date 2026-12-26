@@ -2210,6 +2210,8 @@ html[data-theme="light"] h1,html[data-theme="light"] h2,html[data-theme="light"]
 .inv-bigsec{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 8px;padding:11px 14px;border-radius:13px;color:#fff;font-size:14.5px;font-weight:900;}
 .inv-bigsec.def{background:linear-gradient(135deg,#C0261F,#7F1D1D);box-shadow:0 6px 16px -10px #7F1D1D;}
 .inv-bigsec.pos{background:linear-gradient(135deg,#127A3E,#065F32);box-shadow:0 6px 16px -10px #065F32;}
+/* v529: قسم «بدون رصيد دفتري» — لون محايد (أزرق رمادي) عشان يبان إنه مش زيادة ولا عجز */
+.inv-bigsec.nb{background:linear-gradient(135deg,#4A6C8F,#33506E);box-shadow:0 6px 16px -10px #33506E;}
 .inv-bigsec b{font-size:12.6px;font-weight:900;background:rgba(255,255,255,.2);padding:3px 10px;border-radius:999px;white-space:nowrap;}
 /* v521: نفس فكرة لون المجموعة — على شرايط مجموعات النواقص والجرد كمان.
    العنوان الأعلى للقطاع (.shq-sec.main) بيفضل غامق عشان الترتيب يفضل باين. */
@@ -3100,7 +3102,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v527';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v529';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
    الكود ده اتشال من ملف التقارير في 16.78، بس أي جهاز لسه فيه نسخة قديمة من
    ملف التقارير في الكاش ممكن يشغّله ويفضّي قايمة العملاء المحلية مرة واحدة.
@@ -11518,7 +11520,7 @@ function invArchiveModel_(rec){
     const col = String(it.color||'').trim();
     const diff = (bk==null) ? null : Math.round((ac-bk)*100)/100;
     return { name:n, mg: it.mainGroup||'غير مصنف', color: col, product: invBaseProduct_(n, col), book:bk, act:ac, diff:diff, unit:(invUnitWords_(it).small||'قطعة') };
-  }).filter(r=>r.diff!=null && r.diff!==0);
+  }).filter(r=> (r.diff==null) ? (Number(r.act)>0) : (r.diff!==0));   /* v529: اللي مالوش رصيد دفتري بيفضل في النتيجة */
   const m = invModelFromRows_(rec.wh||'', rows);
   m.__archive = true;
   m.arcDate = rec.date||'';
@@ -11811,7 +11813,7 @@ function invExportRows_(){
     // v485: وحدة الصنف (عود/لفة للقطاعات، قطعة/كرتونة للباقي) — بتتكتب جنب كل رقم
     const unit = invUnitWords_(it).small || 'قطعة';
     return { name:n, mg:it.mainGroup||'غير مصنف', color:col, product, book, act, diff, unit };
-  }).filter(r=>r.diff!=null && r.diff!==0);
+  }).filter(r=> (r.diff==null) ? (Number(r.act)>0) : (r.diff!==0));   /* v529: اللي مالوش رصيد دفتري بيفضل في النتيجة */
 }
 
 // v484: مفتاح التبديل = اسم الصنف من غير كلمة اللون — يعني نفس الصنف بنفس المقاس.
@@ -11844,18 +11846,23 @@ function invSectorTitle_(mg){ return 'جرد ' + (String(mg||'').trim() || 'غي
 function invSectorModel_(rows){
   // v522: مفيش «تبديل ألوان» خلاص (طلب القرشي 2026-12-26) — كل صنف فرقه يا عجز
   // يا زيادة، ومفيش مقابلة بين لون زيادة ولون عجز لنفس الصنف. الترتيب: الأكبر فرقًا الأول.
-  const deficits = [], surpluses = [];
+  const deficits = [], surpluses = [], noBooks = [];
   (rows||[]).forEach(r=>{
-    if(!r || r.diff==null || !r.diff) return;
+    if(!r) return;
+    // v529: الصنف اللي اتجرد ومالوش رصيد دفتري بيتحط في قسم لوحده عشان ما يغيبش
+    if(r.diff==null){ if(Number(r.act)>0) noBooks.push(Object.assign({}, r)); return; }
+    if(!r.diff) return;
     if(r.diff>0) surpluses.push(Object.assign({}, r));
     else deficits.push(Object.assign({}, r));
   });
   const ord = (a,b)=> String(a.mg||'').localeCompare(String(b.mg||'')) || (Math.abs(b.diff)-Math.abs(a.diff));
   deficits.sort(ord); surpluses.sort(ord);
+  noBooks.sort((a,b)=> String(a.mg||'').localeCompare(String(b.mg||'')) || (Number(b.act)-Number(a.act)));
   const sum = arr => Math.round(arr.reduce((t,r)=>t+Math.abs(r.diff||0),0)*100)/100;
-  return { swaps:[], deficits:deficits, surpluses:surpluses,
+  const sumAct = arr => Math.round(arr.reduce((t,r)=>t+(Number(r.act)||0),0)*100)/100;
+  return { swaps:[], deficits:deficits, surpluses:surpluses, noBooks:noBooks,
     totalSwap: 0,
-    totalDef: sum(deficits), totalExc: sum(surpluses) };
+    totalDef: sum(deficits), totalExc: sum(surpluses), totalNoBook: sumAct(noBooks) };
 }
 
 function invModelFromRows_(whName, rows){
@@ -11865,16 +11872,17 @@ function invModelFromRows_(whName, rows){
   bySec.forEach((list, mg)=>{
     const m = invSectorModel_(list);
     // القطاع اللي مفيش فيه فروق مبيطلعش ورقة فاضية
-    if(m.swaps.length || m.deficits.length || m.surpluses.length)
+    if(m.swaps.length || m.deficits.length || m.surpluses.length || (m.noBooks&&m.noBooks.length))
       sectors.push(Object.assign({ sector:mg, title:invSectorTitle_(mg) }, m));
   });
   sectors.sort((a,b)=> invSectorRank_(a.sector)-invSectorRank_(b.sector) || String(a.sector).localeCompare(String(b.sector)));
   const flat = k => sectors.reduce((t,s2)=>t.concat(s2[k]), []);
-  const swaps = flat('swaps'), deficits = flat('deficits'), surpluses = flat('surpluses');
+  const swaps = flat('swaps'), deficits = flat('deficits'), surpluses = flat('surpluses'), noBooks = flat('noBooks');
   const sum = arr => Math.round(arr.reduce((t,r)=>t+Math.abs(r.diff||0),0)*100)/100;
-  return { wh: whName, sectors: sectors, swaps: swaps, deficits: deficits, surpluses: surpluses,
+  const sumAct = arr => Math.round(arr.reduce((t,r)=>t+(Number(r.act)||0),0)*100)/100;
+  return { wh: whName, sectors: sectors, swaps: swaps, deficits: deficits, surpluses: surpluses, noBooks: noBooks,
     totalSwap: Math.round(sectors.reduce((t,s2)=>t+s2.totalSwap,0)*100)/100,
-    totalDef: sum(deficits), totalExc: sum(surpluses) };
+    totalDef: sum(deficits), totalExc: sum(surpluses), totalNoBook: sumAct(noBooks) };
 }
 
 function invExportModel_(){
@@ -11894,7 +11902,7 @@ function invExportSheetParts_(){
     + '<td style="'+td+'">'+esc2(r.color||'—')+'</td>'
     + '<td style="'+td+';font-weight:800;direction:ltr;unicode-bidi:isolate;">'+bookTxt(r)+'</td>'
     + '<td style="'+td+';font-weight:800;direction:ltr;unicode-bidi:isolate;">'+actTxt(r)+'</td>'
-    + '<td style="'+td+';font-weight:800;color:'+(sign>0?'#127A3E':'#C0261F')+';direction:ltr;unicode-bidi:isolate;">'+(sign>0?'+':'−')+invFmt_(Math.abs(r.diff))+'</td>'
+    + '<td style="'+td+';font-weight:800;'+(r.diff==null?'color:#8A99AB;':'color:'+(sign>0?'#127A3E':'#C0261F')+';')+'direction:ltr;unicode-bidi:isolate;">'+(r.diff==null?'—':((sign>0?'+':'−')+invFmt_(Math.abs(r.diff))))+'</td>'
     + '<td style="'+td+'">'+esc2(r.unit||'قطعة')+'</td>'
     + '<td style="'+td+'">'+esc2(r.mg||'')+'</td></tr>';
   const table = (rowsHtml, label) => '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">'
@@ -11920,6 +11928,10 @@ function invExportDocHTML_(model){
     if(s.surpluses.length){
       h += '<div style="font-size:13px;font-weight:800;color:#127A3E;margin:10px 0 4px;">الزيادة — إجمالي '+invUnitSum_(s.surpluses)+' في '+s.surpluses.length+' صنف</div>';
       h += P.table(s.surpluses.map((r,i)=>P.rowOne(r,i,1)).join(''), 'الزيادة');
+    }
+    if(s.noBooks && s.noBooks.length){
+      h += '<div style="font-size:13px;font-weight:800;color:#4A6C8F;margin:10px 0 4px;">بدون رصيد دفتري — إجمالي '+invUnitSum_(s.noBooks, function(r){return r.act;})+' في '+s.noBooks.length+' صنف</div>';
+      h += P.table(s.noBooks.map((r,i)=>P.rowOne(r,i,0)).join(''), 'الفرق');
     }
     h += '</div>';
     return h;
@@ -12044,6 +12056,11 @@ async function invExportExcel_(){ try{ if(!invArchiveViewRec_()){ const _w = inv
         ws.addRow(['الصنف','اللون','دفتري','فعلي','الزيادة','الوحدة','المجموعة']).font = { bold:true };
         s2.surpluses.forEach(r=>ws.addRow([r.product||r.name, r.color||'—', (r.book==null?'—':r.book), (r.act==null?'—':r.act), r.diff, r.unit||'قطعة', r.mg||'']));
       }
+      if(s2.noBooks && s2.noBooks.length){
+        ws.addRow(['بدون رصيد دفتري — إجمالي '+invUnitSum_(s2.noBooks, function(r){return r.act;})]).font = { bold:true, color:{argb:'FF4A6C8F'} };
+        ws.addRow(['الصنف','اللون','دفتري','فعلي','الفرق','الوحدة','المجموعة']).font = { bold:true };
+        s2.noBooks.forEach(r=>ws.addRow([r.product||r.name, r.color||'—', '—', (r.act==null?'—':r.act), '—', r.unit||'قطعة', r.mg||'']));
+      }
     });
     const summary = wb.addWorksheet('ملخص', { views:[{ rightToLeft:true }] });
     summary.columns = [{width:26},{width:22},{width:22},{width:22}];
@@ -12065,7 +12082,7 @@ async function invExportExcel_(){ try{ if(!invArchiveViewRec_()){ const _w = inv
 
 function invExportBarHtml_(model){
   model = model || invExportModel_();
-  const n = model.swaps.length + model.deficits.length + model.surpluses.length;
+  const n = model.swaps.length + model.deficits.length + model.surpluses.length + ((model.noBooks||[]).length);
   if(!n) return '';
   const b = state.invExportBusy;
   return '<div class="shq-chipwrap" style="margin:8px 0 2px;"><div class="chips shq-chips">'
@@ -12451,7 +12468,7 @@ function renderInventoryView(){
       </div>
       <div class="inv-tabs four">${tabBtn(0,'إدخال الجرد')}${tabBtn(1,'تم الجرد ('+t.counted+')')}${tabBtn(2,'النتيجة')}${tabBtn(3,'الأرشيف')}</div>
       ${tab===0?`<div class="inv-search"><input type="text" value="${esc(state.inv.q||'')}" placeholder="ابحث باسم الصنف…" data-act="inv-q" aria-label="بحث"></div>`:''}
-      ${tab===0?(()=>{ const p = invPendingDrafts_(); const n = (state.inv.groups&&state.inv.groups.length)? p.inFilter.length : p.all.length; return n? `<div style="display:flex;align-items:center;gap:8px;margin:6px 0 2px;padding:7px 10px;border:1.5px solid #1080C0;border-radius:10px;background:#F2F9FF;"><span style="flex:1;font-size:12.6px;font-weight:800;color:#002050;">${n} صنف مكتوب لسه ما اترحلش</span><button type="button" data-act="inv-commit-all" style="border:0;border-radius:9px;background:#1080C0;color:#fff;font-weight:800;font-size:12.6px;padding:7px 12px;">تم الجرد — ترحيل الكل</button></div>` : ''; })():''}
+      ${tab===0?(()=>{ const p = invPendingDrafts_(); const n = p.all.length;   /* v528: الرقم = نفس عدد اللي بيظهروا لما تدوس */ return n? `<div data-act="inv-pending" role="button" tabindex="0" style="display:flex;align-items:center;gap:8px;margin:6px 0 2px;padding:7px 10px;border:1.5px solid #1080C0;border-radius:10px;background:#F2F9FF;cursor:pointer;"><span style="flex:1;font-size:12.6px;font-weight:800;color:#002050;">${n} صنف مكتوب لسه ما اترحلش <small style="font-weight:700;color:#4A6C8F;">— دوس تشوفهم</small></span><button type="button" data-act="inv-commit-all" style="border:0;border-radius:9px;background:#1080C0;color:#fff;font-weight:800;font-size:12.6px;padding:7px 12px;">تم الجرد — ترحيل الكل</button></div>` : ''; })():''}
     </div>
     ${tab===0?`<div class="shq-chipwrap"><div class="chips shq-chips">${groups||'<span class="lbl">مفيش مجموعات</span>'}</div></div>${subsHtml}`:''}
     <div class="shq-list">${body}</div>
@@ -12488,15 +12505,8 @@ function invPendingDrafts_(){
   return { all: all, inFilter: all.filter(n=>inFilter.has(n)) };
 }
 
-function renderInvEntryList_(){
-  const wh = invWhSel_();
-  const all = invRows_().filter(r=>!r.done);
-  if(!all.length) return `<div class="shq-empty">${invRows_().length? 'كل أصناف الاختيار ده اتجردت — شوفها في «تم الجرد»' : 'مفيش أصناف مطابقة'}</div>`;
-  const lim = Math.max(40, Number((state.inv||{}).limit)||80);
-  const rows = all.slice(0, lim);
-  const more = all.length > rows.length
-    ? `<button type="button" class="inv-more" data-act="inv-more">عرض المزيد (${rows.length} من ${all.length})</button>` : '';
-  const card = r=>`
+function invEntryCardHtml_(r, wh){
+  return `
     <div class="shq-row inv-row">
       <div class="inv-main">
         <div class="inv-name">${invColorName_(r.it.name, r.it)}</div>
@@ -12505,7 +12515,39 @@ function renderInvEntryList_(){
       </div>
       <button type="button" class="inv-save" data-act="inv-save" data-name="${esc(r.it.name)}" title="حفظ ونقله لتم الجرد" aria-label="حفظ">${ico_('checkCircle',19)}</button>
     </div>`;
-  return invGroupedHtml_(rows, card) + more;
+}
+
+// v528: قايمة الأصناف المكتوبة اللي لسه ما اترحلتش — من غير أي فلتر مجموعات،
+// عشان اللي يكتب رقم في صنف ويختفي من الفلتر يلاقيه هنا ويرحّله.
+function renderInvPendingList_(){
+  const wh = invWhSel_();
+  const p = invPendingDrafts_();
+  const byName = new Map(invItems_().map(i=>[i.name,i]));
+  const draft = invDraftOf_(wh.id);
+  const names = p.all.slice().sort((a,b)=>String(a).localeCompare(String(b),'ar'));
+  const head = `<div class="chipwrap" style="margin:2px 0 8px;"><button class="chip active" data-act="inv-pending-off" style="min-height:34px;font-weight:800;font-size:12px;">${names.length} صنف لسه ما اترحلش — عرض كل الأصناف ✕</button></div>`;
+  if(!names.length) return head + `<div class="shq-empty">مفيش أصناف مكتوبة لسه ما اترحلتش — كله اترحّل ✔</div>`;
+  const lim = Math.max(40, Number((state.inv||{}).limit)||80);
+  const shown = names.slice(0, lim);
+  const more = names.length > shown.length
+    ? `<button type="button" class="inv-more" data-act="inv-more">عرض المزيد (${shown.length} من ${names.length})</button>` : '';
+  return head + shown.map(n=>{
+    const it = byName.get(n) || {name:n, mainGroup:'غير مصنف', rollQty:1};
+    const row = { it: it, book: invBook_(wh.name, it), done:false, val: draft[n] };
+    return invEntryCardHtml_(row, wh);
+  }).join('') + more;
+}
+
+function renderInvEntryList_(){
+  const wh = invWhSel_();
+  if((state.inv||{}).pendingOnly) return renderInvPendingList_();
+  const all = invRows_().filter(r=>!r.done);
+  if(!all.length) return `<div class="shq-empty">${invRows_().length? 'كل أصناف الاختيار ده اتجردت — شوفها في «تم الجرد»' : 'مفيش أصناف مطابقة'}</div>`;
+  const lim = Math.max(40, Number((state.inv||{}).limit)||80);
+  const rows = all.slice(0, lim);
+  const more = all.length > rows.length
+    ? `<button type="button" class="inv-more" data-act="inv-more">عرض المزيد (${rows.length} من ${all.length})</button>` : '';
+  return invGroupedHtml_(rows, r=>invEntryCardHtml_(r, wh)) + more;
 }
 
 // v524: نص نتيجة الصنف في «تم الجرد» بدل «اتجرد» — عجز / زيادة / مطابق بلون واضح
@@ -12586,7 +12628,7 @@ function renderInvResult_(model){
     const it = invItems_().find(x=>x.name===n);
     return !it || invBook_(wh.name, it)==null;
   }).length;
-  const noteNoBook = noBook ? `<div class="inv-note2">${noBook} صنف مجرود مالوش رصيد في الدفتر — مش داخل في المقارنة</div>` : '';
+  const noteNoBook = '';   /* v529: بقى ليه قسم لوحده في النتيجة */
   if(!model.sectors.length) return noteNoBook + `<div class="inv-note">كل الأصناف المجرودة مطابقة ✔</div>`;
   // v522: نتيجة الجرد جدول بأعمدة — الصنف · اللون · دفتري · فعلي · الفرق —
   // وقسمين واضحين: العجز لوحده والزيادة لوحدها، من غير «تبديل ألوان» خالص.
@@ -12614,6 +12656,25 @@ function renderInvResult_(model){
   const parts = [];
   if(model.deficits.length) parts.push(section('neg','العجز', model.deficits));
   if(model.surpluses.length) parts.push(section('pos','الزيادة', model.surpluses));
+  // v529: قسم «بدون رصيد دفتري» — أي صنف اتجرد ومالوش رصيد في الدفتر يبان بعدد اللي اتجرد
+  if(model.noBooks && model.noBooks.length){
+    const NB_COLS = '1fr 52px 60px 52px';
+    let h = `<div class="inv-bigsec nb"><span>بدون رصيد دفتري</span><b>إجمالي ${invUnitSum_(model.noBooks, function(r){return r.act;})} · ${model.noBooks.length} صنف</b></div>`
+      + `<div class="inv-tbl-wrap"><div class="inv-tbl-head" style="grid-template-columns:${NB_COLS}"><span>الصنف</span><span>اللون</span><span>فعلي</span><span>الوحدة</span></div>`;
+    model.sectors.forEach(s2=>{
+      const rows = s2.noBooks || [];
+      if(!rows.length) return;
+      h += `<div class="inv-tbl-sec">${esc(s2.sector)} <i>· ${esc((rows[0]||{}).unit||'قطعة')} · ${rows.length} صنف</i></div>`;
+      h += rows.map(r=>`<div class="inv-tbl-row" style="grid-template-columns:${NB_COLS}">
+        <span class="nm">${esc(r.product||r.name)}</span>
+        <span class="cl">${r.color?shqColorChip_(r.color):'—'}</span>
+        <b class="cellnum">${invFmt_(r.act)}</b>
+        <b class="cellnum" style="color:var(--muted);font-size:11px;">${esc(r.unit||'قطعة')}</b>
+      </div>`).join('');
+    });
+    h += '</div>';
+    parts.push(h);
+  }
   return noteNoBook + parts.join('');
 }
 
@@ -15167,7 +15228,7 @@ async function onActionInner(act, el){
     }
     case 'inv-wh': state.inv = state.inv||{}; state.inv.wh = el.getAttribute('data-val')||''; state.inv.limit=80; render(); break;
     case 'inv-more': state.inv = state.inv||{}; state.inv.limit = (Number(state.inv.limit)||80) + 120; render(); break;
-    case 'inv-tab': state.inv = state.inv||{}; state.inv.tab = Number(el.getAttribute('data-val'))||0; render(); break;
+    case 'inv-tab': state.inv = state.inv||{}; state.inv.tab = Number(el.getAttribute('data-val'))||0; state.inv.pendingOnly = false; render(); break;
     case 'inv-group':{
       state.inv = state.inv||{}; const g = el.getAttribute('data-val')||'';
       const arr = (state.inv.groups||[]).slice(); const i = arr.indexOf(g);
@@ -15233,6 +15294,7 @@ async function onActionInner(act, el){
       names.forEach(n=>{ all[wh.id].counts[n] = d[n]; delete d[n]; });
       invSaveStores_(all, dr);
       showToast('اترحّل '+names.length+' صنف ✅');
+      if(!invPendingDrafts_().all.length) state.inv.pendingOnly = false;
       render(); break;
     }
     case 'inv-new':{
@@ -15259,6 +15321,8 @@ async function onActionInner(act, el){
     }
     case 'inv-arc-open':{ state.inv = state.inv||{}; state.inv.archiveView = el.getAttribute('data-val')||''; state.inv.tab = 3; render(); break; }
     case 'inv-arc-back':{ state.inv = state.inv||{}; state.inv.archiveView=''; render(); break; }
+    case 'inv-pending':{ state.inv = state.inv||{}; state.inv.pendingOnly = true; state.inv.limit = 80; render(); break; }
+    case 'inv-pending-off':{ state.inv = state.inv||{}; state.inv.pendingOnly = false; render(); break; }
     case 'inv-dfilter':{ state.inv = state.inv||{}; state.inv.dfilter = el.getAttribute('data-val')||'all'; state.inv.limit=80; state.inv.editName=''; render(); break; }
     case 'inv-edit':{
       state.inv = state.inv||{};
