@@ -3102,7 +3102,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v529';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v530';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
    الكود ده اتشال من ملف التقارير في 16.78، بس أي جهاز لسه فيه نسخة قديمة من
    ملف التقارير في الكاش ممكن يشغّله ويفضّي قايمة العملاء المحلية مرة واحدة.
@@ -11700,7 +11700,8 @@ function invTotals_(){
     const it = byName.get(n) || {name:n, mainGroup:'غير مصنف', rollQty:1};
     const book = invBook_(wh.name, it);
     const act = Number((counts[n]||{}).actual)||0;
-    if(book==null) return;
+    // v530: صنف مالوش رصيد دفتري بيتحسب زيادة بعدد اللي اتجرد (مش بيتشال بره)
+    if(book==null){ if(act>0) diffExc += act; return; }
     const d = act - book;
     if(d<0) diffDef += -d; else if(d>0) diffExc += d;
   });
@@ -11836,6 +11837,9 @@ function invUnitSum_(rows, valOf){
   const parts = Array.from(m.entries()).filter(e=>e[1] > 0.001).map(e=>invFmt_(e[1])+' '+e[0]);
   return parts.length ? parts.join(' · ') : '0';
 }
+// v530: إجمالي الزيادة = أصناف ليها رصيد دفتري + أصناف «بدون رصيد دفتري» بعددها الفعلي
+function invExcRows_(model){ return ((model&&model.surpluses)||[]).concat((model&&model.noBooks)||[]); }
+function invExcSum_(model){ return invUnitSum_(invExcRows_(model), function(r){ return (r.diff==null) ? (Number(r.act)||0) : r.diff; }); }
 
 // v484: القطاع الأول — كل قطاع لوحده في ورقة، وجواه التلات مجموعات بالترتيب
 const INV_SECTOR_ORDER_ = ['قطاعات كرافت لاين','نيو لاين','اكسسوارات pvc اكسا','قطاعات PVC كومبن','جيفز','ماكينات','شاتر','ابواب WPC','اكسسوارات خارجيه'];
@@ -11862,7 +11866,7 @@ function invSectorModel_(rows){
   const sumAct = arr => Math.round(arr.reduce((t,r)=>t+(Number(r.act)||0),0)*100)/100;
   return { swaps:[], deficits:deficits, surpluses:surpluses, noBooks:noBooks,
     totalSwap: 0,
-    totalDef: sum(deficits), totalExc: sum(surpluses), totalNoBook: sumAct(noBooks) };
+    totalDef: sum(deficits), totalExc: sum(surpluses)+sumAct(noBooks), totalNoBook: sumAct(noBooks) };
 }
 
 function invModelFromRows_(whName, rows){
@@ -11882,7 +11886,7 @@ function invModelFromRows_(whName, rows){
   const sumAct = arr => Math.round(arr.reduce((t,r)=>t+(Number(r.act)||0),0)*100)/100;
   return { wh: whName, sectors: sectors, swaps: swaps, deficits: deficits, surpluses: surpluses, noBooks: noBooks,
     totalSwap: Math.round(sectors.reduce((t,s2)=>t+s2.totalSwap,0)*100)/100,
-    totalDef: sum(deficits), totalExc: sum(surpluses), totalNoBook: sumAct(noBooks) };
+    totalDef: sum(deficits), totalExc: sum(surpluses)+sumAct(noBooks), totalNoBook: sumAct(noBooks) };
 }
 
 function invExportModel_(){
@@ -11911,7 +11915,7 @@ function invExportSheetParts_(){
   const header = (model) => '<div style="display:flex;align-items:center;gap:12px;border-bottom:3px solid #1080C0;padding-bottom:10px;margin-bottom:8px;">'
     +   '<img src="'+logoSrc_()+'" style="width:46px;height:46px;border-radius:9px;object-fit:contain;background:#fff;border:1px solid #DCE4EC;padding:3px;">'
     +   '<div style="flex:1;"><div style="font-size:19px;font-weight:800;color:#002050;">نتيجة الجرد</div>'
-    +   '<div style="font-size:12.2px;color:#6B7A8C;margin-top:2px;">مخزن '+esc2(model.wh||'')+' · '+esc2(new Date().toLocaleDateString('ar-EG'))+' · عجز '+invUnitSum_(model.deficits)+' · زيادة '+invUnitSum_(model.surpluses)+'</div></div>'
+    +   '<div style="font-size:12.2px;color:#6B7A8C;margin-top:2px;">مخزن '+esc2(model.wh||'')+' · '+esc2(new Date().toLocaleDateString('ar-EG'))+' · عجز '+invUnitSum_(model.deficits)+' · زيادة '+invExcSum_(model)+'</div></div>'
     + '</div>';
   return { th:th, td:td, rowOne:rowOne, table:table, header:header };
 }
@@ -11930,7 +11934,7 @@ function invExportDocHTML_(model){
       h += P.table(s.surpluses.map((r,i)=>P.rowOne(r,i,1)).join(''), 'الزيادة');
     }
     if(s.noBooks && s.noBooks.length){
-      h += '<div style="font-size:13px;font-weight:800;color:#4A6C8F;margin:10px 0 4px;">بدون رصيد دفتري — إجمالي '+invUnitSum_(s.noBooks, function(r){return r.act;})+' في '+s.noBooks.length+' صنف</div>';
+      h += '<div style="font-size:13px;font-weight:800;color:#4A6C8F;margin:10px 0 4px;">زيادة بدون رصيد دفتري — إجمالي '+invUnitSum_(s.noBooks, function(r){return r.act;})+' في '+s.noBooks.length+' صنف</div>';
       h += P.table(s.noBooks.map((r,i)=>P.rowOne(r,i,0)).join(''), 'الفرق');
     }
     h += '</div>';
@@ -12042,7 +12046,7 @@ async function invExportExcel_(){ try{ if(!invArchiveViewRec_()){ const _w = inv
     const ws = wb.addWorksheet('الجرد', { views:[{ rightToLeft:true }] });
     ws.columns = [{width:42},{width:16},{width:11},{width:11},{width:12},{width:10},{width:22}];
     ws.addRow(['نتيجة الجرد — مخزن '+model.wh]).font = { bold:true, size:14 };
-    ws.addRow(['التاريخ', new Date().toLocaleDateString('ar-EG'), 'عجز', invUnitSum_(model.deficits), 'زيادة', invUnitSum_(model.surpluses)]);
+    ws.addRow(['التاريخ', new Date().toLocaleDateString('ar-EG'), 'عجز', invUnitSum_(model.deficits), 'زيادة', invExcSum_(model)]);
     model.sectors.forEach((s2, si)=>{
       ws.addRow([]);
       ws.addRow([s2.title]).font = { bold:true, size:12 };
@@ -12057,7 +12061,7 @@ async function invExportExcel_(){ try{ if(!invArchiveViewRec_()){ const _w = inv
         s2.surpluses.forEach(r=>ws.addRow([r.product||r.name, r.color||'—', (r.book==null?'—':r.book), (r.act==null?'—':r.act), r.diff, r.unit||'قطعة', r.mg||'']));
       }
       if(s2.noBooks && s2.noBooks.length){
-        ws.addRow(['بدون رصيد دفتري — إجمالي '+invUnitSum_(s2.noBooks, function(r){return r.act;})]).font = { bold:true, color:{argb:'FF4A6C8F'} };
+        ws.addRow(['زيادة بدون رصيد دفتري — إجمالي '+invUnitSum_(s2.noBooks, function(r){return r.act;})]).font = { bold:true, color:{argb:'FF4A6C8F'} };
         ws.addRow(['الصنف','اللون','دفتري','فعلي','الفرق','الوحدة','المجموعة']).font = { bold:true };
         s2.noBooks.forEach(r=>ws.addRow([r.product||r.name, r.color||'—', '—', (r.act==null?'—':r.act), '—', r.unit||'قطعة', r.mg||'']));
       }
@@ -12065,8 +12069,8 @@ async function invExportExcel_(){ try{ if(!invArchiveViewRec_()){ const _w = inv
     const summary = wb.addWorksheet('ملخص', { views:[{ rightToLeft:true }] });
     summary.columns = [{width:26},{width:22},{width:22},{width:22}];
     summary.addRow(['القطاع','عجز','زيادة']).font = { bold:true };
-    model.sectors.forEach(s=>summary.addRow([s.sector, invUnitSum_(s.deficits), invUnitSum_(s.surpluses)]));
-    summary.addRow(['الإجمالي', invUnitSum_(model.deficits), invUnitSum_(model.surpluses)]).font = { bold:true };
+    model.sectors.forEach(s=>summary.addRow([s.sector, invUnitSum_(s.deficits), invExcSum_(s)]));
+    summary.addRow(['الإجمالي', invUnitSum_(model.deficits), invExcSum_(model)]).font = { bold:true };
     const buf = await wb.xlsx.writeBuffer();
     const blob = new Blob([buf], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     const fname = 'جرد_'+asText((invArchiveViewRec_()||{}).wh||invWhSel_().name)+'_'+((invArchiveViewRec_()||{}).date||new Date().toISOString().slice(0,10))+'.xlsx';
@@ -12089,7 +12093,7 @@ function invExportBarHtml_(model){
     + '<button type="button" class="shq-img" data-act="inv-export-pdf" '+(b?'disabled':'')+'>'+ico_('fileIcon',14)+'<span>'+(b==='pdf'?'جارٍ التجهيز…':'PDF')+'</span></button>'
     + '<button type="button" class="shq-img" data-act="inv-export-image" '+(b?'disabled':'')+'>'+ico_('imageIcon',14)+'<span>'+(b==='image'?'جارٍ التجهيز…':'صورة')+'</span></button>'
     + '<button type="button" class="shq-img" data-act="inv-export-excel" '+(b?'disabled':'')+'>'+ico_('fileIcon',14)+'<span>'+(b==='excel'?'جارٍ التجهيز…':'Excel')+'</span></button>'
-    + '<span class="lbl" style="margin-inline-start:6px;">عجز '+invUnitSum_(model.deficits)+' · زيادة '+invUnitSum_(model.surpluses)+'</span>'
+    + '<span class="lbl" style="margin-inline-start:6px;">عجز '+invUnitSum_(model.deficits)+' · زيادة '+invExcSum_(model)+'</span>'
     + '</div></div>';
 }
 
@@ -12411,7 +12415,7 @@ function renderInvArchive_(){
         return `<div class="shq-row inv-row" style="align-items:center;">
           <div class="inv-main">
             <div class="inv-name">مخزن ${esc(r.wh)} — ${esc(r.date||'')}</div>
-            <div class="inv-bal">${n} صنف · عجز <b>${invUnitSum_(m.deficits)}</b> · زيادة <b>${invUnitSum_(m.surpluses)}</b></div>
+            <div class="inv-bal">${n} صنف · عجز <b>${invUnitSum_(m.deficits)}</b> · زيادة <b>${invExcSum_(m)}</b></div>
           </div>
           <button type="button" class="inv-editbtn" data-act="inv-arc-open" data-val="${esc(r.id)}">فتح</button>
         </div>`;
@@ -12461,7 +12465,7 @@ function renderInventoryView(){
         <div class="shq-tots">
           <span>مجرود <b>${t.counted}</b> من <b>${t.total}</b></span>
           ${t.diffDef?`<i>·</i><span>${tab===2?'عجز':'ناقص'} <b>${expModel?invUnitSum_(expModel.deficits):invFmt_(t.diffDef)}</b></span>`:''}
-          ${t.diffExc?`<i>·</i><span>زيادة <b>${expModel?invUnitSum_(expModel.surpluses):invFmt_(t.diffExc)}</b></span>`:''}
+          ${t.diffExc?`<i>·</i><span>زيادة <b>${expModel?invExcSum_(expModel):invFmt_(t.diffExc)}</b></span>`:''}
 
         </div>
         <button type="button" class="shq-reset" data-act="inv-new">جرد جديد</button>
@@ -12554,10 +12558,11 @@ function renderInvEntryList_(){
 function invDoneChip_(row){
   const book = row.book;
   const act = Number(((row.val||{}).actual))||0;
-  if(book==null) return '<span class="inv-res none">بدون رصيد دفتري</span>';
-  const d = Math.round((act-book)*100)/100;
   const u = String(invUnitWords_(row.it).small||'');
   const unitTxt = u ? ' '+esc(u) : '';
+  // v530: بدون رصيد دفتري بيتحسب زيادة بعدد اللي اتجرد
+  if(book==null) return '<span class="inv-res none">بدون رصيد دفتري'+(act>0?(' +'+invFmt_(act)+unitTxt):'')+'</span>';
+  const d = Math.round((act-book)*100)/100;
   if(!d) return '<span class="inv-res eq">'+ico_('checkCircle',12)+' مطابق</span>';
   if(d<0) return '<span class="inv-res def">'+ico_('xCircle',12)+' عجز '+invFmt_(Math.abs(d))+unitTxt+'</span>';
   return '<span class="inv-res exc">'+ico_('plusCircle',12)+' زيادة '+invFmt_(d)+unitTxt+'</span>';
@@ -12576,7 +12581,7 @@ function renderInvDoneList_(){
     const book = invBook_(wh.name, it);
     const act = Number((counts[n]||{}).actual)||0;
     const diff = (book==null) ? null : Math.round((act-book)*100)/100;
-    const kind = (diff==null) ? 'none' : (diff===0 ? 'eq' : (diff<0?'def':'exc'));
+    const kind = (diff==null) ? (act>0 ? 'exc' : 'none') : (diff===0 ? 'eq' : (diff<0?'def':'exc'));
     return { n:n, it:it, book:book, act:act, diff:diff, kind:kind };
   });
   const cnt = k => all.filter(r=>r.kind===k).length;
@@ -12659,7 +12664,7 @@ function renderInvResult_(model){
   // v529: قسم «بدون رصيد دفتري» — أي صنف اتجرد ومالوش رصيد في الدفتر يبان بعدد اللي اتجرد
   if(model.noBooks && model.noBooks.length){
     const NB_COLS = '1fr 52px 60px 52px';
-    let h = `<div class="inv-bigsec nb"><span>بدون رصيد دفتري</span><b>إجمالي ${invUnitSum_(model.noBooks, function(r){return r.act;})} · ${model.noBooks.length} صنف</b></div>`
+    let h = `<div class="inv-bigsec nb"><span>زيادة بدون رصيد دفتري</span><b>إجمالي ${invUnitSum_(model.noBooks, function(r){return r.act;})} · ${model.noBooks.length} صنف</b></div>`
       + `<div class="inv-tbl-wrap"><div class="inv-tbl-head" style="grid-template-columns:${NB_COLS}"><span>الصنف</span><span>اللون</span><span>فعلي</span><span>الوحدة</span></div>`;
     model.sectors.forEach(s2=>{
       const rows = s2.noBooks || [];
