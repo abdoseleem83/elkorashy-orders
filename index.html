@@ -967,6 +967,8 @@ html[data-theme="dark"] .shq-sec b{color:#fff;}
 .inv-tabs{display:flex;gap:6px;margin-top:8px;}
 .inv-tab{flex:1;border:1px solid var(--line);background:var(--card,#fff);color:var(--navy);font-family:inherit;font-size:12.4px;font-weight:900;padding:7px 6px;border-radius:11px;cursor:pointer;}
 .inv-tab.on{background:#1E5BD8;color:#fff;border-color:#1E5BD8;}
+/* v527: تاب رابع (الأرشيف) — بنصغّر الخط شوية عشان الأربعة يبانوا كاملين */
+.inv-tabs.four .inv-tab{font-size:11.6px;padding:7px 4px;}
 html[data-theme="dark"] .inv-tab{background:#0F2140;border-color:#24406B;color:#EAF2FF;}
 html[data-theme="dark"] .inv-tab.on{background:#1E5BD8;border-color:#1E5BD8;color:#fff;}
 .inv-search{margin-top:8px;}
@@ -3098,7 +3100,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v526';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v527';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
    الكود ده اتشال من ملف التقارير في 16.78، بس أي جهاز لسه فيه نسخة قديمة من
    ملف التقارير في الكاش ممكن يشغّله ويفضّي قايمة العملاء المحلية مرة واحدة.
@@ -11464,7 +11466,63 @@ function invMarkClosed_(whId){
     all[whId].closedAt = Date.now();
     localStorage.setItem(INV_COUNTS_KEY_, JSON.stringify(all));
     try{ invSyncTouch_([INV_COUNTS_KEY_]); }catch(e){}
+    try{ invArchiveSave_(whId); }catch(e){}   // v527: يتسجل في أرشيف الجرد أوتوماتيك
   }catch(e){}
+}
+/* ═══ v527: أرشيف الجرد — كل جرد بيخلص بيتسجل على السيرفر بتاريخه ومخزنه ═══
+   التخزين في مفتاح مزامنة جديد (invArchive_v1) على نفس سيرفر المزامنة الموجود،
+   من غير أي تغيير في سكربت Apps Script: نفس action=get/set ونفس التوكن. */
+const INV_ARCHIVE_KEY_ = 'invArchive_v1';
+function invArchiveStore_(){ try{ return JSON.parse(localStorage.getItem(INV_ARCHIVE_KEY_)||'{}')||{}; }catch(e){ return {}; } }
+function invArchiveWrite_(store){
+  try{ localStorage.setItem(INV_ARCHIVE_KEY_, JSON.stringify(store)); }catch(e){}
+  try{ invSyncTouch_([INV_ARCHIVE_KEY_]); }catch(e){}
+}
+// بنسجّل صورة الجرد الحالي للمخزن: الاسم + الرصيد الدفتري وقتها + العدد الفعلي
+function invArchiveSave_(whId){
+  try{
+    const all = invCountsStore_();
+    const w = all[whId];
+    if(!w || !w.counts || !Object.keys(w.counts).length) return null;
+    const whList = invWhList_();
+    const wh = whList.find(x=>x.id===whId) || {id:whId, name:String(w.name||whId)};
+    const byName = new Map(invItems_().map(i=>[i.name,i]));
+    const rows = Object.keys(w.counts).map(n=>{
+      const it = byName.get(n) || {name:n};
+      const bk = invBook_(wh.name, it);
+      return [n, (bk==null?null:Number(bk)), (Number((w.counts[n]||{}).actual)||0)];
+    });
+    const store = invArchiveStore_();
+    const ts = Date.now();
+    // نفس المخزن واتسجل في آخر ٣٠ دقيقة → بنحدّث نفس السجل بدل ما نكرر
+    const recent = Object.keys(store).map(k=>store[k]).filter(r=>r && r.whId===whId).sort((a,b)=>(b.ts||0)-(a.ts||0))[0];
+    const id = (recent && (ts - (recent.ts||0)) < 30*60*1000) ? recent.id : ('arc-' + ts);
+    store[id] = { id:id, whId:whId, wh:wh.name, date:new Date(ts).toISOString().slice(0,10), ts:ts, rows:rows };
+    invArchiveWrite_(store);
+    return id;
+  }catch(e){ return null; }
+}
+function invArchiveViewRec_(){
+  const id = String(((state.inv||{}).archiveView)||'');
+  if(!id) return null;
+  const st = invArchiveStore_();
+  return st[id] || null;
+}
+function invArchiveModel_(rec){
+  const byName = new Map(invItems_().map(i=>[i.name,i]));
+  const rows = (rec.rows||[]).map(x=>{
+    const n = String(x[0]||'');
+    const bk = (x[1]==null) ? null : Number(x[1]);
+    const ac = Number(x[2])||0;
+    const it = byName.get(n) || {name:n, mainGroup:'غير مصنف'};
+    const col = String(it.color||'').trim();
+    const diff = (bk==null) ? null : Math.round((ac-bk)*100)/100;
+    return { name:n, mg: it.mainGroup||'غير مصنف', color: col, product: invBaseProduct_(n, col), book:bk, act:ac, diff:diff, unit:(invUnitWords_(it).small||'قطعة') };
+  }).filter(r=>r.diff!=null && r.diff!==0);
+  const m = invModelFromRows_(rec.wh||'', rows);
+  m.__archive = true;
+  m.arcDate = rec.date||'';
+  return m;
 }
 function invCountsStore_(){ try{ return JSON.parse(localStorage.getItem(INV_COUNTS_KEY_)||'{}')||{}; }catch(e){ return {}; } }
 function invDraftStore_(){ try{ return JSON.parse(localStorage.getItem(INV_DRAFT_KEY_)||'{}')||{}; }catch(e){ return {}; } }
@@ -11800,9 +11858,7 @@ function invSectorModel_(rows){
     totalDef: sum(deficits), totalExc: sum(surpluses) };
 }
 
-function invExportModel_(){
-  const rows = invExportRows_();
-  const wh = invWhSel_();
+function invModelFromRows_(whName, rows){
   const bySec = new Map();
   rows.forEach(r=>{ const k = String(r.mg||'').trim() || 'غير مصنف'; if(!bySec.has(k)) bySec.set(k, []); bySec.get(k).push(r); });
   const sectors = [];
@@ -11816,9 +11872,13 @@ function invExportModel_(){
   const flat = k => sectors.reduce((t,s2)=>t.concat(s2[k]), []);
   const swaps = flat('swaps'), deficits = flat('deficits'), surpluses = flat('surpluses');
   const sum = arr => Math.round(arr.reduce((t,r)=>t+Math.abs(r.diff||0),0)*100)/100;
-  return { wh: wh.name, sectors: sectors, swaps: swaps, deficits: deficits, surpluses: surpluses,
+  return { wh: whName, sectors: sectors, swaps: swaps, deficits: deficits, surpluses: surpluses,
     totalSwap: Math.round(sectors.reduce((t,s2)=>t+s2.totalSwap,0)*100)/100,
     totalDef: sum(deficits), totalExc: sum(surpluses) };
+}
+
+function invExportModel_(){
+  return invModelFromRows_((invWhSel_()||{}).name||'', invExportRows_());
 }
 
 // v525: التصدير مستند واحد متصل — كل مجموعة جدول بعنوانه، والمجموعات تحت بعض في نفس الصفحة.
@@ -11901,16 +11961,17 @@ async function buildInvExportDoc_(model){
   } finally { wrap.remove(); }
 }
 
-async function invExportImage_(){ try{ const _w = invWhSel_(); if(_w && _w.id) invMarkClosed_(_w.id); }catch(e){} 
+async function invExportImage_(){ try{ if(!invArchiveViewRec_()){ const _w = invWhSel_(); if(_w && _w.id) invMarkClosed_(_w.id); } }catch(e){} 
   if(state.invExportBusy) return;
   state.invExportBusy = 'image'; render();
   try{
-    const model = invExportModel_();
+    const arcI = invArchiveViewRec_();
+    const model = arcI ? invArchiveModel_(arcI) : invExportModel_();
     if(!model.sectors.length) return;
     const doc = await buildInvExportDoc_(model);
     if(!doc) return;
     const blob = await canvasToPngBlob_(doc.canvas);
-    const fname = 'جرد_'+asText(invWhSel_().name)+'_'+new Date().toISOString().slice(0,10)+'.png';
+    const fname = 'جرد_'+asText((invArchiveViewRec_()||{}).wh||invWhSel_().name)+'_'+((invArchiveViewRec_()||{}).date||new Date().toISOString().slice(0,10))+'.png';
     if(canNativeShareFiles_([new File([blob], fname, {type:'image/png'})])){
       try{ await navigator.share({ files:[new File([blob], fname, {type:'image/png'})], title:'تصدير الجرد' }); return; }catch(e){ if(e && e.name==='AbortError') return; }
     }
@@ -11920,12 +11981,13 @@ async function invExportImage_(){ try{ const _w = invWhSel_(); if(_w && _w.id) i
   finally{ state.invExportBusy=''; render(); }
 }
 
-async function invExportPdf_(){ try{ const _w = invWhSel_(); if(_w && _w.id) invMarkClosed_(_w.id); }catch(e){} 
+async function invExportPdf_(){ try{ if(!invArchiveViewRec_()){ const _w = invWhSel_(); if(_w && _w.id) invMarkClosed_(_w.id); } }catch(e){} 
   if(state.invExportBusy) return;
   state.invExportBusy = 'pdf'; render();
   try{
     if(!(await ensureLibs_('jspdf'))){ showToast('مكتبة الـ PDF مش جاهزة، جرّب تاني'); return; }
-    const model = invExportModel_();
+    const arcP = invArchiveViewRec_();
+    const model = arcP ? invArchiveModel_(arcP) : invExportModel_();
     if(!model.sectors.length) return;
     const doc = await buildInvExportDoc_(model);
     if(!doc) return;
@@ -11949,19 +12011,20 @@ async function invExportPdf_(){ try{ const _w = invWhSel_(); if(_w && _w.id) inv
       stampPdfFooter_(pdf, i+1, pages);
     }
     const blob = pdf.output('blob');
-    const fname = 'جرد_'+asText(invWhSel_().name)+'_'+new Date().toISOString().slice(0,10)+'.pdf';
+    const fname = 'جرد_'+asText((invArchiveViewRec_()||{}).wh||invWhSel_().name)+'_'+((invArchiveViewRec_()||{}).date||new Date().toISOString().slice(0,10))+'.pdf';
     state.previewModal = { imgUrl: firstUrl, blob: blob, filename: fname, kind:'pdf', stockGeneration:null };
     render();
   }catch(e){ showToast(friendlyErr_(e,'مش قادر أجهّز الـ PDF')); }
   finally{ state.invExportBusy=''; render(); }
 }
 
-async function invExportExcel_(){ try{ const _w = invWhSel_(); if(_w && _w.id) invMarkClosed_(_w.id); }catch(e){} 
+async function invExportExcel_(){ try{ if(!invArchiveViewRec_()){ const _w = invWhSel_(); if(_w && _w.id) invMarkClosed_(_w.id); } }catch(e){} 
   if(state.invExportBusy) return;
   state.invExportBusy = 'excel'; render();
   try{
     if(!(await ensureLibs_('exceljs'))){ showToast('مكتبة الإكسل مش جاهزة، جرّب تاني'); return; }
-    const model = invExportModel_();
+    const arcX = invArchiveViewRec_();
+    const model = arcX ? invArchiveModel_(arcX) : invExportModel_();
     if(!model.sectors.length) return;
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet('الجرد', { views:[{ rightToLeft:true }] });
@@ -11989,7 +12052,7 @@ async function invExportExcel_(){ try{ const _w = invWhSel_(); if(_w && _w.id) i
     summary.addRow(['الإجمالي', invUnitSum_(model.deficits), invUnitSum_(model.surpluses)]).font = { bold:true };
     const buf = await wb.xlsx.writeBuffer();
     const blob = new Blob([buf], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    const fname = 'جرد_'+asText(invWhSel_().name)+'_'+new Date().toISOString().slice(0,10)+'.xlsx';
+    const fname = 'جرد_'+asText((invArchiveViewRec_()||{}).wh||invWhSel_().name)+'_'+((invArchiveViewRec_()||{}).date||new Date().toISOString().slice(0,10))+'.xlsx';
     const file = new File([blob], fname, { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     if(canNativeShareFiles_([file])){
       try{ await navigator.share({ files:[file], title:'تصدير الجرد' }); return; }catch(e){ if(e && e.name==='AbortError') return; }
@@ -12024,7 +12087,7 @@ function invExportBarHtml_(model){
 //   • قيمة فاضية مايتمسحش بيها سيرفر فيه بيانات.
 //   • مفيش أي تعديل على سيرفر المزامنة ولا سيرفر الطلبات.
 // ═══════════════════════════════════════════════════════════════════
-const INV_SYNC_KEYS_ = ['invCounts_v1','invDraft_v1','whStock_v1','items_v1'];
+const INV_SYNC_KEYS_ = ['invCounts_v1','invDraft_v1','whStock_v1','items_v1','invArchive_v1'];
 // v488: المفاتيح بقت ديناميكية — الجرد + مسودة «طلب النواقص» لكل مخزن (elk_shortage2_<المخزن>)
 function invSyncKeys_(){
   const out = INV_SYNC_KEYS_.slice();
@@ -12311,6 +12374,33 @@ function invSyncHashKey_(){
 invSyncHashKey_();
 setInterval(()=>{ try{ if(state.view === 'inv' && state.adminUnlocked && document.visibilityState !== 'hidden') invSyncNow(true); }catch(e){} }, 60000);
 
+function renderInvArchive_(){
+  const store = invArchiveStore_();
+  const rec = invArchiveViewRec_();
+  if(rec){
+    const model = invArchiveModel_(rec);
+    const when = new Date(rec.ts||0).toLocaleString('ar-EG');
+    return `<button type="button" class="inv-editbtn" data-act="inv-arc-back" style="margin:2px 0 8px;">‹ رجوع للأرشيف</button>`
+      + `<div class="inv-note2" style="margin:0 0 6px;">جرد مؤرشف — مخزن ${esc(rec.wh)} · ${esc(when)}</div>`
+      + invExportBarHtml_(model)
+      + renderInvResult_(model);
+  }
+  const list = Object.keys(store).map(k=>store[k]).filter(r=>r && r.rows).sort((a,b)=>(b.ts||0)-(a.ts||0));
+  if(!list.length) return `<div class="shq-empty">مفيش جرد مؤرشف لسه — أول ما تصدّر نتيجة جرد (PDF/صورة/إكسل) أو تبدأ «جرد جديد» بيتسجل هنا أوتوماتيك.</div>`;
+  return `<div class="inv-note2" style="margin:0 0 8px;">${list.length} جرد مؤرشف · بيتزامن مع السيرفر أوتوماتيك ومش بيتحذف</div>`
+    + list.map(r=>{
+        const m = invArchiveModel_(r);
+        const n = (r.rows||[]).length;
+        return `<div class="shq-row inv-row" style="align-items:center;">
+          <div class="inv-main">
+            <div class="inv-name">مخزن ${esc(r.wh)} — ${esc(r.date||'')}</div>
+            <div class="inv-bal">${n} صنف · عجز <b>${invUnitSum_(m.deficits)}</b> · زيادة <b>${invUnitSum_(m.surpluses)}</b></div>
+          </div>
+          <button type="button" class="inv-editbtn" data-act="inv-arc-open" data-val="${esc(r.id)}">فتح</button>
+        </div>`;
+      }).join('');
+}
+
 function renderInventoryView(){
   if(!state.adminUnlocked) return renderAdminView();
   state.inv = state.inv || { wh:null, tab:0, q:'', groups:[], subs:[] };
@@ -12338,6 +12428,7 @@ function renderInventoryView(){
   let body='';
   if(tab===0) body = renderInvEntryList_();
   else if(tab===1) body = renderInvDoneList_();
+  else if(tab===3) body = renderInvArchive_();
   else body = invExportBarHtml_(expModel) + renderInvResult_(expModel);
   return `<main class="invwrap">
     <div class="shq-titlerow">
@@ -12358,7 +12449,7 @@ function renderInventoryView(){
         </div>
         <button type="button" class="shq-reset" data-act="inv-new">جرد جديد</button>
       </div>
-      <div class="inv-tabs">${tabBtn(0,'إدخال الجرد')}${tabBtn(1,'تم الجرد ('+t.counted+')')}${tabBtn(2,'النتيجة')}</div>
+      <div class="inv-tabs four">${tabBtn(0,'إدخال الجرد')}${tabBtn(1,'تم الجرد ('+t.counted+')')}${tabBtn(2,'النتيجة')}${tabBtn(3,'الأرشيف')}</div>
       ${tab===0?`<div class="inv-search"><input type="text" value="${esc(state.inv.q||'')}" placeholder="ابحث باسم الصنف…" data-act="inv-q" aria-label="بحث"></div>`:''}
       ${tab===0?(()=>{ const p = invPendingDrafts_(); const n = (state.inv.groups&&state.inv.groups.length)? p.inFilter.length : p.all.length; return n? `<div style="display:flex;align-items:center;gap:8px;margin:6px 0 2px;padding:7px 10px;border:1.5px solid #1080C0;border-radius:10px;background:#F2F9FF;"><span style="flex:1;font-size:12.6px;font-weight:800;color:#002050;">${n} صنف مكتوب لسه ما اترحلش</span><button type="button" data-act="inv-commit-all" style="border:0;border-radius:9px;background:#1080C0;color:#fff;font-weight:800;font-size:12.6px;padding:7px 12px;">تم الجرد — ترحيل الكل</button></div>` : ''; })():''}
     </div>
@@ -12486,11 +12577,12 @@ function renderInvDoneList_(){
 function renderInvResult_(model){
   const wh = invWhSel_();
   const counts = invCountsOf_(wh.id).counts;
-  if(!Object.keys(counts).length) return `<div class="shq-empty">لسه ماتجردش أي صنف — النتيجة بتظهر بعد الإدخال</div>`;
+  const isArc = !!(model && model.__archive);
+  if(!Object.keys(counts).length && !isArc) return `<div class="shq-empty">لسه ماتجردش أي صنف — النتيجة بتظهر بعد الإدخال</div>`;
   // v484: الشاشة بقت بنفس تقسيم التصدير بالحرف — قطاع، وجواه تبديل / عجز / زيادة،
   // والأرقام بعد التبديل عشان اللي فوق يطابق الصفوف اللي تحت.
   model = model || invExportModel_();
-  const noBook = Object.keys(counts).filter(n=>{
+  const noBook = isArc ? 0 : Object.keys(counts).filter(n=>{
     const it = invItems_().find(x=>x.name===n);
     return !it || invBook_(wh.name, it)==null;
   }).length;
@@ -15146,6 +15238,7 @@ async function onActionInner(act, el){
     case 'inv-new':{
       const wh = invWhSel_();
       if(!confirm('بدء جرد جديد لمخزن ' + wh.name + '؟ هيتمسح الجرد الحالي للمخزن ده.')) break;
+      try{ invArchiveSave_(wh.id); }catch(e){}   // v527: الجرد الحالي بيتحفظ في الأرشيف قبل ما يتمسح
       const all = invCountsStore_(); all[wh.id] = {date:new Date().toISOString().slice(0,10), counts:{}};
       const dr = invDraftStore_(); dr[wh.id] = {};
       invSaveStores_(all, dr); render(); break;
@@ -15164,6 +15257,8 @@ async function onActionInner(act, el){
       showToast('اتحفظ ✅ — في «تم الجرد»');
       render(); break;
     }
+    case 'inv-arc-open':{ state.inv = state.inv||{}; state.inv.archiveView = el.getAttribute('data-val')||''; state.inv.tab = 3; render(); break; }
+    case 'inv-arc-back':{ state.inv = state.inv||{}; state.inv.archiveView=''; render(); break; }
     case 'inv-dfilter':{ state.inv = state.inv||{}; state.inv.dfilter = el.getAttribute('data-val')||'all'; state.inv.limit=80; state.inv.editName=''; render(); break; }
     case 'inv-edit':{
       state.inv = state.inv||{};
