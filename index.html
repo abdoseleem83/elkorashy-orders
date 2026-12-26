@@ -3107,7 +3107,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v532';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v533';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
    الكود ده اتشال من ملف التقارير في 16.78، بس أي جهاز لسه فيه نسخة قديمة من
    ملف التقارير في الكاش ممكن يشغّله ويفضّي قايمة العملاء المحلية مرة واحدة.
@@ -4266,6 +4266,8 @@ function unpackCatalogPayload_(d){
 
 async function loadCatalog(opts){
   const quiet_ = !!(opts && opts.quiet);   // v532: تحديث في الخلفية — من غير رجوع للكاش ولا رعشة على الشاشة
+  // v533: بصمة الأرصدة قبل التحديث — لو ما اتغيرتش، مفيش رسم خالص
+  const sigBefore_ = quiet_ ? catalogStockMap_() : null;
   const catalogRequestGeneration=captureStockGeneration_();
   state.catalogLoading = true;
   try{state.catalogReviewRequired=state.catalogReviewRequired||localStorage.getItem('qurashi_availability_review_v1')==='true';}catch(e){state.catalogReviewRequired=true;}
@@ -4295,7 +4297,7 @@ async function loadCatalog(opts){
       state.catalogAgeMin = Math.max(1, Math.round((Date.now() - (cachedNow.ts||0)) / 60000));
     }catch(e){ /* كاش تالف — بنكمل على السيرفر عادي */ }
   }
-  render();
+  if(!quiet_) render();   // v533: التحديث الصامت مابيرسمش هنا خالص
 
   // v501: الكتالوج بقى محتاج توكن. قبل الدخول مفيش توكن، فمفيش داعي لنداء
   // بيرجع مرفوض: بنكمل بالكتالوج المحفوظ على الجهاز، وأول ما الموزع يدخل
@@ -4360,7 +4362,52 @@ async function loadCatalog(opts){
   SECTOR_CHIPS = [...MAIN_GROUPS, OTHER_SECTOR];
   if(!quiet_ && !state.catalogStale && !state.catalogError) state.catalogLoadedAt = Date.now();
   state.catalogLoading = false;
+  if(quiet_){
+    // v533: التحديث الصامت مابيرسمش الشاشة إلا لو الأرقام اتغيّرت فعلاً
+    if(!catalogStocksDiffer_(sigBefore_)) return;
+    if(shqPatchStocks_(sigBefore_)) return;   // شاشة النواقص: بنحدّث الصفوف في مكانها
+  }
   render();
+}
+
+/* ═══ v533: تحديث صامت بالفرق — من غير إعادة رسم القايمة ═══
+   المشكلة اللي القرشي شافها: التحديث التلقائي كان بيعيد بناء الشاشة كلها،
+   فقائمة النواقص (٩٨٩ صنف) كانت بترجع لفوق/تنطّ وهو بيكتب. الحل:
+   • بصمة أرصدة/أسعار قبل وبعد — لو ما اتغيرتش، مفيش رسم خالص.
+   • لو اتغيرت وهو في شاشة النواقص، بنعيد رسم الصفوف اللي اتغيرت بس
+     (shqPatchRow_) — نفس مكان السكرول ونفس الفوكس، مفيش لمس للقايمة. */
+function catalogStockMap_(){
+  const m = {};
+  (CATALOG||[]).forEach(x=>{ const n = String(x.name||''); if(!n) return;
+    m[n] = (x.stock==null?'':Number(x.stock)) + '|' + (x.price==null?'':Number(x.price)) + '|' + (x.available===false?'0':'1'); });
+  return m;
+}
+function catalogStocksDiffer_(prev){
+  if(!prev) return true;
+  const cur = catalogStockMap_();
+  const a = Object.keys(cur), b = Object.keys(prev);
+  if(a.length !== b.length) return true;
+  for(let i=0;i<a.length;i++){ if(prev[a[i]] !== cur[a[i]]) return true; }
+  return false;
+}
+function shqPatchStocks_(prev){
+  try{
+    if(state.view !== 'shortage' || typeof shqPatchRow_ !== 'function') return false;
+    const rows = document.querySelectorAll('.shq-row[data-row]');
+    if(!rows.length) return false;
+    let changed = 0;
+    rows.forEach(el=>{
+      const rid = el.getAttribute('data-row');
+      const it = (CATALOG||[]).find(x=>shqRowId_(x)===rid);
+      if(!it) return;
+      const now = (it.stock==null?'':Number(it.stock)) + '|' + (it.price==null?'':Number(it.price)) + '|' + (it.available===false?'0':'1');
+      const was = prev[it.name];
+      if(was !== undefined && was === now) return;
+      if(shqPatchRow_(rid)) changed++;
+    });
+    if(changed){ try{ shqStickyTop_(); shqBottomOffset_(); }catch(e){} }
+    return true;   // في شاشة النواقص بنكتفي بالباتش حتى لو مفيش صف ظاهر اتغير
+  }catch(e){ return false; }
 }
 
 /* ═══ v532: تحديث الأرصدة التلقائي ═══
@@ -4377,6 +4424,8 @@ function catalogAutoBlock_(){
     if(state.catalogLoading) return 'loading';
     const el = document.activeElement;
     if(el && /^(INPUT|TEXTAREA|SELECT)$/.test(String(el.tagName||'').toUpperCase())) return 'typing';
+    if(Date.now() - (Number(window.__lastInputAt)||0) < 30000) return 'typing-recent';   // v533
+    if(state.shortage && state.shortage.qty && Object.keys(state.shortage.qty).length) return 'shortage-typed';  // v533
     if(typeof openWorkGuard_ === 'function'){ const g = openWorkGuard_(); if(g) return 'work'; }
   }catch(e){}
   return '';
@@ -4393,6 +4442,8 @@ function catalogAutoRefresh_(force){
   return 'refreshing';
 }
 try{
+  document.addEventListener('input', function(){ window.__lastInputAt = Date.now(); }, true);
+  document.addEventListener('keydown', function(){ window.__lastInputAt = Date.now(); }, true);
   setInterval(function(){ try{ catalogAutoRefresh_(false); }catch(e){} }, 60000);
   document.addEventListener('visibilitychange', function(){
     if(document.visibilityState === 'visible'){ try{ catalogAutoRefresh_(true); }catch(e){} }
