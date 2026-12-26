@@ -3053,7 +3053,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v519';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v520';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
    الكود ده اتشال من ملف التقارير في 16.78، بس أي جهاز لسه فيه نسخة قديمة من
    ملف التقارير في الكاش ممكن يشغّله ويفضّي قايمة العملاء المحلية مرة واحدة.
@@ -9471,6 +9471,22 @@ function shqColorChip_(w){
   }
   return `<b class="shq-clr" style="background:${esc(hex||'#CBD5E1')};color:${fg};">${esc(w)}</b>`;
 }
+// v520: شاشة الجرد — كلمة اللون بقت شيب بلونها زي شاشة النواقص بالظبط
+// (القرشي 2026-12-26: «خلي الجرد زي النواقص اللون بلونه» — وكانت كلمة اللون أسود عادي).
+function invColorName_(name, it){
+  const s = String(name||''), e = esc(s);
+  let cw = String((it&&it.color)||'').trim();
+  if(!cw){ const f = INV_COLOR_ORDER_.find(c=>s.indexOf(c)>=0); cw = f||''; }
+  if(!cw) return e;
+  if(e.indexOf(esc(cw))>=0) return e.replace(esc(cw), shqColorChip_(cw));
+  // تطبيع الهمزات/الياء عشان «أبيض» في الاسم و«ابيض» في الكتالوج يتطابقوا
+  const norm = x => String(x).replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').trim();
+  const nc = norm(cw);
+  const words = s.split(' ');
+  const k = words.findIndex(w=>norm(w)===nc);
+  if(k>=0){ const chip = shqColorChip_(words[k]); return words.map((w,i)=>i===k?chip:esc(w)).join(' '); }
+  return e;
+}
 function colorHex_(c){
   const m = /background:\s*(#[0-9A-Fa-f]{3,8})/.exec(getColorStyle(c));
   return m ? m[1] : '#CBD5E1';
@@ -12382,7 +12398,7 @@ function renderInvEntryList_(){
   const card = r=>`
     <div class="shq-row inv-row">
       <div class="inv-main">
-        <div class="inv-name">${esc(r.it.name)}</div>
+        <div class="inv-name">${invColorName_(r.it.name, r.it)}</div>
         <div class="inv-bal">${invBalHtml_(r.book, r.it.rollQty, r.it)}<span class="inv-diffbox" data-diffname="${esc(r.it.name)}">${invDiffHtml_(r.book, invActualOf_(r.val))}</span></div>
         ${invInputsHtml_(r, wh.id, false)}
       </div>
@@ -12409,7 +12425,7 @@ function renderInvDoneList_(){
     return `
     <div class="shq-row inv-row done">
       <div class="inv-main">
-        <div class="inv-name">${esc(n)} <span class="inv-ok">${ico_('checkCircle',12)} اتجرد</span></div>
+        <div class="inv-name">${invColorName_(n, byName.get(n))} <span class="inv-ok">${ico_('checkCircle',12)} اتجرد</span></div>
         <div class="inv-bal">الرصيد: <b>${row.book==null?'—':invFmt_(row.book)}</b> · الجرد: <b>${invFmt_(Number((counts[n]||{}).actual)||0)}</b></div>
       </div>
       <button type="button" class="inv-save undo" data-act="inv-uncount" data-name="${esc(n)}" title="رجّعه لقايمة الجرد" aria-label="رجوع">${ico_('backArrow',17)}</button>
@@ -12434,7 +12450,7 @@ function renderInvResult_(model){
   const one = (r, kind)=>`
     <div class="shq-row inv-row">
       <div class="inv-main">
-        <div class="inv-name">${esc(r.name)}</div>
+        <div class="inv-name">${invColorName_(r.name, invItems_().find(x=>x.name===r.name))}</div>
         <div class="inv-bal">رصيد <b class="inv-num" dir="ltr">${r.book==null?'—':invFmt_(r.book)}</b> · جرد <b class="inv-num" dir="ltr">${invFmt_(r.act)}</b></div>
       </div>
       <div class="inv-qty"><b class="${kind==='neg'?'inv-neg':'inv-pos'}"><span class="inv-num">${kind==='neg'?'−':'+'}${invFmt_(Math.abs(r.diff))}</span></b><span>${esc(r.unit||'قطعة')} ${kind==='neg'?'عجز':'زيادة'}</span></div>
