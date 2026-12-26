@@ -972,6 +972,7 @@ html[data-theme="dark"] .inv-tab.on{background:var(--blue-600);border-color:var(
 html[data-theme="dark"] .inv-search input{background:var(--navy-950);border-color:var(--blue-slate);color:var(--blue-50);}
 .inv-row{align-items:center;}
 .inv-main{flex:1;min-width:0;}
+.inv-src{display:inline-block;margin-right:6px;padding:1px 6px;border-radius:999px;background:rgba(16,128,192,.12);color:#1080C0;font-size:10.5px;font-weight:800;vertical-align:middle;}
 .inv-name{font-size:13px;font-weight:900;color:var(--ink);}
 .inv-bal{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.75;}
 .inv-bal b{color:var(--ink);font-weight:900;}
@@ -3017,7 +3018,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v553';   // v553: صفحة الملخص من غير سطر عناوين فاضي + عنوان ورقة الإرسال يتبع محتواها + بادج «غير متوفر» شكل واحد
+const APP_BUILD = 'v554';   // v553: ورقة الطلب (صفحة ملخص نظيفة + عنوان المجموعة + بادج موحّد) + ترتيب المقاسات رقمي في الجرد + قسم فرعي واحد للمجموعات المشتركة
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -10844,7 +10845,7 @@ function shqRowsCompute_(){
     if(it.available === false) return false;
     if(csel.length && csel.indexOf(String(it.color||'').trim())<0) return false;
     return true;
-  }).sort((a,b)=> String(a.main).localeCompare(String(b.main),'ar') || String(a.product).localeCompare(String(b.product),'ar') || String(a.color||'').localeCompare(String(b.color||''),'ar'));
+  }).sort((a,b)=> natCmp_(a.main,b.main) || natCmp_(a.product,b.product) || natCmp_(a.color||'',b.color||''));
 }
 function shqInfo_(it){
   const resRaw = Number(it.reserved_qty)||0;
@@ -11379,6 +11380,12 @@ let __invCatCache=null, __invCatVer=-1;
 /* v470: الشرائح الفرعية — في القطاعات اللون (أبيض/بيج/خشبي…)، وفي الإكسسوارات
    المجموعة الفرعية (مقابض/كوالين/تسكيكات…). نفس فكرة شرائح الألوان في النواقص. */
 const INV_COLOR_ORDER_ = ['ابيض','بيج','خشبي','رمادي','اسود','ارو','جولدن اوك'];
+/* v553: مقارنة أسماء فيها مقاسات — «سبلونة 40» تيجي قبل «سبلونة 100».
+   Intl.Collator بـ numeric:true بيقارن الأرقام كقيمة مش كنص. بتستخدم في كل قايمة
+   بتفرز أسماء أصناف (الجرد · النواقص · الأصناف والأرصدة) — ومش بتلمس ترتيب
+   المجموعات (له ترتيبه familyOrder_) ولا ترتيب أكواد/أرقام الطلبات. */
+const NAT_CMP_ = new Intl.Collator('ar', { numeric:true, sensitivity:'base' });
+function natCmp_(a,b){ return NAT_CMP_.compare(String(a==null?'':a), String(b==null?'':b)); }
 function invSubClean_(v){
   return String(v||'')
     .replace(/\bPVC\b/gi,'').replace(/\bAksa\b/gi,'').replace(/\baksa\b/g,'')
@@ -11479,7 +11486,9 @@ function invRows_(){
     if(r.done || r.val) return true;
     if(r.book==null) return false;
     return Number(r.book)!==0;
-  });
+  })
+  // v553: الترتيب بالمقاس الرقمي جوه كل مجموعة (كان بترتيب المصدر: 100 قبل 40)
+  .sort(function(x,y){ return natCmp_(x.it.name, y.it.name); });
 }
 function invTotals_(){
   const wh = invWhSel_();
@@ -11508,17 +11517,42 @@ function invItemGroup_(it){
   return { key: itemGroupKey_(main, product) || '' };
 }
 function invGroupedHtml_(rows, card){
+  /* v553: القسم بيتجمّع بالاسم الظاهر، مش بمفتاح المجموعة. لو أكتر من مجموعة
+     رئيسية (جيفز + اكسسوارات مثلاً) فيها نفس القسم الفرعي (سبلونات)، بيطلع قسم
+     واحد فيه أصناف الاتنين — مش قسمين بنفس الاسم. الصنف نفسه بيفضل مميز ببياناته،
+     ولو القسم فيه أكتر من مصدر بنحطّ اسم المجموعة جنب الصنف بخط صغير. */
   const map = new Map();
   (rows||[]).forEach(r=>{
     const key = invItemGroup_(r.it).key;
-    let b = map.get(key);
-    if(!b){ b = { key:key, label: key ? familyLabel_(key) : '', items: [] }; map.set(key, b); }
+    let label = key ? familyLabel_(key) : '';
+    let gkey = key;
+    /* v553: صنف مجموعته مش معروفة (أو مالوش مجموعة خالص) — بندوّره على قسمه
+       بمعادلة تصنيف الاسم نفسه (مقبض ← المقابض · كالون ← كوالين وتسكيكات ·
+       سبلونة ← السبلونات)، وبعدها باسم القسم الفرعي، وإلا «باقي الأصناف».
+       ده عرض بس — بيانات الصنف ومجموعته في الشيت مايتغيّروش. */
+    if(!label){
+      let guess = '';
+      try{ guess = accFamilyKey_(mergedProductName_(String((r.it&&r.it.name)||'')) || String((r.it&&r.it.name)||'')); }catch(e){ guess=''; }
+      if(guess && guess !== 'rest' && familyLabel_(guess)){ gkey = guess; label = familyLabel_(guess); }
+    }
+    if(!label) label = invSubClean_(invSubOf_(r.it)) || '';
+    if(!label) label = 'باقي الأصناف';
+    const gk = label ? ('L|' + label) : ('K|' + key);
+    let b = map.get(gk);
+    if(!b){ b = { key:gkey, keys:[], label: label, items: [], mains: [] }; map.set(gk, b); }
+    if(gkey && b.keys.indexOf(gkey) < 0) b.keys.push(gkey);
+    const mg = String((r.it && r.it.mainGroup) || '');
+    if(mg && b.mains.indexOf(mg) < 0) b.mains.push(mg);
     b.items.push(r);
   });
   const order = familyOrder_();
-    const list = Array.from(map.values()).sort((a,b)=> rankByOrder_(order, a.key)-rankByOrder_(order, b.key));
+  const rankOf = function(b){
+    if(!b.keys.length) return 9999;                       // أقسام مالهاش مفتاح معروف: في الآخر
+    return Math.min.apply(null, b.keys.map(function(k){ return rankByOrder_(order, k); }));
+  };
+  const list = Array.from(map.values()).sort((a,b)=> rankOf(a)-rankOf(b) || natCmp_(a.label, b.label));
   return list.map((b,_bi)=> (b.label ? `<div class="shq-sec" style="${grpThemeStyle_(grpTheme_(b.label,_bi))}"><b>${esc(b.label)}</b><small>${b.items.length} صنف</small></div>` : '')
-    + b.items.map(card).join('')).join('');
+    + b.items.map(function(r){ return card(r, b.mains.length > 1 ? String((r.it && r.it.mainGroup) || '') : ''); }).join('')).join('');
 }
 function invGroups_(){
   const set = new Set(); invItems_().forEach(i=>set.add(i.mainGroup));
@@ -12448,11 +12482,11 @@ function invPendingDrafts_(){
   return { all: all, inFilter: all.filter(n=>inFilter.has(n)) };
 }
 
-function invEntryCardHtml_(r, wh){
+function invEntryCardHtml_(r, wh, srcLabel){
   return `
     <div class="shq-row inv-row">
       <div class="inv-main">
-        <div class="inv-name">${invColorName_(r.it.name, r.it)}</div>
+        <div class="inv-name">${invColorName_(r.it.name, r.it)}${srcLabel ? `<span class="inv-src">${esc(srcLabel)}</span>` : ''}</div>
         <div class="inv-bal">${invBalHtml_(r.book, r.it.rollQty, r.it)}<span class="inv-diffbox" data-diffname="${esc(r.it.name)}">${invDiffHtml_(r.book, invActualOf_(r.val))}</span></div>
         ${invInputsHtml_(r, wh.id, false)}
       </div>
@@ -12467,7 +12501,7 @@ function renderInvPendingList_(){
   const p = invPendingDrafts_();
   const byName = new Map(invItems_().map(i=>[i.name,i]));
   const draft = invDraftOf_(wh.id);
-  const names = p.all.slice().sort((a,b)=>String(a).localeCompare(String(b),'ar'));
+  const names = p.all.slice().sort(natCmp_);   // v553: بالمقاس الرقمي
   const head = `<div class="chipwrap" style="margin:2px 0 8px;"><button class="chip active" data-act="inv-pending-off" style="min-height:34px;font-weight:800;font-size:12px;">${names.length} صنف لسه ما اترحلش — عرض كل الأصناف ✕</button></div>`;
   if(!names.length) return head + `<div class="shq-empty">مفيش أصناف مكتوبة لسه ما اترحلتش — كله اترحّل ✔</div>`;
   const lim = Math.max(40, Number((state.inv||{}).limit)||80);
@@ -12490,7 +12524,7 @@ function renderInvEntryList_(){
   const rows = all.slice(0, lim);
   const more = all.length > rows.length
     ? `<button type="button" class="inv-more" data-act="inv-more">عرض المزيد (${rows.length} من ${all.length})</button>` : '';
-  return invGroupedHtml_(rows, r=>invEntryCardHtml_(r, wh)) + more;
+  return invGroupedHtml_(rows, (r, src)=>invEntryCardHtml_(r, wh, src)) + more;
 }
 
 // v524: نص نتيجة الصنف في «تم الجرد» بدل «اتجرد» — عجز / زيادة / مطابق بلون واضح
@@ -12512,7 +12546,7 @@ function renderInvDoneList_(){
   const counts = invCountsOf_(wh.id).counts;
   const items = invItems_();
   const byName = new Map(items.map(i=>[i.name,i]));
-  const names = Object.keys(counts);
+  const names = Object.keys(counts).sort(natCmp_);   // v553: بالمقاس الرقمي
   if(!names.length) return `<div class="shq-empty">لسه ماتجردش أي صنف — اكتب الكميات في «إدخال الجرد»</div>`;
   // v526: فلتر النتيجة (الكل · مطابق · عجز · زيادة) + تعديل كمية الصنف
   const all = names.map(n=>{
