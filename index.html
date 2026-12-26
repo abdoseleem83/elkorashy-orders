@@ -978,6 +978,17 @@ html[data-theme="dark"] .inv-search input{background:#0F2140;border-color:#24406
 .inv-bal{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.75;}
 .inv-bal b{color:var(--ink);font-weight:900;}
 .inv-ok{color:#1E8E3E;font-size:11px;font-weight:900;}
+/* v524: نتيجة كل صنف في «تم الجرد» — عجز / زيادة / مطابق */
+.inv-res{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:900;padding:1px 7px;border-radius:999px;line-height:1.75;white-space:nowrap;}
+.inv-res svg{width:12px;height:12px;flex:0 0 auto;}
+.inv-res.def{color:#C0261F;background:rgba(192,38,31,.11);}
+.inv-res.exc{color:#127A3E;background:rgba(18,122,62,.11);}
+.inv-res.eq{color:var(--ink);background:rgba(15,31,56,.07);}
+.inv-res.none{color:var(--muted);background:rgba(15,31,56,.05);}
+html[data-theme="dark"] .inv-res.def{color:#FF9E96;background:rgba(255,110,100,.16);}
+html[data-theme="dark"] .inv-res.exc{color:#74E6A2;background:rgba(70,220,140,.16);}
+html[data-theme="dark"] .inv-res.eq{color:#E8F0FA;background:rgba(255,255,255,.10);}
+html[data-theme="dark"] .inv-res.none{color:#9FB2C8;background:rgba(255,255,255,.06);}
 .inv-in{display:flex;gap:8px;margin-top:7px;}
 .inv-in label{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);}
 .inv-in input{width:66px;border:1px solid var(--line);border-radius:9px;padding:6px 8px;font-family:inherit;font-size:13px;text-align:center;background:var(--card,#fff);color:var(--ink);}
@@ -3082,7 +3093,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v523';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v524';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
    الكود ده اتشال من ملف التقارير في 16.78، بس أي جهاز لسه فيه نسخة قديمة من
    ملف التقارير في الكاش ممكن يشغّله ويفضّي قايمة العملاء المحلية مرة واحدة.
@@ -12398,6 +12409,19 @@ function renderInvEntryList_(){
   return invGroupedHtml_(rows, card) + more;
 }
 
+// v524: نص نتيجة الصنف في «تم الجرد» بدل «اتجرد» — عجز / زيادة / مطابق بلون واضح
+function invDoneChip_(row){
+  const book = row.book;
+  const act = Number(((row.val||{}).actual))||0;
+  if(book==null) return '<span class="inv-res none">بدون رصيد دفتري</span>';
+  const d = Math.round((act-book)*100)/100;
+  const u = String(invUnitWords_(row.it).small||'');
+  const unitTxt = u ? ' '+esc(u) : '';
+  if(!d) return '<span class="inv-res eq">'+ico_('checkCircle',12)+' مطابق</span>';
+  if(d<0) return '<span class="inv-res def">'+ico_('xCircle',12)+' عجز '+invFmt_(Math.abs(d))+unitTxt+'</span>';
+  return '<span class="inv-res exc">'+ico_('plusCircle',12)+' زيادة '+invFmt_(d)+unitTxt+'</span>';
+}
+
 function renderInvDoneList_(){
   const wh = invWhSel_();
   const counts = invCountsOf_(wh.id).counts;
@@ -12416,7 +12440,7 @@ function renderInvDoneList_(){
     return `
     <div class="shq-row inv-row done">
       <div class="inv-main">
-        <div class="inv-name">${invColorName_(n, byName.get(n))} <span class="inv-ok">${ico_('checkCircle',12)} اتجرد</span></div>
+        <div class="inv-name">${invColorName_(n, byName.get(n))} ${invDoneChip_(row)}</div>
         <div class="inv-bal">الرصيد: <b>${row.book==null?'—':invFmt_(row.book)}</b> · الجرد: <b>${invFmt_(Number((counts[n]||{}).actual)||0)}</b></div>
       </div>
       <button type="button" class="inv-save undo" data-act="inv-uncount" data-name="${esc(n)}" title="رجّعه لقايمة الجرد" aria-label="رجوع">${ico_('backArrow',17)}</button>
