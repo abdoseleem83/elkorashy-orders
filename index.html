@@ -2172,6 +2172,27 @@ html[data-theme="light"] h1,html[data-theme="light"] h2,html[data-theme="light"]
 #app .famsec[style] b{color:var(--fs-txt,#0B2A5B)!important;-webkit-text-fill-color:var(--fs-txt,#0B2A5B)!important;}
 #app .famsec[style] small{background:var(--fs-chip,#fff)!important;border:1px solid var(--fs-chip,#fff)!important;
   color:var(--fs-chiptxt,#F0780C)!important;-webkit-text-fill-color:var(--fs-chiptxt,#F0780C)!important;}
+/* v522: جدول نتيجة الجرد — الصنف · اللون · دفتري · فعلي · الفرق */
+.inv-tbl-wrap{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 12px;}
+.inv-tbl-head,.inv-tbl-row{display:grid;align-items:center;gap:4px;padding:7px 9px;}
+.inv-tbl-head{background:var(--surface2,#EEF3F9);color:var(--navy);font-size:11px;font-weight:900;border-bottom:1px solid var(--line);}
+.inv-tbl-head span{text-align:center;}
+.inv-tbl-head span:first-child{text-align:right;}
+.inv-tbl-sec{background:var(--surface2,#EEF3F9);color:var(--navy);font-size:11.4px;font-weight:900;padding:6px 9px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);}
+.inv-tbl-sec i{font-style:normal;font-weight:800;font-size:10.8px;color:var(--muted);}
+.inv-tbl-row{font-size:11.6px;border-bottom:1px solid var(--line);}
+.inv-tbl-row:last-child{border-bottom:0;}
+.inv-tbl-row .nm{font-weight:800;font-size:12px;color:var(--ink);line-height:1.35;}
+.inv-tbl-row .cl{display:flex;justify-content:center;}
+.inv-tbl-row .cl .shq-clr{font-size:10.6px;padding:0 5px;line-height:1.6;}
+.inv-tbl-row .cellnum{text-align:center;font-weight:900;direction:ltr;unicode-bidi:isolate;color:var(--ink);font-size:12px;}
+.inv-tbl-row .cellnum.neg{color:#C0261F;}
+.inv-tbl-row .cellnum.pos{color:#127A3E;}
+/* v522: نتيجة الجرد — العجز قسم والزيادة قسم، كل واحد بعنوانه الغامق */
+.inv-bigsec{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 8px;padding:11px 14px;border-radius:13px;color:#fff;font-size:14.5px;font-weight:900;}
+.inv-bigsec.def{background:linear-gradient(135deg,#C0261F,#7F1D1D);box-shadow:0 6px 16px -10px #7F1D1D;}
+.inv-bigsec.pos{background:linear-gradient(135deg,#127A3E,#065F32);box-shadow:0 6px 16px -10px #065F32;}
+.inv-bigsec b{font-size:12.6px;font-weight:900;background:rgba(255,255,255,.2);padding:3px 10px;border-radius:999px;white-space:nowrap;}
 /* v521: نفس فكرة لون المجموعة — على شرايط مجموعات النواقص والجرد كمان.
    العنوان الأعلى للقطاع (.shq-sec.main) بيفضل غامق عشان الترتيب يفضل باين. */
 #app .shq-sec[style]{background:var(--fs-bg,#1E5BD8)!important;background-image:var(--fs-bg,#1E5BD8)!important;
@@ -3061,7 +3082,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v521';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v522';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
    الكود ده اتشال من ملف التقارير في 16.78، بس أي جهاز لسه فيه نسخة قديمة من
    ملف التقارير في الكاش ممكن يشغّله ويفضّي قايمة العملاء المحلية مرة واحدة.
@@ -11695,7 +11716,7 @@ function invPatchRowDiff_(name){
 
 
 // ═══════════════════════════════════════════════════════════════════
-// v483 — تصدير الجرد: عجز / زيادة / تبديل ألوان (PDF · صورة · Excel)
+// v483 — تصدير الجرد: عجز / زيادة (PDF · صورة · Excel) · v522 شال تبديل الألوان خالص
 // ═══════════════════════════════════════════════════════════════════
 // القاعدة: بنقارن رصيد الدفتر بالجرد الفعلي لكل صنف. اللي الفرق بتاعه سالب =
 // عجز، والموجب = زيادة. ولو نفس الصنف (من غير اللون) عنده لون زيادة ولون تاني
@@ -11747,41 +11768,19 @@ function invSectorTitle_(mg){ return 'جرد ' + (String(mg||'').trim() || 'غي
 
 // مطابقة التبديل جوه قطاع واحد: نفس الصنف بنفس المقاس، اللون بس مختلف
 function invSectorModel_(rows){
-  const byProduct = new Map();
-  rows.forEach(r=>{ const key = r.product; if(!byProduct.has(key)) byProduct.set(key, []); byProduct.get(key).push(r); });
-  const swaps = [], deficits = [], surpluses = [];
-  byProduct.forEach(function(list, product){
-    const plus  = list.filter(r=>r.diff>0).map(r=>Object.assign({}, r, {left:r.diff})).sort((a,b)=>b.left-a.left);
-    const minus = list.filter(r=>r.diff<0).map(r=>Object.assign({}, r, {left:-r.diff})).sort((a,b)=>b.left-a.left);
-    let i=0, j=0;
-    while(i<plus.length && j<minus.length){
-      const q = Math.round(Math.min(plus[i].left, minus[j].left)*100)/100;
-      if(q > 0){
-        swaps.push({ product:product, mg:plus[i].mg,
-          addColor:plus[i].color||'—', addName:plus[i].name, addDiff:plus[i].diff, addUnit:plus[i].unit,
-          delColor:minus[j].color||'—', delName:minus[j].name, delDiff:minus[j].diff, delUnit:minus[j].unit,
-          qty:q, _p:plus[i], _m:minus[j] });
-        plus[i].left = Math.round((plus[i].left-q)*100)/100;
-        minus[j].left = Math.round((minus[j].left-q)*100)/100;
-      }
-      if(plus[i].left <= 0.001) i++;
-      if(minus[j].left <= 0.001) j++;
-    }
-    plus.forEach(r=>{ if(r.left>0.001) surpluses.push(Object.assign({}, r, {diff:r.left})); });
-    minus.forEach(r=>{ if(r.left>0.001) deficits.push(Object.assign({}, r, {diff:-r.left})); });
+  // v522: مفيش «تبديل ألوان» خلاص (طلب القرشي 2026-12-26) — كل صنف فرقه يا عجز
+  // يا زيادة، ومفيش مقابلة بين لون زيادة ولون عجز لنفس الصنف. الترتيب: الأكبر فرقًا الأول.
+  const deficits = [], surpluses = [];
+  (rows||[]).forEach(r=>{
+    if(!r || r.diff==null || !r.diff) return;
+    if(r.diff>0) surpluses.push(Object.assign({}, r));
+    else deficits.push(Object.assign({}, r));
   });
-  // الباقي بعد التبديل — بيتعرض مرة واحدة على أول سطر تبديل للصنف
-  const firstAdd = new Set(), firstDel = new Set();
-  swaps.forEach(s2=>{
-    const al = Math.round(s2._p.left*100)/100, dl = Math.round(s2._m.left*100)/100;
-    s2.addLeft = (!firstAdd.has(s2.addName) && al>0.001) ? al : 0;
-    s2.delLeft = (!firstDel.has(s2.delName) && dl>0.001) ? dl : 0;
-    firstAdd.add(s2.addName); firstDel.add(s2.delName);
-    delete s2._p; delete s2._m;
-  });
+  const ord = (a,b)=> String(a.mg||'').localeCompare(String(b.mg||'')) || (Math.abs(b.diff)-Math.abs(a.diff));
+  deficits.sort(ord); surpluses.sort(ord);
   const sum = arr => Math.round(arr.reduce((t,r)=>t+Math.abs(r.diff||0),0)*100)/100;
-  return { swaps:swaps, deficits:deficits, surpluses:surpluses,
-    totalSwap: Math.round(swaps.reduce((t,s2)=>t+s2.qty,0)*100)/100,
+  return { swaps:[], deficits:deficits, surpluses:surpluses,
+    totalSwap: 0,
     totalDef: sum(deficits), totalExc: sum(surpluses) };
 }
 
@@ -11811,13 +11810,6 @@ function invExportHTML_(s, model){
   const th = 'border:1px solid #DCE4EC;background:#EAF3FB;padding:6px 4px;text-align:center;font-size:12px;font-weight:800;color:#002050;white-space:nowrap;';
   const td = 'border:1px solid #E3E9F0;padding:4px 6px;text-align:center;font-size:12.4px;color:#0F1F38;';
   const leftTxt = r => [r.addLeft?'باقي زيادة '+invFmt_(r.addLeft)+' '+(r.addUnit||'قطعة'):'', r.delLeft?'باقي عجز '+invFmt_(r.delLeft)+' '+(r.delUnit||'قطعة'):''].filter(Boolean).join(' · ');
-  const rowSwap = (r,i)=>'<tr>'
-    + '<td style="'+td+'">'+(i+1)+'</td>'
-    + '<td style="'+td+';text-align:right;font-weight:700;">'+esc2(r.product)+'</td>'
-    + '<td style="'+td+';color:#127A3E;font-weight:800;">'+esc2(r.addColor)+' <span style="font-weight:700;color:#0F1F38;font-size:11.4px;direction:ltr;unicode-bidi:isolate;">+'+invFmt_(Math.abs(r.addDiff))+' '+esc2(r.addUnit||'قطعة')+'</span></td>'
-    + '<td style="'+td+';color:#C0261F;font-weight:800;">'+esc2(r.delColor)+' <span style="font-weight:700;color:#0F1F38;font-size:11.4px;direction:ltr;unicode-bidi:isolate;">−'+invFmt_(Math.abs(r.delDiff))+' '+esc2(r.delUnit||'قطعة')+'</span></td>'
-    + '<td style="'+td+';font-weight:800;">'+invFmt_(r.qty)+' '+esc2(r.addUnit||'قطعة')+'</td>'
-    + '<td style="'+td+';font-weight:700;color:#1080C0;">'+(leftTxt(r) || 'مكتمل')+'</td></tr>';
   const rowOne = (r,i,sign)=>'<tr>'
     + '<td style="'+td+'">'+(i+1)+'</td>'
     + '<td style="'+td+';text-align:right;font-weight:700;">'+esc2(r.product||r.name)+'</td>'
@@ -11825,9 +11817,6 @@ function invExportHTML_(s, model){
     + '<td style="'+td+';font-weight:800;color:'+(sign>0?'#127A3E':'#C0261F')+';direction:ltr;unicode-bidi:isolate;">'+(sign>0?'+':'−')+invFmt_(Math.abs(r.diff))+'</td>'
     + '<td style="'+td+'">'+esc2(r.unit||'قطعة')+'</td>'
     + '<td style="'+td+'">'+esc2(r.mg||'')+'</td></tr>';
-  const tableSwap = (rowsHtml) => '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">'
-    + '<thead><tr><th style="'+th+'width:34px;">م</th><th style="'+th+'text-align:right;padding-right:8px;">الصنف</th><th style="'+th+'width:118px;">لون زيادة</th><th style="'+th+'width:118px;">لون عجز</th><th style="'+th+'width:74px;">المقدار</th><th style="'+th+'width:150px;">الباقي بعد التبديل</th></tr></thead>'
-    + '<tbody>'+rowsHtml+'</tbody></table>';
   const table = (rowsHtml, label) => '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">'
     + '<thead><tr><th style="'+th+'width:34px;">م</th><th style="'+th+'text-align:right;padding-right:8px;">الصنف</th><th style="'+th+'width:96px;">اللون</th><th style="'+th+'width:72px;">'+label+'</th><th style="'+th+'width:64px;">الوحدة</th><th style="'+th+'width:116px;">المجموعة</th></tr></thead>'
     + '<tbody>'+rowsHtml+'</tbody></table>';
@@ -11836,13 +11825,9 @@ function invExportHTML_(s, model){
     + '<div style="display:flex;align-items:center;gap:12px;border-bottom:3px solid #1080C0;padding-bottom:10px;margin-bottom:12px;">'
     +   '<img src="'+logoSrc_()+'" style="width:46px;height:46px;border-radius:9px;object-fit:contain;background:#fff;border:1px solid #DCE4EC;padding:3px;">'
     +   '<div style="flex:1;"><div style="font-size:19px;font-weight:800;color:#002050;">'+esc2(s.title)+'</div>'
-    +   '<div style="font-size:12.2px;color:#6B7A8C;margin-top:2px;">مخزن '+esc2(model.wh||'')+' · '+esc2(new Date().toLocaleDateString('ar-EG'))+' · تبديل '+invUnitSum_(s.swaps, r=>r.qty)+' في '+s.swaps.length+' زوج · عجز '+invUnitSum_(s.deficits)+' · زيادة '+invUnitSum_(s.surpluses)+'</div>'
-    +   '<div style="font-size:11.6px;color:#93A2B4;margin-top:1px;">إجمالي الجرد: تبديل '+invUnitSum_(model.swaps, r=>r.qty)+' · عجز '+invUnitSum_(model.deficits)+' · زيادة '+invUnitSum_(model.surpluses)+'</div></div>'
+    +   '<div style="font-size:12.2px;color:#6B7A8C;margin-top:2px;">مخزن '+esc2(model.wh||'')+' · '+esc2(new Date().toLocaleDateString('ar-EG'))+' · عجز '+invUnitSum_(s.deficits)+' · زيادة '+invUnitSum_(s.surpluses)+'</div>'
+    +   '<div style="font-size:11.6px;color:#93A2B4;margin-top:1px;">إجمالي الجرد: عجز '+invUnitSum_(model.deficits)+' · زيادة '+invUnitSum_(model.surpluses)+'</div></div>'
     + '</div>');
-  if(s.swaps.length){
-    parts.push('<div style="font-size:13px;font-weight:800;color:#C0261F;margin:8px 0 4px;">تبديل الألوان — '+invUnitSum_(s.swaps, r=>r.qty)+' في '+s.swaps.length+' زوج</div>');
-    parts.push(tableSwap(s.swaps.map(rowSwap).join('')));
-  }
   if(s.deficits.length){
     parts.push('<div style="font-size:13px;font-weight:800;color:#C0261F;margin:12px 0 4px;">العجز — إجمالي '+invUnitSum_(s.deficits)+' في '+s.deficits.length+' صنف</div>');
     parts.push(table(s.deficits.map((r,i)=>rowOne(r,i,-1)).join(''), 'العجز'));
@@ -11960,15 +11945,7 @@ async function invExportExcel_(){ try{ const _w = invWhSel_(); if(_w && _w.id) i
       const ws = wb.addWorksheet(sheetName(s, si), { views:[{ rightToLeft:true }] });
       ws.columns = [{width:6},{width:42},{width:20},{width:20},{width:14},{width:10},{width:22}];
       ws.addRow([s.title]).font = { bold:true, size:14 };
-      ws.addRow(['المخزن', model.wh, 'تبديل', invUnitSum_(s.swaps, r=>r.qty)+' في '+s.swaps.length+' زوج',
-        'عجز', invUnitSum_(s.deficits), 'زيادة', invUnitSum_(s.surpluses)]);
-      if(s.swaps.length){
-        ws.addRow([]);
-        ws.addRow(['تبديل الألوان']).font = { bold:true, color:{argb:'FFC0261F'} };
-        ws.addRow(['م','الصنف','لون زيادة','لون عجز','المقدار','الوحدة','الباقي بعد التبديل']).font = { bold:true };
-        s.swaps.forEach((r,i)=>ws.addRow([i+1, r.product, r.addColor+' +'+invFmt_(Math.abs(r.addDiff)), r.delColor+' −'+invFmt_(Math.abs(r.delDiff)), r.qty, r.addUnit||'قطعة',
-          ([r.addLeft?'باقي زيادة '+invFmt_(r.addLeft)+' '+(r.addUnit||'قطعة'):'', r.delLeft?'باقي عجز '+invFmt_(r.delLeft)+' '+(r.delUnit||'قطعة'):''].filter(Boolean).join(' · ') || 'مكتمل')]));
-      }
+      ws.addRow(['المخزن', model.wh, 'عجز', invUnitSum_(s.deficits), 'زيادة', invUnitSum_(s.surpluses)]);
       if(s.deficits.length){
         ws.addRow([]);
         ws.addRow(['العجز — إجمالي '+invUnitSum_(s.deficits)]).font = { bold:true, color:{argb:'FFC0261F'} };
@@ -11984,9 +11961,9 @@ async function invExportExcel_(){ try{ const _w = invWhSel_(); if(_w && _w.id) i
     });
     const summary = wb.addWorksheet('ملخص', { views:[{ rightToLeft:true }] });
     summary.columns = [{width:26},{width:22},{width:22},{width:22}];
-    summary.addRow(['القطاع','تبديل','عجز','زيادة']).font = { bold:true };
-    model.sectors.forEach(s=>summary.addRow([s.sector, invUnitSum_(s.swaps, r=>r.qty), invUnitSum_(s.deficits), invUnitSum_(s.surpluses)]));
-    summary.addRow(['الإجمالي', invUnitSum_(model.swaps, r=>r.qty), invUnitSum_(model.deficits), invUnitSum_(model.surpluses)]).font = { bold:true };
+    summary.addRow(['القطاع','عجز','زيادة']).font = { bold:true };
+    model.sectors.forEach(s=>summary.addRow([s.sector, invUnitSum_(s.deficits), invUnitSum_(s.surpluses)]));
+    summary.addRow(['الإجمالي', invUnitSum_(model.deficits), invUnitSum_(model.surpluses)]).font = { bold:true };
     const buf = await wb.xlsx.writeBuffer();
     const blob = new Blob([buf], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     const fname = 'جرد_'+asText(invWhSel_().name)+'_'+new Date().toISOString().slice(0,10)+'.xlsx';
@@ -12009,7 +11986,7 @@ function invExportBarHtml_(model){
     + '<button type="button" class="shq-img" data-act="inv-export-pdf" '+(b?'disabled':'')+'>'+ico_('fileIcon',14)+'<span>'+(b==='pdf'?'جارٍ التجهيز…':'PDF')+'</span></button>'
     + '<button type="button" class="shq-img" data-act="inv-export-image" '+(b?'disabled':'')+'>'+ico_('imageIcon',14)+'<span>'+(b==='image'?'جارٍ التجهيز…':'صورة')+'</span></button>'
     + '<button type="button" class="shq-img" data-act="inv-export-excel" '+(b?'disabled':'')+'>'+ico_('fileIcon',14)+'<span>'+(b==='excel'?'جارٍ التجهيز…':'Excel')+'</span></button>'
-    + '<span class="lbl" style="margin-inline-start:6px;">تبديل '+invUnitSum_(model.swaps, r=>r.qty)+' · عجز '+invUnitSum_(model.deficits)+' · زيادة '+invUnitSum_(model.surpluses)+'</span>'
+    + '<span class="lbl" style="margin-inline-start:6px;">عجز '+invUnitSum_(model.deficits)+' · زيادة '+invUnitSum_(model.surpluses)+'</span>'
     + '</div></div>';
 }
 
@@ -12354,7 +12331,7 @@ function renderInventoryView(){
           <span>مجرود <b>${t.counted}</b> من <b>${t.total}</b></span>
           ${t.diffDef?`<i>·</i><span>${tab===2?'عجز':'ناقص'} <b>${expModel?invUnitSum_(expModel.deficits):invFmt_(t.diffDef)}</b></span>`:''}
           ${t.diffExc?`<i>·</i><span>زيادة <b>${expModel?invUnitSum_(expModel.surpluses):invFmt_(t.diffExc)}</b></span>`:''}
-          ${(expModel&&expModel.swaps.length)?`<i>·</i><span>تبديل <b>${invUnitSum_(expModel.swaps, r=>r.qty)}</b></span>`:''}
+
         </div>
         <button type="button" class="shq-reset" data-act="inv-new">جرد جديد</button>
       </div>
@@ -12456,34 +12433,32 @@ function renderInvResult_(model){
   }).length;
   const noteNoBook = noBook ? `<div class="inv-note2">${noBook} صنف مجرود مالوش رصيد في الدفتر — مش داخل في المقارنة</div>` : '';
   if(!model.sectors.length) return noteNoBook + `<div class="inv-note">كل الأصناف المجرودة مطابقة ✔</div>`;
-  const sub = (label, color, amount, sub2)=>`<div class="inv-sec" style="border-inline-start-color:${color};"><span>${label}</span><b>${amount}</b><i>${sub2}</i></div>`;
-  const one = (r, kind)=>`
-    <div class="shq-row inv-row">
-      <div class="inv-main">
-        <div class="inv-name">${invColorName_(r.name, invItems_().find(x=>x.name===r.name))}</div>
-        <div class="inv-bal">رصيد <b class="inv-num" dir="ltr">${r.book==null?'—':invFmt_(r.book)}</b> · جرد <b class="inv-num" dir="ltr">${invFmt_(r.act)}</b></div>
-      </div>
-      <div class="inv-qty"><b class="${kind==='neg'?'inv-neg':'inv-pos'}"><span class="inv-num">${kind==='neg'?'−':'+'}${invFmt_(Math.abs(r.diff))}</span></b><span>${esc(r.unit||'قطعة')} ${kind==='neg'?'عجز':'زيادة'}</span></div>
+  // v522: نتيجة الجرد جدول بأعمدة — الصنف · اللون · دفتري · فعلي · الفرق —
+  // وقسمين واضحين: العجز لوحده والزيادة لوحدها، من غير «تبديل ألوان» خالص.
+  const COLS = '1fr 52px 46px 46px 52px';
+  const tblHead = () => `<div class="inv-tbl-head" style="grid-template-columns:${COLS}"><span>الصنف</span><span>اللون</span><span>دفتري</span><span>فعلي</span><span>الفرق</span></div>`;
+  const tblRow = (r, kind) => `<div class="inv-tbl-row" style="grid-template-columns:${COLS}">
+      <span class="nm">${esc(r.product||r.name)}</span>
+      <span class="cl">${r.color?shqColorChip_(r.color):'—'}</span>
+      <b class="cellnum">${r.book==null?'—':invFmt_(r.book)}</b>
+      <b class="cellnum">${invFmt_(r.act)}</b>
+      <b class="cellnum ${kind==='neg'?'neg':'pos'}">${kind==='neg'?'−':'+'}${invFmt_(Math.abs(r.diff))}</b>
     </div>`;
-  const swapRow = (r)=>{
-    const left = [r.addLeft?'باقي زيادة '+invFmt_(r.addLeft)+' '+(r.addUnit||'قطعة'):'', r.delLeft?'باقي عجز '+invFmt_(r.delLeft)+' '+(r.delUnit||'قطعة'):''].filter(Boolean).join(' · ');
-    return `
-    <div class="shq-row inv-row">
-      <div class="inv-main">
-        <div class="inv-name">${esc(r.product)}<span class="inv-badge">تبديل لون</span></div>
-        <div class="inv-bal">زيادة <b class="inv-pos">${esc(r.addColor)}</b> <span class="inv-num">+${invFmt_(Math.abs(r.addDiff))}</span> ${esc(r.addUnit||'قطعة')} · عجز <b class="inv-neg">${esc(r.delColor)}</b> <span class="inv-num">−${invFmt_(Math.abs(r.delDiff))}</span> ${esc(r.delUnit||'قطعة')}</div>
-        <div class="inv-bal">${left ? left : 'التبديل مكتمل، مفيش باقي'}</div>
-      </div>
-      <div class="inv-qty"><b>${invFmt_(r.qty)}</b><span>${esc(r.addUnit||'قطعة')} اتبدل</span></div>
-    </div>`;
+  const section = (kind, label, list) => {
+    const out = [`<div class="inv-bigsec ${kind==='neg'?'def':'pos'}"><span>${label}</span><b>إجمالي ${invUnitSum_(list)} · ${list.length} صنف</b></div>`, `<div class="inv-tbl-wrap">${tblHead()}`];
+    model.sectors.forEach(s=>{
+      const rows = kind==='neg' ? s.deficits : s.surpluses;
+      if(!rows.length) return;
+      const u = (rows[0]||{}).unit || 'قطعة';
+      out.push(`<div class="inv-tbl-sec">${esc(s.sector)} <i>· ${esc(u)} · ${rows.length} صنف</i></div>`);
+      out.push(rows.map(r=>tblRow(r, kind)).join(''));
+    });
+    out.push('</div>');
+    return out.join('');
   };
   const parts = [];
-  model.sectors.forEach(s=>{
-    parts.push(`<div class="inv-sector"><span>${esc(s.sector)}</span><i>تبديل ${invUnitSum_(s.swaps, r=>r.qty)} · عجز ${invUnitSum_(s.deficits)} · زيادة ${invUnitSum_(s.surpluses)}</i></div>`);
-    if(s.swaps.length){ parts.push(sub('تبديل الألوان','#1080C0',invUnitSum_(s.swaps, r=>r.qty),s.swaps.length+' زوج')); parts.push(s.swaps.map(swapRow).join('')); }
-    if(s.deficits.length){ parts.push(sub('العجز','#C0261F',invUnitSum_(s.deficits),s.deficits.length+' صنف')); parts.push(s.deficits.map(r=>one(r,'neg')).join('')); }
-    if(s.surpluses.length){ parts.push(sub('الزيادة','#127A3E',invUnitSum_(s.surpluses),s.surpluses.length+' صنف')); parts.push(s.surpluses.map(r=>one(r,'pos')).join('')); }
-  });
+  if(model.deficits.length) parts.push(section('neg','العجز', model.deficits));
+  if(model.surpluses.length) parts.push(section('pos','الزيادة', model.surpluses));
   return noteNoBook + parts.join('');
 }
 
