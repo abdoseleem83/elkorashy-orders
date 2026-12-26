@@ -882,6 +882,11 @@ html[data-theme="dark"] .hidebtn.auto{background:rgba(245,158,11,.2);color:#FCD3
 .shq-img{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:11px;border:1px solid var(--line);background:var(--card,#fff);color:var(--navy);font-family:inherit;font-size:12.5px;font-weight:900;cursor:pointer;}
 .shq-img:disabled{opacity:.55;cursor:default;}
 html[data-theme="dark"] .shq-img{background:#0F2140;border-color:#24406B;color:#EAF2FF;}
+/* v531: زرار «أرشفة الجرد» — لون مميّز عشان يبان إنه إجراء مش تصدير */
+.inv-archbtn{border-color:#B9D4EE;background:#EEF6FE;color:#0B4E86;}
+.inv-archbtn:hover{background:#E1EFFC;}
+html[data-theme="dark"] .inv-archbtn{background:#12304F;border-color:#2E5C8A;color:#CFE6FF;}
+html[data-theme="dark"] .inv-archbtn:hover{background:#173C63;}
 .shq-imgsend{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:12px 13px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);font-family:inherit;font-size:13.6px;font-weight:900;color:var(--navy);cursor:pointer;}
 .shq-imgsend b{font-size:11.6px;font-weight:900;color:var(--muted);}
 html[data-theme="dark"] .shq-imgsend{background:#0F2140;border-color:#24406B;color:#EAF2FF;}
@@ -3102,7 +3107,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v530';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v531';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
    الكود ده اتشال من ملف التقارير في 16.78، بس أي جهاز لسه فيه نسخة قديمة من
    ملف التقارير في الكاش ممكن يشغّله ويفضّي قايمة العملاء المحلية مرة واحدة.
@@ -3490,6 +3495,7 @@ const ICONS_ = {
   boxIcon: '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.73Z"/><path d="M3.27 7 12 12l8.73-5"/><path d="M12 22V12"/>',
   editIcon: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>',
   checkPlain: '<path d="M20 6 9 17l-5-5"/>',
+  archiveIcon: '<rect x="2.5" y="3.5" width="19" height="5" rx="1.2"/><path d="M4.5 8.5V19a1.8 1.8 0 0 0 1.8 1.8h11.4a1.8 1.8 0 0 0 1.8-1.8V8.5"/><path d="M10 13h4"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
   eyeIcon: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
   eyeOffIcon: '<path d="M10.7 5.1A9.9 9.9 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-2.6 3.6"/><path d="M6.6 6.6A17.4 17.4 0 0 0 2 12s3.5 7 10 7a9.8 9.8 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m3 3 18 18"/>',
@@ -11481,7 +11487,7 @@ function invArchiveWrite_(store){
   try{ invSyncTouch_([INV_ARCHIVE_KEY_]); }catch(e){}
 }
 // بنسجّل صورة الجرد الحالي للمخزن: الاسم + الرصيد الدفتري وقتها + العدد الفعلي
-function invArchiveSave_(whId){
+function invArchiveSave_(whId, force){
   try{
     const all = invCountsStore_();
     const w = all[whId];
@@ -11498,7 +11504,8 @@ function invArchiveSave_(whId){
     const ts = Date.now();
     // نفس المخزن واتسجل في آخر ٣٠ دقيقة → بنحدّث نفس السجل بدل ما نكرر
     const recent = Object.keys(store).map(k=>store[k]).filter(r=>r && r.whId===whId).sort((a,b)=>(b.ts||0)-(a.ts||0))[0];
-    const id = (recent && (ts - (recent.ts||0)) < 30*60*1000) ? recent.id : ('arc-' + ts);
+    // v531: الأرشفة اليدوية بتعمل سجل جديد دايمًا (force) — عشان ما تدوبش في سجل قديم
+    const id = (!force && recent && (ts - (recent.ts||0)) < 30*60*1000) ? recent.id : ('arc-' + ts);
     store[id] = { id:id, whId:whId, wh:wh.name, date:new Date(ts).toISOString().slice(0,10), ts:ts, rows:rows };
     invArchiveWrite_(store);
     return id;
@@ -12093,6 +12100,7 @@ function invExportBarHtml_(model){
     + '<button type="button" class="shq-img" data-act="inv-export-pdf" '+(b?'disabled':'')+'>'+ico_('fileIcon',14)+'<span>'+(b==='pdf'?'جارٍ التجهيز…':'PDF')+'</span></button>'
     + '<button type="button" class="shq-img" data-act="inv-export-image" '+(b?'disabled':'')+'>'+ico_('imageIcon',14)+'<span>'+(b==='image'?'جارٍ التجهيز…':'صورة')+'</span></button>'
     + '<button type="button" class="shq-img" data-act="inv-export-excel" '+(b?'disabled':'')+'>'+ico_('fileIcon',14)+'<span>'+(b==='excel'?'جارٍ التجهيز…':'Excel')+'</span></button>'
+    + (model.__archive ? '' : '<button type="button" class="shq-img inv-archbtn" data-act="inv-archive" '+(b?'disabled':'')+'>'+ico_('archiveIcon',14)+'<span>أرشفة الجرد</span></button>')
     + '<span class="lbl" style="margin-inline-start:6px;">عجز '+invUnitSum_(model.deficits)+' · زيادة '+invExcSum_(model)+'</span>'
     + '</div></div>';
 }
@@ -12477,7 +12485,25 @@ function renderInventoryView(){
     ${tab===0?`<div class="shq-chipwrap"><div class="chips shq-chips">${groups||'<span class="lbl">مفيش مجموعات</span>'}</div></div>${subsHtml}`:''}
     <div class="shq-list">${body}</div>
     ${renderInvSyncSheet_()}
-  </main>`;
+  </main>${invArchiveConfirmHtml_()}`;
+}
+
+// v531: سؤال تأكيد الأرشفة — مودال جوه التطبيق (مش نافذة المتصفح) عشان يبان بشكل التطبيق
+function invArchiveConfirmHtml_(){
+  if(!(state.inv && state.inv.confirmArchive)) return '';
+  const pend = (()=>{ try{ return (invPendingDrafts_().all||[]).length; }catch(e){ return 0; } })();
+  return `
+  <div class="modalbg" data-act="inv-archive-no">
+    <div class="modalcard" data-act="noop">
+      <div class="modalic" style="color:#0B4E86;">${ico_('archiveIcon',26)}</div>
+      <h3>أرشفة الجرد ده؟</h3>
+      <p>الأرشيف بيحفظ النتيجة ويفضي الجرد الحالي عشان تبدأ جرد جديد.${pend?`<br><small style="font-weight:800;color:#4A6C8F;">فيه ${pend} صنف مكتوب لسه ما اترحلش — هيفضلوا زي ما هما في «إدخال الجرد».</small>`:''}</p>
+      <div class="modalbtns">
+        <button class="modalbtn primary" data-act="inv-archive-yes">أرشف الجرد</button>
+        <button class="modalbtn" data-act="inv-archive-no" style="color:var(--muted);">إلغاء</button>
+      </div>
+    </div>
+  </div>`;
 }
 
 function invInputsHtml_(row, whId, disabled){
@@ -12590,8 +12616,10 @@ function renderInvDoneList_(){
   const chipHtml = '<div class="chipwrap" style="margin:2px 0 8px;">'+chips.map(c=>
       `<button class="chip ${f===c[0]?'active':''}" data-act="inv-dfilter" data-val="${c[0]}" style="min-height:34px;font-weight:800;font-size:12px;">${c[1]} <small style="opacity:.72;">(${c[2]})</small></button>`
     ).join('')+'</div>';
+  // v531: زرار أرشفة واضح في «تم الجرد» كمان
+  const archBtn = '<div class="shq-chipwrap" style="margin:0 0 8px;"><div class="chips shq-chips"><button type="button" class="shq-img inv-archbtn" data-act="inv-archive">'+ico_('archiveIcon',14)+'<span>أرشفة الجرد</span></button></div></div>';
   const rows = all.filter(r=> f==='all' ? true : r.kind===f);
-  if(!rows.length) return chipHtml + `<div class="shq-empty">مفيش أصناف في التصنيف ده</div>`;
+  if(!rows.length) return chipHtml + archBtn + `<div class="shq-empty">مفيش أصناف في التصنيف ده</div>`;
   // v469: نفس تقطيع قايمة الإدخال — ما نرسمش ألف سطر مرة واحدة
   const lim = Math.max(40, Number((state.inv||{}).limit)||80);
   const shown = rows.slice(0, lim);
@@ -12618,7 +12646,7 @@ function renderInvDoneList_(){
       <button type="button" class="inv-save undo" data-act="inv-uncount" data-name="${esc(r.n)}" title="رجّعه لقايمة الجرد" aria-label="رجوع">${ico_('backArrow',17)}</button>
     </div>`;
   }).join('');
-  return chipHtml + body + more;
+  return chipHtml + archBtn + body + more;
 }
 
 function renderInvResult_(model){
@@ -15322,6 +15350,27 @@ async function onActionInner(act, el){
       delete (dr[wh.id]||{})[name];
       invSaveStores_(all, dr);
       showToast('اتحفظ ✅ — في «تم الجرد»');
+      render(); break;
+    }
+    case 'inv-archive':{
+      // v531: أرشفة يدوية — بتاخد نسخة كاملة من النتيجة وبعدها تفضي الجرد الحالي بس (مش الطلبات ولا الأصناف)
+      const whA = invWhSel_();
+      const curA = invCountsStore_()[whA.id];
+      if(!curA || !curA.counts || !Object.keys(curA.counts).length){ showToast('مفيش جرد يتأرشف — اكتب كميات الأول'); break; }
+      state.inv = state.inv || {}; state.inv.confirmArchive = true; render(); break;
+    }
+    case 'inv-archive-no':{ state.inv = state.inv || {}; state.inv.confirmArchive = false; render(); break; }
+    case 'inv-archive-yes':{
+      const whA = invWhSel_();
+      const curA = invCountsStore_()[whA.id];
+      state.inv = state.inv || {}; state.inv.confirmArchive = false;
+      if(!curA || !curA.counts || !Object.keys(curA.counts).length){ showToast('مفيش جرد يتأرشف'); render(); break; }
+      const idA = invArchiveSave_(whA.id, true);
+      if(!idA){ showToast('مش قادر أأرشف دلوقتي — الجرد زي ما هو'); render(); break; }
+      const allA = invCountsStore_(); allA[whA.id] = {date:new Date().toISOString().slice(0,10), counts:{}};
+      invSaveStores_(allA, null);   // المسودات (لسه ما اترحلش) ما بتتمسحش
+      state.inv.archiveView = ''; state.inv.tab = 3; state.inv.dfilter='all'; state.inv.editName=''; state.inv.pendingOnly=false;
+      showToast('اتأرشف — الجرد اتفضى وجاهز لجرد جديد');
       render(); break;
     }
     case 'inv-arc-open':{ state.inv = state.inv||{}; state.inv.archiveView = el.getAttribute('data-val')||''; state.inv.tab = 3; render(); break; }
