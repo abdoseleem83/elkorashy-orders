@@ -3107,7 +3107,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v538';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v539';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
    الكود ده اتشال من ملف التقارير في 16.78، بس أي جهاز لسه فيه نسخة قديمة من
    ملف التقارير في الكاش ممكن يشغّله ويفضّي قايمة العملاء المحلية مرة واحدة.
@@ -12430,6 +12430,11 @@ async function invSyncNow(quiet){
               }
             });
             if(back.length) { try{ showToast('اتمنع مسح ' + back.length + ' صنف كان على السيرفر'); }catch(e){} }
+            const noBack = [];
+            Object.keys(val.qty).forEach(function(rid){
+              if(!(rid in cur.qty) && cur.del && cur.del[rid] && !invDelMineHas_(k, rid)){ delete val.qty[rid]; if(val.ts) delete val.ts[rid]; noBack.push(rid); }
+            });
+            if(noBack.length) { try{ showToast('مش هنرجّع ' + noBack.length + ' صنف اتحذف من جهاز تاني'); }catch(e){} }
           }
         }catch(e){}
         const w = await invSyncApi_({ action:'set', key:INV_SYNC_PREFIX_ + k, value: JSON.stringify(val) }, false, cfg);
@@ -12462,12 +12467,6 @@ async function invSyncNow(quiet){
           if(SYNC_FREEZE_){ skipped++; }
           else { await pushVal(local, Math.max(mine, theirs) + 1); invWriteBase_(k, local); }
         } else {
-          // v534: حماية — لو السيرفر جاي بحذف صنف إحنا لسه معانا ومحذفناهوش بنفسنا، بنحتفظ بيه
-          try{
-            const myQ=(local&&local.qty)||{}, myD=(local&&local.del)||{}, sD=(srv&&srv.del)||{};
-            const keep=[]; Object.keys(myQ).forEach(k=>{ if(sD[k] && !myD[k]) keep.push(k); });
-            if(keep.length && srv && srv.qty){ keep.forEach(k=>{ srv.qty[k]=myQ[k]; delete srv.del[k]; }); try{ showToast('اتمنع حذف '+keep.length+' صنف كان على السيرفر'); }catch(e){} }
-          }catch(e){}
           // الأحدث (السيرفر) بيكسب — والنسخة المحلية القديمة بتتحفظ على الجهاز
           if(!invIsEmpty_(local) && !invSame_(local, srv)){
             try{ localStorage.setItem('_backup_' + k + '_' + mine, JSON.stringify(local)); }catch(e){}
