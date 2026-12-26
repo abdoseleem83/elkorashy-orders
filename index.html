@@ -3107,7 +3107,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v531';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v532';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
    الكود ده اتشال من ملف التقارير في 16.78، بس أي جهاز لسه فيه نسخة قديمة من
    ملف التقارير في الكاش ممكن يشغّله ويفضّي قايمة العملاء المحلية مرة واحدة.
@@ -4264,7 +4264,8 @@ function unpackCatalogPayload_(d){
   };
 }
 
-async function loadCatalog(){
+async function loadCatalog(opts){
+  const quiet_ = !!(opts && opts.quiet);   // v532: تحديث في الخلفية — من غير رجوع للكاش ولا رعشة على الشاشة
   const catalogRequestGeneration=captureStockGeneration_();
   state.catalogLoading = true;
   try{state.catalogReviewRequired=state.catalogReviewRequired||localStorage.getItem('qurashi_availability_review_v1')==='true';}catch(e){state.catalogReviewRequired=true;}
@@ -4278,7 +4279,7 @@ async function loadCatalog(){
   // البيانات نفسها ما اتغيرتش: أول ما الرد الجديد يوصل بيحل محل المحفوظ
   // (والأسعار والأرصدة بتتحدّث زي الأول)، ولو السيرفر فشل بيفضل المحفوظ
   // وعليه نفس علامة «بيانات قديمة» اللي كانت بتظهر قبل كده.
-  const cachedNow = readCatalogCache_();
+  const cachedNow = quiet_ ? null : readCatalogCache_();
   if(cachedNow){
     try{
       CATALOG = normalizeCatalogItems_(cachedNow.items);
@@ -4326,10 +4327,13 @@ async function loadCatalog(){
       state.catalogStale = false;      // v482: البيانات بقت طازة من السيرفر
       state.catalogAgeMin = 0;
       saveCatalogCache_(data.items, DISCOUNTS);
+      state.catalogLoadedAt = Date.now();   // v532: وقت آخر تحديث ناجح من السيرفر
     } else {
       throw new Error('empty catalog');
     }
   }catch(e){
+    // v532: تحديث صامت فشل — بنسيب اللي على الشاشة زي ما هو، ومفيش علامة «قديم»
+    if(quiet_ && Array.isArray(CATALOG) && CATALOG.length){ state.catalogLoading = false; return; }
     // ٢) آخر نسخة ناجحة من الجهاز — فيها أسعار وأرصدة حقيقية
     const cached = readCatalogCache_();
     if(cached){
@@ -4354,9 +4358,46 @@ async function loadCatalog(){
   rebuildCatalogIndex_();   // ⚡ لازم بعد أي تعيين لـ CATALOG
   MAIN_GROUPS = [...new Set(CATALOG.map(d=>d.main))];
   SECTOR_CHIPS = [...MAIN_GROUPS, OTHER_SECTOR];
+  if(!quiet_ && !state.catalogStale && !state.catalogError) state.catalogLoadedAt = Date.now();
   state.catalogLoading = false;
   render();
 }
+
+/* ═══ v532: تحديث الأرصدة التلقائي ═══
+   الكتالوج كان بيتحمّل مرة واحدة وقت الفتح، فالصفحة اللي بتفضل مفتوحة تفضل
+   على أرصدة قديمة لحد ما المستخدم يقفل ويفتح. هنا بنعيد التحميل في الخلفية:
+   أول ما يرجع للتطبيق من الخلفية، وكل ٥ دقايق وهو مفتوح.
+   وبنوقف خالص لو فيه أي شغل مفتوح (سلة · طلب · نافذة · خانة بتتكتب) عشان
+   ما يضيعش أي إدخال، وأي فشل في التحديث الصامت بيسيب اللي على الشاشة زي ما هو. */
+const CATALOG_AUTO_MS_ = 5 * 60 * 1000;
+function catalogAutoBlock_(){
+  try{
+    if(document.visibilityState === 'hidden') return 'hidden';
+    if(navigator.onLine === false) return 'offline';
+    if(state.catalogLoading) return 'loading';
+    const el = document.activeElement;
+    if(el && /^(INPUT|TEXTAREA|SELECT)$/.test(String(el.tagName||'').toUpperCase())) return 'typing';
+    if(typeof openWorkGuard_ === 'function'){ const g = openWorkGuard_(); if(g) return 'work'; }
+  }catch(e){}
+  return '';
+}
+function catalogAutoRefresh_(force){
+  const why = catalogAutoBlock_();
+  if(why) return why;
+  const tok = (getAdminToken() || getManageToken() || getUserToken() || '');
+  if(!tok) return 'notoken';
+  const age = Date.now() - (Number(state.catalogLoadedAt)||0);
+  if(age < (force ? 60000 : CATALOG_AUTO_MS_)) return 'fresh';
+  state.catalogLoadedAt = Date.now();   // ما نكررش النداء لو النت بطيء
+  loadCatalog({quiet:true});
+  return 'refreshing';
+}
+try{
+  setInterval(function(){ try{ catalogAutoRefresh_(false); }catch(e){} }, 60000);
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState === 'visible'){ try{ catalogAutoRefresh_(true); }catch(e){} }
+  });
+}catch(e){}
 
 // ===== pricing =====
 // ⚠️ جوجل شيتس بيخزّن رقم الهاتف كـ "رقم" مش نص (وبيشيل الصفر اللي في الأول).
