@@ -3082,7 +3082,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v522';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v523';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
    الكود ده اتشال من ملف التقارير في 16.78، بس أي جهاز لسه فيه نسخة قديمة من
    ملف التقارير في الكاش ممكن يشغّله ويفضّي قايمة العملاء المحلية مرة واحدة.
@@ -11810,15 +11810,19 @@ function invExportHTML_(s, model){
   const th = 'border:1px solid #DCE4EC;background:#EAF3FB;padding:6px 4px;text-align:center;font-size:12px;font-weight:800;color:#002050;white-space:nowrap;';
   const td = 'border:1px solid #E3E9F0;padding:4px 6px;text-align:center;font-size:12.4px;color:#0F1F38;';
   const leftTxt = r => [r.addLeft?'باقي زيادة '+invFmt_(r.addLeft)+' '+(r.addUnit||'قطعة'):'', r.delLeft?'باقي عجز '+invFmt_(r.delLeft)+' '+(r.delUnit||'قطعة'):''].filter(Boolean).join(' · ');
+  // v523: التصدير بقى زي الشاشة بالظبط — الصنف · اللون · دفتري · فعلي · الفرق · الوحدة · المجموعة
+  const bookTxt = r => (r.book==null || r.book==='') ? '—' : invFmt_(r.book);
+  const actTxt  = r => (r.act==null || r.act==='') ? '—' : invFmt_(r.act);
   const rowOne = (r,i,sign)=>'<tr>'
-    + '<td style="'+td+'">'+(i+1)+'</td>'
     + '<td style="'+td+';text-align:right;font-weight:700;">'+esc2(r.product||r.name)+'</td>'
     + '<td style="'+td+'">'+esc2(r.color||'—')+'</td>'
+    + '<td style="'+td+';font-weight:800;direction:ltr;unicode-bidi:isolate;">'+bookTxt(r)+'</td>'
+    + '<td style="'+td+';font-weight:800;direction:ltr;unicode-bidi:isolate;">'+actTxt(r)+'</td>'
     + '<td style="'+td+';font-weight:800;color:'+(sign>0?'#127A3E':'#C0261F')+';direction:ltr;unicode-bidi:isolate;">'+(sign>0?'+':'−')+invFmt_(Math.abs(r.diff))+'</td>'
     + '<td style="'+td+'">'+esc2(r.unit||'قطعة')+'</td>'
     + '<td style="'+td+'">'+esc2(r.mg||'')+'</td></tr>';
   const table = (rowsHtml, label) => '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">'
-    + '<thead><tr><th style="'+th+'width:34px;">م</th><th style="'+th+'text-align:right;padding-right:8px;">الصنف</th><th style="'+th+'width:96px;">اللون</th><th style="'+th+'width:72px;">'+label+'</th><th style="'+th+'width:64px;">الوحدة</th><th style="'+th+'width:116px;">المجموعة</th></tr></thead>'
+    + '<thead><tr><th style="'+th+'text-align:right;padding-right:8px;">الصنف</th><th style="'+th+'width:64px;">اللون</th><th style="'+th+'width:54px;">دفتري</th><th style="'+th+'width:54px;">فعلي</th><th style="'+th+'width:60px;">'+label+'</th><th style="'+th+'width:50px;">الوحدة</th><th style="'+th+'width:150px;">المجموعة</th></tr></thead>'
     + '<tbody>'+rowsHtml+'</tbody></table>';
   const parts = [];
   parts.push('<div style="padding:22px 26px;direction:rtl;">'
@@ -11943,20 +11947,20 @@ async function invExportExcel_(){ try{ const _w = invWhSel_(); if(_w && _w.id) i
     };
     model.sectors.forEach((s, si)=>{
       const ws = wb.addWorksheet(sheetName(s, si), { views:[{ rightToLeft:true }] });
-      ws.columns = [{width:6},{width:42},{width:20},{width:20},{width:14},{width:10},{width:22}];
+      ws.columns = [{width:42},{width:16},{width:11},{width:11},{width:12},{width:10},{width:22}];
       ws.addRow([s.title]).font = { bold:true, size:14 };
       ws.addRow(['المخزن', model.wh, 'عجز', invUnitSum_(s.deficits), 'زيادة', invUnitSum_(s.surpluses)]);
       if(s.deficits.length){
         ws.addRow([]);
         ws.addRow(['العجز — إجمالي '+invUnitSum_(s.deficits)]).font = { bold:true, color:{argb:'FFC0261F'} };
-        ws.addRow(['م','الصنف','اللون','العجز','الوحدة','المجموعة']).font = { bold:true };
-        s.deficits.forEach((r,i)=>ws.addRow([i+1, r.product||r.name, r.color||'—', -r.diff, r.unit||'قطعة', r.mg||'']));
+        ws.addRow(['الصنف','اللون','دفتري','فعلي','العجز','الوحدة','المجموعة']).font = { bold:true };
+        s.deficits.forEach(r=>ws.addRow([r.product||r.name, r.color||'—', (r.book==null?'—':r.book), (r.act==null?'—':r.act), -r.diff, r.unit||'قطعة', r.mg||'']));
       }
       if(s.surpluses.length){
         ws.addRow([]);
         ws.addRow(['الزيادة — إجمالي '+invUnitSum_(s.surpluses)]).font = { bold:true, color:{argb:'FF127A3E'} };
-        ws.addRow(['م','الصنف','اللون','الزيادة','الوحدة','المجموعة']).font = { bold:true };
-        s.surpluses.forEach((r,i)=>ws.addRow([i+1, r.product||r.name, r.color||'—', r.diff, r.unit||'قطعة', r.mg||'']));
+        ws.addRow(['الصنف','اللون','دفتري','فعلي','الزيادة','الوحدة','المجموعة']).font = { bold:true };
+        s.surpluses.forEach(r=>ws.addRow([r.product||r.name, r.color||'—', (r.book==null?'—':r.book), (r.act==null?'—':r.act), r.diff, r.unit||'قطعة', r.mg||'']));
       }
     });
     const summary = wb.addWorksheet('ملخص', { views:[{ rightToLeft:true }] });
