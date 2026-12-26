@@ -2165,6 +2165,14 @@ html[data-theme="light"] h1,html[data-theme="light"] h2,html[data-theme="light"]
   background:transparent!important;border:1.2px solid var(--line)!important;border-radius:999px!important;
   color:var(--navy)!important;-webkit-text-fill-color:var(--navy)!important;font-weight:900!important;padding:2px 9px!important;}
 #app .inv-sector i{color:var(--muted)!important;font-size:11.4px!important;}
+/* v518: شريط المجموعة بلون القطاع — محدد [style] بيغلب قواعد v506 من غير ما نلمسها */
+#app .famsec[style]{background:var(--fs-bg,#FFB547)!important;background-image:var(--fs-bg,#FFB547)!important;
+  border:1px solid var(--fs-bd,#F0780C)!important;border-bottom:2px solid var(--fs-bd,#F0780C)!important;
+  box-shadow:0 4px 12px -6px var(--fs-bd,#F0780C)!important;}
+#app .famsec[style] b{color:var(--fs-txt,#0B2A5B)!important;-webkit-text-fill-color:var(--fs-txt,#0B2A5B)!important;}
+#app .famsec[style] small{background:var(--fs-chip,#fff)!important;border:1px solid var(--fs-chip,#fff)!important;
+  color:var(--fs-chiptxt,#F0780C)!important;-webkit-text-fill-color:var(--fs-chiptxt,#F0780C)!important;}
+
 /* v413: قاعدة «.card b» فوق كانت بتغلب لون رقم السعر في دايرة الكارت (لأنها !important
    وأعلى في الأولوية) فكان الرقم يفضل غامق في الوضع الفاتح. القاعدة دي أعلى أولوية. */
 html[data-theme] .card .pc-circ b,
@@ -3045,7 +3053,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v517';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v518';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
    الكود ده اتشال من ملف التقارير في 16.78، بس أي جهاز لسه فيه نسخة قديمة من
    ملف التقارير في الكاش ممكن يشغّله ويفضّي قايمة العملاء المحلية مرة واحدة.
@@ -10137,7 +10145,8 @@ function renderOrderView(){
             if(!accSearch_ && !q){
               const buckets = familyBuckets_(visible.map(e=>({ main:e.main, product:e.name, groupKey:itemGroupKey_(e.main,e.name), e:e })));
               if(buckets.length > 1){
-                return buckets.map(b=>`<div class="famsec"><b>${esc(b.label)}</b><small>${b.items.length} صنف</small></div>`
+                const _th = famSecTheme_(state.mainGroup);
+                return buckets.map(b=>`<div class="famsec" style="--fs-bg:${_th.bg};--fs-bd:${_th.bd};--fs-txt:${_th.txt};--fs-chip:${_th.chipBg};--fs-chiptxt:${_th.chipTxt}"><b>${esc(b.label)}</b><small>${b.items.length} صنف</small></div>`
                   + groupVariants_(b.items.map(x=>x.e)).map(cardOf).join('')).join('');
               }
             }
@@ -12672,6 +12681,16 @@ function hubBadgeOf_(k){
     if(k==='inv') return hubInvOpen_();
   }catch(e){}
   return 0;
+}
+// v518: شريط عنوان المجموعة في شاشة الأصناف بياخد لون القطاع المختار (نفس لون التاب)
+function famSecTheme_(main){
+  let a='#FFB547', b='#F0780C';
+  try{ const art = sectorArt_(main); if(art && art.g){ a=art.g[0]; b=art.g[1]; } }catch(e){}
+  const rgb = h => { const n=parseInt(String(h).replace('#',''),16); return [(n>>16)&255,(n>>8)&255,n&255]; };
+  const lum = h => { const c=rgb(h).map(v=>v/255); const f=v=> v<=0.03928? v/12.92 : Math.pow((v+0.055)/1.055,2.4); return 0.2126*f(c[0])+0.7152*f(c[1])+0.0722*f(c[2]); };
+  const dark = lum(b) < 0.55;
+  return { bg:'linear-gradient(135deg,'+a+','+b+')', bd:b,
+           txt: dark? '#FFFFFF':'#0B2A5B', chipBg: dark? 'rgba(255,255,255,.94)':'#FFFFFF', chipTxt: b };
 }
 function _hubFlatItem_(k){
   const c = HUB_ITEMS_[k];
