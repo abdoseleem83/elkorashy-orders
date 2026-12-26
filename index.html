@@ -2908,6 +2908,86 @@ function stampPdfFooter_(doc, pageNum, totalPages){
   if(!PREPARED_BY_LINE && !(totalPages > 1)) return;
   doc.addImage(pdfFooterImage_(pageNum, totalPages), 'PNG', 0, PDF_FOOT_MM.top, PDF_FOOT_MM.w, PDF_FOOT_MM.h);
 }
+/* ═══ v549: ورقة الطلب في PDF — تقطيع يحترم الصفوف ═══
+   كان التقطيع هندسي كل 297 مم: صف بيتقسم نصين بين صفحتين، وعناوين الجدول
+   مش بتتكرر، ورقم الصفحة بيتحط فوق آخر سطر. دلوقتي:
+   • القطع على حدود صفوف الجدول (من _sheetGeo اللي buildOrderSheetCanvas_ بيقيسها).
+   • رأس الورقة (اللوجو + العنوان + بيانات الموزع + عناوين الأعمدة) بيتكرر أعلى كل صفحة بعد الأولى.
+   • آخر ORDER_PDF_FOOT_MM مم من كل صفحة محجوزة لرقم الصفحة — مفيش محتوى تحتها.
+   • بلوك الملخص/الإجمالي/الملاحظة مايتقسمش بين صفحتين. */
+const ORDER_PDF_FOOT_MM = 9;                          // شريط رقم الصفحة أسفل الورقة
+const ORDER_PDF_USABLE_MM = 297 - ORDER_PDF_FOOT_MM;  // 288 مم مساحة محتوى
+/* دقة ورقة الطلب: 2 دايمًا لو الذاكرة تسمح، وبننزل بالكتير لـ1.75 في الأوردرات الضخمة.
+   ممنوع النزول لـ1 — على عرض 760px ده 92 DPI والكتابة بتتبكسل. */
+function orderSheetScale_(cssW, cssH){
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+  const cap = isMobile ? 15e6 : 26e6;              // سقف بكسلات الكانفس (الموبايل أضيق)
+  const w = Math.max(1, Number(cssW) || 760), h = Math.max(1, Number(cssH) || 1123);
+  let sc = 2;
+  if(w * h * sc * sc > cap) sc = Math.sqrt(cap / (w * h));
+  return Math.max(1.75, Math.round(sc * 100) / 100);
+}
+function orderSheetPdf_(canvas){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF('p','mm','a4');
+  const PW = 210, PH = 297, USABLE = ORDER_PDF_USABLE_MM;
+  const ppm = canvas.width / PW;                    // بكسل لكل مم
+  const geo = canvas._sheetGeo || {};
+  const headPx = Math.max(0, Math.round(geo.headPx || 0));
+  const rows = (geo.rowsPx || []).filter(r => r[1] > r[0]).sort((a,b) => a[0] - b[0]);
+  const tailTop = Math.min(canvas.height, Math.round(geo.tailTopPx == null ? canvas.height : geo.tailTopPx));
+  const usablePx = Math.floor(USABLE * ppm);
+  const totalH = canvas.height;
+  const totalMm = totalH / ppm;
+  const jpeg = cv => cv.toDataURL('image/jpeg', 0.95);
+
+  // ورقة جوه صفحة واحدة: نفس السلوك القديم بالحرف (ملء 210×297، من غير رقم صفحة)
+  if(totalMm <= PH){
+    doc.addImage(jpeg(canvas), 'JPEG', 0, 0, PW, totalMm);
+    return { blob: doc.output('blob'), pages: 1 };
+  }
+  // زايدة شوية عن الصفحة: نصغّرها للارتفاع المتاح بدل صفحة تانية شبه فاضية
+  if(totalMm <= USABLE * 1.12){
+    const k = USABLE / totalMm, w = PW * k;
+    doc.addImage(jpeg(canvas), 'JPEG', (PW - w) / 2, 0, w, USABLE);
+    stampPdfFooter_(doc, 1, 1);
+    return { blob: doc.output('blob'), pages: 1 };
+  }
+  // صفحات: القطع على حدود الصفوف، والرأس بيتكرر بعد الصفحة الأولى
+  const pages = [];
+  let y = 0, first = true, guard = 0;
+  while(y < totalH - 1 && guard++ < 400){
+    const rep0 = first ? 0 : Math.min(headPx, Math.floor(usablePx * 0.5));
+    const cap = usablePx - rep0;
+    if(cap <= 40) break;
+    let end = Math.min(totalH, y + cap);
+    if(end < totalH){
+      let cut = 0;
+      rows.forEach(r => { if(r[0] > y + 1 && r[1] <= end) cut = Math.max(cut, r[1]); });
+      if(cut > y + 1) end = cut;
+      // بلوك الملخص والإجمالي يفضل كامل في صفحة واحدة
+      if(tailTop > y + 1 && end > tailTop) end = tailTop;
+      if(end <= y) end = Math.min(totalH, y + cap);
+    }
+    pages.push({ y0: y, h: end - y });
+    y = end; first = false;
+  }
+  if(!pages.length) pages.push({ y0: 0, h: totalH });
+  const slice = document.createElement('canvas');
+  const cx = slice.getContext('2d');
+  pages.forEach((p, i) => {
+    const rep = i ? Math.min(headPx, Math.floor(usablePx * 0.5)) : 0;
+    slice.width = canvas.width;
+    slice.height = rep + p.h;
+    cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, slice.width, slice.height);
+    if(rep) cx.drawImage(canvas, 0, 0, canvas.width, rep, 0, 0, canvas.width, rep);
+    cx.drawImage(canvas, 0, p.y0, canvas.width, p.h, 0, rep, canvas.width, p.h);
+    if(i) doc.addPage();
+    doc.addImage(jpeg(slice), 'JPEG', 0, 0, PW, (rep + p.h) / ppm);
+    stampPdfFooter_(doc, i + 1, pages.length);
+  });
+  return { blob: doc.output('blob'), pages: pages.length };
+}
 /* خط الـPDF لازم يكون متحمّل قبل التصوير: لو Cairo لسه بيحمّل، html2canvas
    بيقيس الكلام بخط الجهاز وبيرسمه بخط تاني، فالمقاسات تختلف والعربي يتلخبط. */
 async function ensurePdfFonts_(){
@@ -2922,7 +3002,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v549';   // v549: المرحلة ٣ — الرمادي/الأخضر/الباقي بقت متغيرات (نفس القيم بالحرف)
+const APP_BUILD = 'v550';   // v550: ورقة الطلب PDF — تقطيع على حدود الصفوف + تكرار رأس الجدول + رقم صفحة في شريط فاضي + دقة الموبايل 2
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -4657,9 +4737,9 @@ function canvasToPngBlob_(canvas){
 
 function pdfScale_(itemCount){
   const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-  const n = Number(itemCount) || 0;
-  if(isMobile) return n > 25 ? 1 : 1.5;
-  return n > 40 ? 1.5 : 2;
+  // v549: مفيش نزول لـ1 تاني — على عرض 760px ده 92 DPI والكتابة بتتبكسل.
+  // الأرضية 1.5 على الموبايل و2 على الكمبيوتر، والتقليل عند الحاجة بقى بالمساحة في orderSheetScale_.
+  return isMobile ? 1.5 : 2;
 }
 
 // ===== storage (Google Sheet via Apps Script) =====
@@ -6771,35 +6851,9 @@ async function downloadSuccessOrderFiles_(){
     }
 
     // PDF واحد بكل الأصناف على A4 — نفس مسار الأدمن بالظبط
-    const pdfCanvas = await buildOrderSheetCanvas_(order, {
-      scale: /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') ? 1.5 : 2, fillPage: true
-    });
+    const pdfCanvas = await buildOrderSheetCanvas_(order, { fillPage: true });
     if(pdfCanvas){
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF('p','mm','a4');
-      const pageHeight = 297;
-      let imgWidth = 210;
-      let imgHeight = pdfCanvas.height * imgWidth / pdfCanvas.width;
-      if(imgHeight > pageHeight - 6 && imgHeight <= (pageHeight - 6) * 1.12){
-        const k = (pageHeight - 6) / imgHeight;
-        imgWidth = 210 * k; imgHeight = imgHeight * k;
-      }
-      const imgX = (210 - imgWidth) / 2;
-      const totalPages = pdfPageCount_(imgHeight, pageHeight);
-      const pdfImgData = pdfCanvas.toDataURL('image/jpeg', 0.95);
-      let heightLeft = imgHeight, position = 0, pageNum = 1;
-      doc.addImage(pdfImgData, 'JPEG', imgX, position, imgWidth, imgHeight);
-      stampPdfFooter_(doc, pageNum, totalPages);
-      heightLeft -= pageHeight;
-      while(heightLeft > 0){
-        position = heightLeft - imgHeight;
-        doc.addPage();
-        pageNum++;
-        doc.addImage(pdfImgData, 'JPEG', imgX, position, imgWidth, imgHeight);
-        stampPdfFooter_(doc, pageNum, totalPages);
-        heightLeft -= pageHeight;
-      }
-      files.push(new File([doc.output('blob')], base + '.pdf', {type:'application/pdf'}));
+      files.push(new File([orderSheetPdf_(pdfCanvas).blob], base + '.pdf', {type:'application/pdf'}));
     }
 
     // صور النواقص كمان — عشان على الكمبيوتر يبقى عنده كل ملفات الطلب في مكان واحد
@@ -6897,42 +6951,17 @@ async function buildOrderPreviewPdf_(){
   try{
     if(!(await ensureLibs_('html2canvas','jspdf'))) throw new Error('lib');
     const order = (pv.sent && pv.order) ? pv.order : previewOrderDraft_();
-    const canvas = await buildOrderSheetCanvas_(order, {
-      scale: /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') ? 1.5 : 2, preview: !pv.sent, factory: !!state.factoryCopy, fillPage: true
-    });
+    const canvas = await buildOrderSheetCanvas_(order, { preview: !pv.sent, factory: !!state.factoryCopy, fillPage: true });
     if(!canvas) throw new Error('canvas');
     const imgData = canvas.toDataURL('image/png');
-    const { jsPDF } = window.jspdf;
-    const doc = new jsPDF('p','mm','a4');
-    const pageHeight = 297;
-    let imgWidth = 210;
-    let imgHeight = canvas.height * imgWidth / canvas.width;
-    if(imgHeight > pageHeight - 6 && imgHeight <= (pageHeight - 6) * 1.12){
-      const k = (pageHeight - 6) / imgHeight;
-      imgWidth = 210 * k; imgHeight = imgHeight * k;
-    }
-    const imgX = (210 - imgWidth) / 2;
-    const totalPages = pdfPageCount_(imgHeight, pageHeight);
-    const pdfImgData = canvas.toDataURL('image/jpeg', 0.95);
-    let heightLeft = imgHeight, position = 0, pageNum = 1;
-    doc.addImage(pdfImgData, 'JPEG', imgX, position, imgWidth, imgHeight);
-    stampPdfFooter_(doc, pageNum, totalPages);
-    heightLeft -= pageHeight;
-    while(heightLeft > 0){
-      position = heightLeft - imgHeight;
-      doc.addPage();
-      pageNum++;
-      doc.addImage(pdfImgData, 'JPEG', imgX, position, imgWidth, imgHeight);
-      stampPdfFooter_(doc, pageNum, totalPages);
-      heightLeft -= pageHeight;
-    }
+    const pdf = orderSheetPdf_(canvas);      // v549: تقطيع على حدود الصفوف + تكرار الرأس
     const namePart = asText(order.distName || state.distName).trim().replace(/\s+/g,'_');
     if(!state.orderPreview) return;
     state.orderPreview.pdf = {
       url: imgData,
-      blob: doc.output('blob'),
+      blob: pdf.blob,
       filename: 'معاينة_طلب' + (namePart ? '_' + namePart : '') + '.pdf',
-      pages: totalPages
+      pages: pdf.pages
     };
   }catch(e){
     logErr_('buildOrderPreviewPdf_ failed:', e);
@@ -11699,7 +11728,8 @@ async function buildInvExportDoc_(model){
     const blockEnds = pos('[data-sec-block]');
     const rowEnds   = pos('tr');
     const c = await html2canvas(wrap, { scale:2, backgroundColor:'#ffffff', useCORS:true, allowTaint:true });
-    const pageCssH = Math.floor(287 * 760 / 210);
+    // v549: 282 مم بدل 287 — الصورة بتبدأ من 5 مم فآخرها عند 287، ورقم الصفحة في 288..294
+    const pageCssH = Math.floor(282 * 760 / 210);
     const totalCss = c.height / 2;
     const cuts = [0];
     let y = 0, guard = 0;
@@ -13475,10 +13505,49 @@ async function buildOrderSheetCanvas_(order, opts){
   }
   try{
     await ensurePdfFonts_();
-    return await withTimeout(
-      html2canvas(wrap, {scale: opts.scale || pdfScale_(items.length), backgroundColor:'#ffffff', useCORS:true, allowTaint:true}),
-      25000, 'order-sheet'
-    );
+    /* v549: الدقة من مقاس الورقة الفعلي بعد fillPage — 2 افتراضيًا وأرضيتها 1.75،
+       ولو الجهاز فشل (ذاكرة/مهلة) محاولة أخف بدل ما التصدير يفشل خالص. */
+    const sheetEl0 = wrap.firstElementChild;
+    const cssW = wrap.clientWidth || (opts.width || 760);
+    const cssH = sheetEl0 ? sheetEl0.getBoundingClientRect().height : wrap.getBoundingClientRect().height;
+    const wantScale = Number(opts.scale) || orderSheetScale_(cssW, cssH);
+    let cv = null, usedScale = wantScale;
+    try{
+      cv = await withTimeout(
+        html2canvas(wrap, {scale: wantScale, backgroundColor:'#ffffff', useCORS:true, allowTaint:true}),
+        25000, 'order-sheet'
+      );
+    }catch(e1){
+      logErr_('buildOrderSheetCanvas_ high scale failed:', e1);
+      usedScale = Math.max(1.5, Math.round(wantScale * 0.8 * 100) / 100);
+      if(usedScale >= wantScale) throw e1;
+      cv = await withTimeout(
+        html2canvas(wrap, {scale: usedScale, backgroundColor:'#ffffff', useCORS:true, allowTaint:true}),
+        25000, 'order-sheet'
+      );
+    }
+    /* v549: قياسات التقطيع — رأس الورقة وحدود كل صف بمقاس الكانفس، عشان الـPDF
+       يقطع على حدود الصفوف ويكرر الرأس (نفس فكرة تقرير الأرصدة). */
+    try{
+      if(cv){
+        const wr = wrap.getBoundingClientRect();
+        const k = cv.width / (wr.width || 1);
+        const rel = function(el){ return Math.round((el.getBoundingClientRect().bottom - wr.top) * k); };
+        const thead = wrap.querySelector('table thead');
+        const table = wrap.querySelector('table');
+        const rowsPx = Array.prototype.map.call(wrap.querySelectorAll('table tbody tr'), function(tr){
+          const r = tr.getBoundingClientRect();
+          return [Math.round((r.top - wr.top) * k), Math.round((r.bottom - wr.top) * k)];
+        });
+        cv._sheetGeo = {
+          scale: usedScale,
+          headPx: thead ? rel(thead) : 0,
+          rowsPx: rowsPx,
+          tailTopPx: table ? rel(table) : cv.height
+        };
+      }
+    }catch(e){ logErr_('sheet geo failed:', e); }
+    return cv;
   }catch(e){
     logErr_('buildOrderSheetCanvas_ failed:', e);
     showToast(friendlyErr_(e,'تعذّر تجهيز الورقة. جرّب تاني.'));
@@ -13565,37 +13634,11 @@ async function adminOrderSheet_(id, kind){
     }
 
     // ===== PDF: مستند واحد بكل الأصناف =====
-    const canvas = await buildOrderSheetCanvas_(ord, { scale: /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') ? 1.5 : 2, factory: true, fillPage: true });
+    const canvas = await buildOrderSheetCanvas_(ord, { factory: true, fillPage: true });
     if(!canvas) return;
     const imgData = canvas.toDataURL('image/png');
-    const { jsPDF } = window.jspdf;
-    const doc = new jsPDF('p','mm','a4');
-    const pageHeight = 297;
-    let imgWidth = 210;
-    let imgHeight = canvas.height * imgWidth / canvas.width;
-    // لو الورقة زايدة سطر أو اتنين عن صفحة، نصغّرها شوية بدل صفحة تانية شبه فاضية
-    if(imgHeight > pageHeight - 6 && imgHeight <= (pageHeight - 6) * 1.12){
-      const k = (pageHeight - 6) / imgHeight;
-      imgWidth = 210 * k; imgHeight = imgHeight * k;
-    }
-    const imgX = (210 - imgWidth) / 2;
-    const totalPages = pdfPageCount_(imgHeight, pageHeight);
-    // JPEG بجودة عالية جوه الـ PDF: jsPDF بيخزّن الـ PNG خام (RGBA) فملف
-    // الطلب الواحد كان بيطلع ٦-٧ ميجا — صعب يتبعت على واتساب.
-    const pdfImgData = canvas.toDataURL('image/jpeg', 0.95);
-    let heightLeft = imgHeight, position = 0, pageNum = 1;
-    doc.addImage(pdfImgData, 'JPEG', imgX, position, imgWidth, imgHeight);
-    stampPdfFooter_(doc, pageNum, totalPages);
-    heightLeft -= pageHeight;
-    while(heightLeft > 0){
-      position = heightLeft - imgHeight;
-      doc.addPage();
-      pageNum++;
-      doc.addImage(pdfImgData, 'JPEG', imgX, position, imgWidth, imgHeight);
-      stampPdfFooter_(doc, pageNum, totalPages);
-      heightLeft -= pageHeight;
-    }
-    const pdfBlob = doc.output('blob');
+    // v549: نفس باني الـPDF بتاع المعاينة — JPEG جوه الـPDF (الـPNG الخام كان بيطلّع ٦-٧ ميجا)
+    const pdfBlob = orderSheetPdf_(canvas).blob;
     const pdfFile = new File([pdfBlob], base + '.pdf', {type:'application/pdf'});
     if(canNativeShareFiles_([pdfFile])){
       try{ await navigator.share({ files:[pdfFile], title:'طلب #' + orderNo }); return; }
