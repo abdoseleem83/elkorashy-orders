@@ -3107,7 +3107,7 @@ async function ensurePdfFonts_(){
 function pdfPageCount_(imgHeight, pageHeight){
   return Math.max(1, Math.ceil(imgHeight / pageHeight));
 }
-const APP_BUILD = 'v534';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
+const APP_BUILD = 'v535';   // دمج «القرشي»: خانة الإدارة وكروت التقارير
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
    الكود ده اتشال من ملف التقارير في 16.78، بس أي جهاز لسه فيه نسخة قديمة من
    ملف التقارير في الكاش ممكن يشغّله ويفضّي قايمة العملاء المحلية مرة واحدة.
@@ -12232,11 +12232,12 @@ function invSyncKeys_(){
 }
 const INV_SYNC_PREFIX_ = 'elk2:';
 const INV_SYNC_INDEX_ = INV_SYNC_PREFIX_ + 'index';
-/* ═══ v534: إيقاف المزامنة مؤقتًا (طوارئ) ═══
-   بعد ضياع مسودة النواقص (قايمة الـ٢٦) — بنمنع أي رفع أو تنزيل من أي جهاز
-   لحد ما نراجع ونرجّع الأرقام. التطبيق شغال عادي وكل حاجة بتتحفظ على الجهاز.
-   ⚠️ مايتشالش غير بموافقة صريحة من القرشي. */
-const SYNC_FREEZE_ = true;
+/* ═══ v535: المزامنة للقراءة فقط (طوارئ) ═══
+   بعد ضياع مسودة النواقص (قايمة الـ٢٦) — الرفع (push) مقفول تمامًا من أي جهاز،
+   والتنزيل (pull) شغال عادي عشان الأجهزة تشوف المسودة اللي اترجعت على السيرفر.
+   الحماية: مفيش حذف تلقائي، وأي صنف موجود عند الجهاز والسيرفر جاي بحذفه بيفضل.
+   ⚠️ رجوع الرفع مايتعملش غير بأمر صريح من القرشي. */
+const SYNC_FREEZE_ = true;   // v535: معناه «الرفع مقفول» — التنزيل مسموح
 const INV_SYNC_URL_ = 'https://script.google.com/macros/s/AKfycbyOOLyOIBu8vl6LyTlCaEJJQceCP1l285yio0_aT18-xDBEKxFiyaEAtShuv1I3YUoNlQ/exec';
 
 function invJson_(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
@@ -12321,7 +12322,7 @@ async function invSyncApi_(payload, isGet, cfg){
 // مزامنة واحدة: فهرس السيرفر ← مقارنة ثلاثية لكل مفتاح ← رفع/تنزيل/دمج
 async function invSyncNow(quiet){
   const cfg = invSyncCfg_();
-  if(SYNC_FREEZE_){ invSyncSet_({ s:'frozen' }); return; }   // v534: المزامنة متوقفة مؤقتًا
+  // v535: مفيش خروج مبكر — بننزّل بس، والرفع مقفول من invSyncApi_
   if(!cfg.url) return;
   if(!cfg.key){ invSyncSet_({ s:'needkey' }); return; }
   if(navigator.onLine === false){ invSyncSet_({ s:'offline' }); return; }
@@ -12331,6 +12332,7 @@ async function invSyncNow(quiet){
   const pulled = invJson_('_syncPulled_', {}) || {};
   const idx = {};
   const clash = [];
+  let skipped = 0;   // v535: عدد المفاتيح اللي كان لازم تترفع والرفع مقفول
   try{
     try{
       const r0 = await invSyncApi_({ action:'get', key:INV_SYNC_INDEX_ }, true, cfg);
@@ -12352,6 +12354,7 @@ async function invSyncNow(quiet){
         invWriteBase_(k, val);
       };
       const pushVal = async (val, rev)=>{
+        if(SYNC_FREEZE_) return false;   // v535: الرفع مقفول — مفيش أي كتابة على السيرفر
         const w = await invSyncApi_({ action:'set', key:INV_SYNC_PREFIX_ + k, value: JSON.stringify(val) }, false, cfg);
         if(!w || w.ok !== true) throw new Error('no-ack');
         idx[k] = rev;
@@ -12361,7 +12364,10 @@ async function invSyncNow(quiet){
         invSetJson_('_syncPulled_', pulled);
       };
       if(iChanged && !theyChanged){
-        if(invIsEmpty_(local)){
+        if(SYNC_FREEZE_){
+          // v535: تعديلات على الجهاز والسيرفر ما اتغيرش — بتفضل على الجهاز ومش بتترفع
+          skipped++;
+        } else if(invIsEmpty_(local)){
           // ما نرفعش فاضي فوق بيانات موجودة: ننزّل نسخة السيرفر بدل ما نمسح
           const srv = await getServer();
           if(srv !== undefined && !invIsEmpty_(srv)){
@@ -12373,10 +12379,11 @@ async function invSyncNow(quiet){
         const srv = await getServer();
         if(srv === undefined){
           // السيرفر فاضي والجهاز فيه بيانات: نرفع اللي عندنا بدل ما نمسح
-          if(!invIsEmpty_(local)){ await pushVal(local, Math.max(mine, theirs) + 1); invWriteBase_(k, local); }
+          if(SYNC_FREEZE_){ skipped++; }
+          else if(!invIsEmpty_(local)){ await pushVal(local, Math.max(mine, theirs) + 1); invWriteBase_(k, local); }
         } else if(invIsEmpty_(srv) && !invIsEmpty_(local)){
-          await pushVal(local, Math.max(mine, theirs) + 1);
-          invWriteBase_(k, local);
+          if(SYNC_FREEZE_){ skipped++; }
+          else { await pushVal(local, Math.max(mine, theirs) + 1); invWriteBase_(k, local); }
         } else {
           // v534: حماية — لو السيرفر جاي بحذف صنف إحنا لسه معانا ومحذفناهوش بنفسنا، بنحتفظ بيه
           try{
@@ -12394,21 +12401,26 @@ async function invSyncNow(quiet){
       } else {
         const srv = await getServer();
         if(srv === undefined){
-          await pushVal(local, mine);
-          invWriteBase_(k, local);
+          if(SYNC_FREEZE_){ skipped++; }
+          else { await pushVal(local, mine); invWriteBase_(k, local); }
         } else {
           const r = invMerge3_(local, srv, invReadBase_(k), mine >= theirs);
           if(r.clash){ try{ localStorage.setItem('_backup_' + k + '_' + mine, JSON.stringify(local)); }catch(e){} clash.push(k); }
           setLocal(r.val);
-          const rev = Math.max(mine, theirs) + 1;
-          revs[k] = rev;
-          await pushVal(r.val, rev);
+          if(SYNC_FREEZE_){
+            // v535: الدمج بيتم على الجهاز بس — مفيش رفع
+            skipped++;
+          } else {
+            const rev = Math.max(mine, theirs) + 1;
+            revs[k] = rev;
+            await pushVal(r.val, rev);
+          }
         }
       }
       invSyncSaveBook_(revs, pulled);
     }
     invSyncLastErr = '';
-    invSyncSet_({ s: clash.length ? 'clash' : 'ok', at: Date.now(), clash: clash });
+    invSyncSet_({ s: clash.length ? 'clash' : (SYNC_FREEZE_ ? 'frozen' : 'ok'), at: Date.now(), clash: clash, skipped: skipped });
   }catch(e){
     invSyncLastErr = String((e && e.message) || e);
     invSyncSet_({ s: (e && e.needKey) ? 'needkey' : 'err' });
@@ -12453,7 +12465,7 @@ function invSyncPillHtml_(){
   if(!cfg.url) return '';
   if(!cfg.key || st.s === 'needkey') return b('inv-sync-open', ico_('key',13) + '<span>فعّل المزامنة</span>', '#8A5A00', '#FFF7EA', '#F0DDB6');
   if(st.s === 'busy') return b('inv-sync-now', ico_('refresh',13) + '<span>بيزامن…</span>', '#002050', '#F2F9FF', '#BBD8F0');
-  if(st.s === 'frozen' || SYNC_FREEZE_) return b('inv-sync-now', ico_('xCircle',13) + '<span>المزامنة متوقفة مؤقتًا — الحفظ على الجهاز</span>', '#8A5A00', '#FFF7EA', '#F0DDB6');
+  if(st.s === 'frozen' || SYNC_FREEZE_) return b('inv-sync-now', ico_('refresh',13) + '<span>' + (st.at ? 'مزامنة قراءة فقط · آخر تنزيل ' + invSyncClock_(st.at) : 'مزامنة قراءة فقط — الرفع متوقف مؤقتًا') + '</span>', '#8A5A00', '#FFF7EA', '#F0DDB6');
   if(st.s === 'offline') return b('inv-sync-now', ico_('refresh',13) + '<span>مستني نت — هيزامن لوحده</span>', '#6B7A8C', '#F4F7FB', '#DCE4EC');
   if(st.s === 'clash') return b('inv-sync-restore', ico_('xCircle',13) + '<span>فيه تعارض — راجع النسخة المحفوظة</span>', '#C0261F', '#FDEDEC', '#F3C9C5');
   if(st.s === 'err') return b('inv-sync-now', ico_('xCircle',13) + '<span>المزامنة واقفة — اضغط للمحاولة</span>', '#C0261F', '#FDEDEC', '#F3C9C5');
