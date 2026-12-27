@@ -3013,7 +3013,7 @@ async function ensurePdfFonts_(){
 }
 // بتحسب عدد الصفحات مقدمًا من ارتفاع الصورة، عشان نقدر نكتب "صفحة X من Y"
 // من غير ما نحتاج نلف على المستند مرتين.
-const APP_BUILD = 'v555';   // v555: بديل قفل الإرسال للمتصفحات القديمة + تنظيف (اسم دالة العدّاد، دوال ومتغيرات مش مستخدمة)
+const APP_BUILD = 'v556';   // v556: ورقة الطلب «بدون أسعار» بقت «طلب شراء من مخزن …» — قالب «طلبية نواقص» لشاشة النواقص بس + زرار «نسخة بدون أسعار» في طلباتي
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -7622,7 +7622,7 @@ async function shareShortageGroupOnly_(order, groupKey){
     const distName = asText(order.distName).trim();
     // 📝 بطلب صريح: من غير كلمة "طلب" ورقمه — بس "نواقص كرافت ونيو موزع كذا".
     const noteText_ = 'نواقص ' + group.label + (distName ? ' موزع ' + distName : '');
-    const blobs = await buildShortageImageGroup(order, groupKey);
+    const blobs = await buildShortageImageGroup(order, groupKey, { shortage: true });
     if(!stockGenerationCurrent_(outputGeneration))throw new Error("STALE_STOCK_GENERATION");
     if(!blobs || !blobs.length){ showToast('مفيش نواقص في ' + group.label + ' لهذا الطلب'); releaseWaWindow(); return; }
     const base = 'نواقص_' + group.label.replace(/\s+/g,'_') + '_' + orderNo;
@@ -7715,7 +7715,9 @@ async function buildShortageImageGroup(order, groupKey, opts){
     return Object.assign({}, it, { rollQty: 0, rodQty: 0, dispLabel: norm.qty + ' ' + norm.unitLabel, qtyDisp: norm.qty, unitDisp: norm.unitLabel });
   // v491: في ورقة/صورة «طلب النواقص» مفيش علامة «غير متوفر» خالص — الموزّع بيطلب بضاعة مش بيشوف مخزون
   // (العلامة بتفضل في أوراق الطلبات والتوزيع اللي فيها أسعار)
-  }).map(r => Object.assign(r, { _un: withPrice ? isItemUnavailableForOrder_(r, order) : false }));
+  // v556: علامة «غير متوفر» بقت بتظهر في ورقة الطلب «بدون أسعار» زي ورقة السعر بالظبط،
+  // وبتفضل مش موجودة في ورقة النواقص بس.
+  }).map(r => Object.assign(r, { _un: (withPrice || !opts.shortage) ? isItemUnavailableForOrder_(r, order) : false }));
   const unCount_ = rows.filter(r => r._un).length;
 
   const groupsMap = new Map();
@@ -7796,7 +7798,9 @@ async function buildShortageImageGroup(order, groupKey, opts){
   };
 
   // v492: ورقة النواقص بقت بلوكين × ٣ أعمدة ومسافات أضيق — الشكل المضغوط للنواقص بس
-  const COMPACT_ = (!withPrice && variant === 4);
+  // v556: الشكل المضغوط وعنوان «طلبية نواقص» بقوا مربوطين بمسار النواقص نفسه (opts.shortage)،
+  // مش بمجرد إن الورقة من غير سعر — عشان ورقة الطلب «بدون أسعار» تفضل «طلب شراء».
+  const COMPACT_ = (!!opts.shortage && variant === 4);
   const th  = 'border:1px solid ' + T.thBorder + ';background:' + T.thBg + ';color:' + T.thColor + ';font-weight:' + (variant===4?'900':T.thWeight) + ';font-size:' + (COMPACT_?'12.6px':(variant===4?'16.6px':'13.4px')) + ';padding:' + (COMPACT_?'4px 2px':(variant===4?'8px 4px':'10px 8px')) + ';text-align:center;line-height:1.2;';
   const tdi = 'border-bottom:1px solid ' + T.rowBorder + ';padding:' + (COMPACT_?'2px 2px':(variant===4?'5px 3px':'8px')) + ';font-size:' + (COMPACT_?'12.4px':'14.2px') + ';vertical-align:middle;'
             + (variant === 3 ? 'border-left:1px solid ' + T.rowBorder + ';' : '')
@@ -7961,10 +7965,10 @@ async function buildShortageImageGroup(order, groupKey, opts){
       + '</tr>';
   };
 
-  // ═══ تقسيم الصفحات: ٢٢ صنف في الصفحة ═══
-  // v458: ورقة النواقص (بدون سعر) بقت صورة واحدة طويلة — مفيش تقسيم لصفحات.
-  // نسخة السعر (عرض السعر للموزع) لسه بتتقسم ١٦ صنف في الصفحة.
-  const ROWS_PER_PAGE_ = withPrice ? 16 : 1000000;
+  // ═══ تقسيم الصفحات: ١٦ صنف في الصفحة ═══
+  // v556: ورقة الطلب «بدون أسعار» بتتقسم ١٦ صنف في الصفحة زي نسخة السعر بالظبط —
+  // ورقة النواقص (COMPACT_) بس هي اللي صورة واحدة طويلة من غير تقسيم.
+  const ROWS_PER_PAGE_ = COMPACT_ ? 1000000 : 16;
   const pages = [];
   let cur = [], curItems = 0, curMain = null, curColor = null;
   orderedMains.forEach(main=>{
@@ -8019,6 +8023,7 @@ async function buildShortageImageGroup(order, groupKey, opts){
         return '<td style="border-left:' + (last ? 'none' : '1px solid #C9D8E6') + ';padding:8px 12px;width:20%;">' + label
           + '<br><span style="font-weight:700;color:#33475B;">' + esc(val || '—') + '</span></td>';
       };
+      const whName_ = order.warehouse ? asText(order.warehouse) : '';
       // v494: ورقة النواقص — صندوق «نواقص + التاريخ» فوق اللوجو، وتحته عنوان
       // «طلبية نواقص مخزن … عن يوم … …» ومن غير ساعة خالص في الورقة.
       if(COMPACT_){
@@ -8052,7 +8057,7 @@ async function buildShortageImageGroup(order, groupKey, opts){
         + '</div>'
         + '<div style="text-align:center;">'
         +   '<img src="' + (LOGO_HDR_DATA_URI || logoSrc_()) + '" style="height:88px;width:auto;max-width:100%;object-fit:contain;background:#fff;border-radius:8px;display:inline-block;">'
-        +   '<div style="font-size:23px;font-weight:900;color:#000000;line-height:1.25;margin-top:4px;">طلب شراء</div>'
+        +   '<div style="font-size:23px;font-weight:900;color:#000000;line-height:1.25;margin-top:4px;">طلب شراء' + (!withPrice && whName_ ? (' من مخزن ' + esc(whName_)) : '') + '</div>'
         +   '<div style="font-size:12.4px;color:#000000;margin-top:2px;font-weight:800;">' + esc(sheetLabel_) + '</div>'
         + '</div>'
         + '</div>'
@@ -8312,7 +8317,7 @@ function findOrderForShortage_(id){
 // نص زرار "نواقص" بيتغيّر حسب مرحلته: جهّز (أول ضغطة) → جارٍ
 // التجهيز → ابعت واتساب (لما الملفات تبقى جاهزة لنفس الطلب ده بالظبط).
 function shortageBtnLabel_(orderId, label){
-  if(label === undefined) label = 'نواقص';
+  if(label === undefined) label = 'نسخة بدون أسعار';   // v556: الزرار بقى بيطلع ورقة طلب بدون أسعار، مش ورقة نواقص
   if(state.shareShortageBusy) return 'جارٍ التجهيز...';
   if(state.shortageReady && state.shortageReady.orderId===orderId) return 'اختار تطبيق المشاركة';
   return label;
@@ -11130,7 +11135,7 @@ async function shqBuildImages_(){
   for(const key of SHQ_IMG_SPLIT_){
     const g = SHORTAGE_IMG_GROUPS_[key];
     if(!g) continue;
-    const blobs = await buildShortageImageGroup(order, key, { withPrice:false });
+    const blobs = await buildShortageImageGroup(order, key, { withPrice:false, shortage:true });
     if(!blobs || !blobs.length) continue;
     const numRef = asText(order.orderNo).trim();
     const base = 'نواقص_' + g.label.replace(/\s+/g,'_') + (numRef ? '_' + numRef : '');
