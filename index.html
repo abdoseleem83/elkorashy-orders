@@ -111,9 +111,7 @@ try{
 
   --navy-1050:#0b1b36;
   --ok-600:#16a34a;
-  --cyan-300:#4fb6ff;
 
-  --teal-500:#2bb3be;
   --blue-880:#13307f;
   --wood-ink:#2b1a00;
 
@@ -1439,7 +1437,7 @@ html[data-theme="dark"] .adminbtnrow.ordactrow .delbtn{border-color:rgba(41,182,
   --navh:0px;
   --r-card:22px;
   --r-ctl:14px;
-  --ok:#2FD08A; --warn:#FFC53D; --violet:#A98BFF; --sky:#4FB6FF;
+  --ok:#2FD08A; --sky:#4FB6FF;
 }
 html[data-theme="dark"]{
   --bg:#050A18;
@@ -1921,7 +1919,7 @@ html[data-theme="light"] .mini2027 span,html:not([data-theme]) .mini2027 span{co
 :root{
   --navy:#0E7C86; --navy-deep:#0A5A62; --navy-soft:#2BB3BE;
   --gold:#F59E0B; --gold-light:#FBBF24;
-  --ok:#22C58B; --warn:#F5B73A; --violet:#8F7CF0; --sky:#2BB3BE;
+  --ok:#22C58B; --sky:#2BB3BE;
   --r-card:18px; --r-ctl:12px;
 }
 html[data-theme="dark"]{
@@ -2175,13 +2173,13 @@ html[data-theme="light"] [class*="hint"] b,html[data-theme="light"] [class*="cru
 html[data-theme="light"]{
   --bg:#F1F5FB;--card:#FFFFFF;--surface2:#E8EFFA;--surface3:#DCE6F6;--line:#D6E0F1;--ink:#0B1730;--muted:#51607C;
   --navy:var(--blue-900);--navy-deep:#072A66;--navy-soft:var(--blue-650);--gold:#F59E0B;--gold-light:#FBBF24;
-  --grad:linear-gradient(135deg,var(--blue-650),var(--blue-900));--hero-a:var(--blue-900);--hero-b:var(--blue-650);
+  --grad:linear-gradient(135deg,var(--blue-650),var(--blue-900));
   --acc:#F59E0B;--acc-deep:#D97706;--acc-ink:#2B1A00;--card-shadow:0 10px 24px rgba(11,61,145,.09);
 }
 html[data-theme="dark"]{
   --bg:#0A1020;--card:#121B30;--surface2:#182340;--surface3:#1F2E52;--line:rgba(120,165,235,.20);--ink:#EAF0FF;--muted:#93A2C0;
   --navy:#6AA6FF;--navy-deep:var(--blue-900);--navy-soft:var(--blue-650);--gold:#F59E0B;--gold-light:#FBBF24;
-  --grad:linear-gradient(135deg,#2A78E4,var(--blue-900));--hero-a:#12347A;--hero-b:#0A1F4D;
+  --grad:linear-gradient(135deg,#2A78E4,var(--blue-900));
   --acc:#F59E0B;--acc-deep:#D97706;--acc-ink:#2B1A00;--card-shadow:0 10px 24px rgba(0,0,0,.40);
 }
 html:is([data-theme="light"],[data-theme="dark"]) body{background:var(--bg) !important;}
@@ -3015,10 +3013,7 @@ async function ensurePdfFonts_(){
 }
 // بتحسب عدد الصفحات مقدمًا من ارتفاع الصورة، عشان نقدر نكتب "صفحة X من Y"
 // من غير ما نحتاج نلف على المستند مرتين.
-function pdfPageCount_(imgHeight, pageHeight){
-  return Math.max(1, Math.ceil(imgHeight / pageHeight));
-}
-const APP_BUILD = 'v554';   // v553: ورقة الطلب (صفحة ملخص نظيفة + عنوان المجموعة + بادج موحّد) + ترتيب المقاسات رقمي في الجرد + قسم فرعي واحد للمجموعات المشتركة
+const APP_BUILD = 'v555';   // v555: بديل قفل الإرسال للمتصفحات القديمة + تنظيف (اسم دالة العدّاد، دوال ومتغيرات مش مستخدمة)
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -4793,7 +4788,7 @@ function offlineQueueCount(){
     return getOfflineQueue_().filter(function(r){ return r && !['confirmed','auth-rejected'].includes(r.kind); }).length;
   }catch(e){ return 0; }
 }
-async function flushOfflineQueue_(){state.offlineQueueCount=offlineQueueCount();}
+async function refreshPendingCount_(){state.offlineQueueCount=offlineQueueCount();}
 function pendingFingerprint_(r){
   const o=r.order;return JSON.stringify([String(r.actor||o.username||''),!!r.isUpdate,o.oldId||'',o.forUsername||'',o.distName||'',o.distRegion||'',o.distPhone||'',o.warehouse||'',o.note||'',o.items]);
 }
@@ -4813,9 +4808,18 @@ function pendingToken_(r){
   if(!r.order.forUsername && state.currentUser.token && token!==state.currentUser.token)throw Error('الجلسة اتغيّرت على الجهاز. افتح جلسة الحساب الصحيح قبل المتابعة.');
   return token;
 }
+/* v555: بديل لقفل Web Locks. المتصفحات القديمة (iOS أقل من 15.4 وWebView قديم)
+   كانت بتمنع الإرسال بالكامل. القفل المحلي بيمشي محاولات الإرسال واحدة ورا التانية
+   في نفس التاب، وكل حمايات التكرار اللي جوه القفل (بصمة الطلب + kind) شغالة زي ما هي. */
+let __sendLockChain_ = Promise.resolve();
+function localSendLock_(fn){
+  const run = __sendLockChain_.then(function(){ return fn(); }, function(){ return fn(); });
+  __sendLockChain_ = run.then(function(){}, function(){});
+  return run;
+}
 async function pendingLocked_(fn){
-  if(!navigator.locks || !navigator.locks.request) throw Error('المتصفح ده مش بيدعم قفل الإرسال الآمن. لم يبدأ الإرسال؛ استخدم متصفح مدعوم من غير مسح بيانات التطبيق.');
-  return navigator.locks.request('elkorashy-local-send-v1',fn);
+  if(navigator.locks && typeof navigator.locks.request==='function') return navigator.locks.request('elkorashy-local-send-v1',fn);
+  return localSendLock_(fn);
 }
 function pendingPut_(record){
   const q=getOfflineQueue_();
@@ -5536,7 +5540,7 @@ async function unlockWithBiometric(){
       state.showBiometricGate = false;
       checkForResumableDraft(); // 🛒 لو في مسودة محفوظة، نعرض إشعار بعد فتح البصمة
       ensurePushRegistered();
-      flushOfflineQueue_(); // Refresh local count only; never send on login.
+      refreshPendingCount_(); // Refresh local count only; never send on login.
       applyPostLoginView_();
     }
   }catch(e){
@@ -5598,7 +5602,7 @@ async function submitLogin(){
     loadCatalog();            // v501: الكتالوج محتاج توكن — بنحمّله بتوكن الموزع بعد الدخول
     checkForResumableDraft(); // 🛒 لو في مسودة محفوظة، نعرض إشعار بعد الدخول مباشرة
     ensurePushRegistered();
-    flushOfflineQueue_(); // Refresh local count only; never send on login.
+    refreshPendingCount_(); // Refresh local count only; never send on login.
     applyPostLoginView_();
     render();
   }catch(e){
@@ -7291,16 +7295,25 @@ async function checkSendCompatibility_(){
   state.toolsOpen=false;state.showDiag=true;state.diagText='جارٍ فحص التوافق فقط، من غير إرسال طلب أو تعديل بيانات…';render();
   const standalone=window.matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
   const lines=['فحص توافق الإرسال، لا يرسل طلبات ولا يغيّر بياناتك','نسخة التطبيق: '+APP_VER_AR,'وضع الفتح: '+(standalone?'أيقونة التطبيق المثبّت':'نافذة المتصفح'),'اتصال آمن: '+(window.isSecureContext?'نعم':'لا')];
-  let supported=false;
-  try{
-    if(!window.isSecureContext || !navigator.locks || typeof navigator.locks.request!=='function')throw Error('API_UNAVAILABLE');
-    const result=await Promise.race([
-      navigator.locks.request('elkorashy-capability-probe-only',{ifAvailable:true},lock=>!!lock),
-      new Promise(resolve=>setTimeout(()=>resolve(false),2000))
-    ]);
-    supported=result===true;
-  }catch(e){}
-  lines.push('قفل الإرسال متاح ويعمل هنا: '+(supported?'نعم':'غير مؤكد أو غير متاح'));
+  /* v555: الإرسال بقى شغال على المتصفحات اللي مفيهاش Web Locks عن طريق القفل المحلي،
+     فالفحص بقى بيقول بيستخدم أنهي قفل بدل ما يقول «غير مدعوم». */
+  let supported=false, lockMode='';
+  const hasLocks = !!(navigator.locks && typeof navigator.locks.request==='function');
+  if(!window.isSecureContext){
+    lockMode='الصفحة مش آمنة (https مطلوب)';
+  }else if(hasLocks){
+    let ok=false;
+    try{
+      ok = (await Promise.race([
+        navigator.locks.request('elkorashy-capability-probe-only',{ifAvailable:true},lock=>!!lock),
+        new Promise(resolve=>setTimeout(()=>resolve(false),2000))
+      ]))===true;
+    }catch(e){}
+    supported=ok; lockMode = ok ? 'Web Locks' : 'Web Locks متاح بس الفحص ما أكدش';
+  }else{
+    supported=true; lockMode='قفل محلي (المتصفح مفيهوش Web Locks)';
+  }
+  lines.push('قفل الإرسال: '+(supported?('شغال — '+lockMode):('غير مؤكد — '+lockMode)));
   lines.push(supported?'الفحص نجح في طريقة الفتح دي. ابعت صورة النتيجة للمسؤول.':'ما ننشرش تغيير يعتمد عليه قبل حل التوافق. الإرسال الحالي ما اتغيّرش.');
   state.diagText=lines.join('\n');render();
 }
@@ -9206,7 +9219,6 @@ function renderBottomNav_(){
   const u = state.currentUser;
   if(!u) return '';
   const isAdminUser_ = u.username==='admin';
-  const cartCount = (state.cart && state.cart.length) || (state.pendingDraft && state.pendingDraft.cart && state.pendingDraft.cart.length) || 0;
   const onOrder = state.view==='order';
   const onAdmin = (state.view==='admin'||state.view==='manage'||state.view==='ahub'||state.view==='reports');
   const item_ = (act, attrs, icon, label, active, badge) => `
@@ -12752,7 +12764,7 @@ function renderShortageView(){
 //   • الرقم السري بيتحقق منه السيرفر (adminLogin) — مفيش أي رقم متخزن في التطبيق
 //   • التقارير بتتحمّل عند الطلب بس (iframe) — فتح التطبيق ما بيتقلش
 // ═══════════════════════════════════════════════════════════════
-const REPORTS_VER_ = '1681';   // v16.70+: نفس ملف التقارير + إصلاح إشعار الإرسال التلقائي (بلوك v446)
+const REPORTS_VER_ = '16.79';   // v555: لازم يساوي REPORTS_VER_TXT_ في reports/index.html (مصدر واحد للنسخة)
 const REPORTS_CARDS_ = [
   { m:'sales',      name:'المبيعات',     icon:'repReceipt',   c:'#1E5FD0', bg:'rgba(30,95,208,.12)',  bd:'rgba(30,95,208,.30)' },
   { m:'warehouses', name:'المخازن',      icon:'repWarehouse', c:'#0E7C66', bg:'rgba(14,124,102,.12)', bd:'rgba(14,124,102,.30)' },
@@ -16013,8 +16025,8 @@ restoreManageSession();
 loadProfile();
 // Local pending records never send on open or connectivity changes.
 state.offlineQueueCount = offlineQueueCount();
-if(state.currentUser) flushOfflineQueue_();
-window.addEventListener('online', function(){ if(state.currentUser) flushOfflineQueue_(); });
+if(state.currentUser) refreshPendingCount_();
+window.addEventListener('online', function(){ if(state.currentUser) refreshPendingCount_(); });
 // اللوجو بقى ملف مستقل — بنحمّله في الخلفية ونحوّله data URI عشان يبقى جاهز
 // وقت توليد الـ PDF وصور الطلبات (html2canvas مابيستناش الصور اللي بتتحمّل).
 preloadLogo_().then(()=>{ if(LOGO_DATA_URI) render(); });

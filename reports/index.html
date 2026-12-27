@@ -11226,7 +11226,8 @@ async function delPinOk(){
 setTimeout(function(){ try{ checkRestore145(); }catch(e){} }, 1500);
 if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){
   window.addEventListener('load', ()=>{
-    navigator.serviceWorker.register('sw.js').then(function(reg){
+    /* v555: نمرّر رقم نسخة التقارير للـSW عشان اسم الكاش يتبدّل مع كل نسخة */
+    navigator.serviceWorker.register('sw.js?v=' + REPORTS_VER_TXT_).then(function(reg){
       // v15.4: نوريه أول ما تبقى فيه نسخة جديدة مستنية، مش بس بعد ما تتفعّل
       try{ if(reg.waiting && navigator.serviceWorker.controller) showUpdBar142_(); }catch(e){}
       try{

@@ -1,5 +1,8 @@
 /* Cache only successful responses. Fall back to the app shell for navigation only. */
-const CACHE = 'qrashi-reports-v1655';
+/* v555: رقم الكاش بقى يتبع نسخة التقارير اللي بتيجي في رابط التسجيل (sw.js?v=16.79)
+   بدل رقم ثابت قديم (كان v1655) بيخلي الكاش القديم مايتنضفش مع أي تحديث. */
+const SW_VER_ = ((new URL(self.location.href)).searchParams.get('v') || 'dev').replace(/[^0-9.]/g,'') || 'dev';
+const CACHE = 'qrashi-reports-v' + SW_VER_;
 const OWN_CACHE_PREFIX = 'qrashi-reports-';
 const CORE = ['./', './index.html', './manifest.webmanifest?v=20261214', './icons/icon-192.png?v=20261214', './icons/icon-512.png?v=20261214',
   './lib/xlsx.bundle.js', './lib/html2canvas.min.js', './lib/jspdf.umd.min.js', './lib/exceljs.min.js',
