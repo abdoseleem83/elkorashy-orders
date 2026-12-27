@@ -2962,6 +2962,27 @@ function orderSheetPdf_(canvas){
     return { blob: doc.output('blob'), pages: 1 };
   }
   // صفحات: القطع على حدود الصفوف، والرأس بيتكرر بعد الصفحة الأولى
+  const parts = orderSheetPdfSlicePages_(canvas);
+  parts.forEach(function(p, i){
+    if(i) doc.addPage();
+    doc.addImage(jpeg(p.canvas), 'JPEG', 0, 0, PW, p.mm);
+    stampPdfFooter_(doc, i + 1, parts.length);
+  });
+  return { blob: doc.output('blob'), pages: parts.length };
+}
+/* v558: نفس تقطيع orderSheetPdf_ بس بيرجّع صور الصفحات (كانفاس + ارتفاعها بالمليمتر)
+   بدل ما يكتبها في PDF مباشرة — عشان PDF البلوكين يقدر يستخدم نفس التقطيع
+   للصفحات اللي بتبقى جدول واحد جوه نفس المستند. */
+function orderSheetPdfSlicePages_(canvas){
+  const PW = 210, USABLE = ORDER_PDF_USABLE_MM;
+  const ppm = canvas.width / PW;                    // بكسل لكل مم
+  const geo = canvas._sheetGeo || {};
+  const headPx = Math.max(0, Math.round(geo.headPx || 0));
+  const headNoColsPx = Math.max(0, Math.round(geo.theadTopPx || 0));   // v553: رأس من غير عناوين أعمدة
+  const rows = (geo.rowsPx || []).filter(r => r[1] > r[0]).sort((a,b) => a[0] - b[0]);
+  const tailTop = Math.min(canvas.height, Math.round(geo.tailTopPx == null ? canvas.height : geo.tailTopPx));
+  const usablePx = Math.floor(USABLE * ppm);
+  const totalH = canvas.height;
   const pages = [];
   let y = 0, first = true, guard = 0;
   while(y < totalH - 1 && guard++ < 400){
@@ -2981,24 +3002,80 @@ function orderSheetPdf_(canvas){
     y = end; first = false;
   }
   if(!pages.length) pages.push({ y0: 0, h: totalH });
-  const slice = document.createElement('canvas');
-  const cx = slice.getContext('2d');
-  pages.forEach((p, i) => {
+  return pages.map(function(p, i){
     /* v553: لو الصفحة مفيش فيها ولا صف جدول (صفحة الملخص/الإجمالي بس) بنرسم
        رأس الورقة لحد أول الجدول — من غير سطر عناوين أعمدة فاضي تحتيه. */
     const pageHasRows = rows.some(r => r[1] > p.y0 + 1 && r[0] < p.y0 + p.h - 1);
     const headCap = Math.min(headPx, Math.floor(usablePx * 0.5));
     const rep = i ? (pageHasRows ? headCap : Math.min(headNoColsPx || headCap, headCap)) : 0;
+    const slice = document.createElement('canvas');
     slice.width = canvas.width;
     slice.height = rep + p.h;
+    const cx = slice.getContext('2d');
     cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, slice.width, slice.height);
     if(rep) cx.drawImage(canvas, 0, 0, canvas.width, rep, 0, 0, canvas.width, rep);
     cx.drawImage(canvas, 0, p.y0, canvas.width, p.h, 0, rep, canvas.width, p.h);
-    if(i) doc.addPage();
-    doc.addImage(jpeg(slice), 'JPEG', 0, 0, PW, (rep + p.h) / ppm);
-    stampPdfFooter_(doc, i + 1, pages.length);
+    return { canvas: slice, mm: (rep + p.h) / ppm };
   });
-  return { blob: doc.output('blob'), pages: pages.length };
+}
+/* ═══ v558: PDF نسخة المصنع بالبلوكين ═══
+   نفس تقسيم الصور بالحرف: المجموعة اللي تعدّي 16 صنف بتتحول بلوكين × ٤ أعمدة
+   (١٠ + ١٠ = ٢٠ صنف في الصفحة)، واللي 16 أو أقل بتفضل جدول واحد.
+   كل صفحة بتترسم كاملة (رأس + جدول + ملخص) قبل ما تتحوّل PDF، فمفيش صف
+   بيتقطع بين صفحتين ومفيش صفحة فاضية. */
+function factorySheetPagePlans_(ord){
+  const plans = [];
+  sheetSendGroups_(ord).forEach(function(g){
+    if(!g.items.length) return;
+    const twoUp = g.items.length > 16;
+    const per = twoUp ? 20 : 16;
+    const total = Math.ceil(g.items.length / per);
+    for(let i0 = 0; i0 < g.items.length; i0 += per){
+      const pi = Math.floor(i0 / per);
+      plans.push({
+        items: g.items.slice(i0, i0 + per),
+        rowStart: i0,
+        twoUp: twoUp,
+        width: twoUp ? 900 : 680,
+        label: g.label + (total > 1 ? ' - صفحة ' + (pi + 1) + ' من ' + total : '')
+      });
+    }
+  });
+  return plans;
+}
+async function factorySheetPdf_(ord, opts){
+  opts = opts || {};
+  const plans = factorySheetPagePlans_(ord);
+  if(!plans.length) return null;
+  const parts = [];
+  for(const pl of plans){
+    const cv = await buildOrderSheetCanvas_(ord, {
+      items: pl.items, groupLabel: pl.label, rowStart: pl.rowStart,
+      scale: pl.items.length > 60 ? 1.5 : 2, fontScale: 1.3, width: pl.width,
+      factory: !!opts.factory, twoUp: pl.twoUp, fillPage: true
+    });
+    if(!cv) continue;
+    const mm0 = cv.height / (cv.width / 210);
+    if(pl.twoUp || mm0 <= 298){
+      // صفحة واحدة: بلوكين على A4 كاملة، أو جدول واحد بيدخل في صفحة
+      parts.push({ canvas: cv, mm: mm0 });
+    } else {
+      // مجموعة صغيرة جوه طلب فيه بلوكين: نفس تقطيع الورقة العادي (صفوف كاملة + رأس متكرر)
+      orderSheetPdfSlicePages_(cv).forEach(function(p){ parts.push(p); });
+    }
+  }
+  if(!parts.length) return null;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF('p','mm','a4');
+  const PW = 210, PH = 297;
+  parts.forEach(function(p, i){
+    const mm = Math.min(PH, p.mm);
+    const w = p.mm > PH ? PW * (PH / p.mm) : PW;
+    if(i) doc.addPage();
+    doc.addImage(p.canvas.toDataURL('image/jpeg', 0.95), 'JPEG', (PW - w) / 2, 0, w, mm);
+    stampPdfFooter_(doc, i + 1, parts.length);
+  });
+  return { blob: doc.output('blob'), pages: parts.length, canvases: parts.map(function(p){ return p.canvas; }) };
 }
 /* خط الـPDF لازم يكون متحمّل قبل التصوير: لو Cairo لسه بيحمّل، html2canvas
    بيقيس الكلام بخط الجهاز وبيرسمه بخط تاني، فالمقاسات تختلف والعربي يتلخبط. */
@@ -3013,7 +3090,7 @@ async function ensurePdfFonts_(){
 }
 // بتحسب عدد الصفحات مقدمًا من ارتفاع الصورة، عشان نقدر نكتب "صفحة X من Y"
 // من غير ما نحتاج نلف على المستند مرتين.
-const APP_BUILD = 'v557';   // v557: اسم المخزن في عنوان ورقة الطلب في النسختين + علامة «غير متوفر» لمخزن طنطا بس
+const APP_BUILD = 'v558';   // v558: ورقة نسخة المصنع بلوكين × ٤ أعمدة (١٠+١٠=٢٠ في الصفحة) في الصورة والـPDF + من غير «غير متوفر» في نسخة الإدارة
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -13404,7 +13481,12 @@ function orderSheetHTMLRaw_(order, opts){
   // v381: أعمدة السعر والإجمالي بتظهر بس لو الأصناف معاها سعر متسجل (طلبات جديدة).
   // الطلبات القديمة اللي اتسجلت قبل كده مفيش فيها سعر — بتفضل زي ما هي.
   const showPrice = !opts.factory && items.some(function(it){ return storedUnitPrice_(it) != null; });
-  const COLS = showPrice ? 7 : 5;
+  // ⚡ v558: نسخة المصنع اللي بتطلع من داخل الإدارة ميبانش فيها «غير متوفر» خالص
+  // (لا شارة ولا نص). الشارة بتفضل في نسخة الموزع اللي بتطلع من عنده (factory=false).
+  const showUnavail_ = !opts.factory;
+  const TWO_UP = !!opts.twoUp;   // معاينة: الجدول بلوكين جنب بعض (٤ + ٤ أعمدة)
+  const TWO_UP_PER_BLOCK = 10;   // قاعدة القرشي: ١٠ أصناف في كل نص
+  const COLS = TWO_UP ? 4 : (showPrice ? 7 : 5);
   const invTotal = items.reduce(function(t, it){ return t + (storedLineTotal_(it) || 0); }, 0);
   let rowNo = Number(opts.rowStart) || 0;
   let rodRows = 0;
@@ -13447,7 +13529,7 @@ function orderSheetHTMLRaw_(order, opts){
         + '</td>'
         + '<td style="' + tdr + ';padding:4px 4px;white-space:normal;line-height:1.25;">'
         +   esc(it.color || '—')
-        +   (isItemUnavailableForOrder_(it, order) ? '<span style="margin-right:3px;">' + unavailBadgeHTML_('', 0.73) + '</span>' : '')
+        +   ((showUnavail_ && isItemUnavailableForOrder_(it, order)) ? '<span style="margin-right:3px;">' + unavailBadgeHTML_('', 0.73) + '</span>' : '')
         + '</td>'
         + '<td style="' + tdr + ';font-weight:800;">' + esc(it.qty) + '</td>'
         + '<td style="' + tdr + '">' + esc(orderUnitLabel_(it)) + '</td>'
@@ -13459,6 +13541,95 @@ function orderSheetHTMLRaw_(order, opts){
       });
     });
   });
+  // ═══ بلوكين × ٤ أعمدة (الصنف · اللون · الكمية · الوحدة) ═══
+  const twoUpCells_ = function(e){
+    const it = e.it;
+    rowNo++;
+    const isRod = String(it.unitType || '').trim() === 'عود';
+    if(isRod) rodRows++;
+    const tdr = isRod ? td + 'background:#FFF0C2;' : td;
+    const shape = rowShapePdf_(it);
+    return '<tr' + (isRod ? ' style="background:#FFF0C2;"' : '') + '>'
+      + '<td style="' + tdr + ';text-align:right;padding:4px 6px;font-weight:700;font-size:12.4px;line-height:1.3;">'
+      +   (shape || '') + esc(mergedProductName_(it.product)) + '</td>'
+      + '<td style="' + tdr + ';padding:4px 4px;white-space:normal;line-height:1.25;">'
+      +   esc(it.color || '—')
+      +   ((showUnavail_ && isItemUnavailableForOrder_(it, order)) ? '<span style="margin-right:3px;">' + unavailBadgeHTML_('', 0.73) + '</span>' : '')
+      + '</td>'
+      + '<td style="' + tdr + ';font-weight:800;">' + esc(it.qty) + '</td>'
+      + '<td style="' + tdr + '">' + esc(orderUnitLabel_(it)) + '</td>'
+      + '</tr>';
+  };
+  const twoUpFlat_ = (function(){
+    const list = [];
+    sections.forEach(function(sec){
+      const secGs = sec.groups || [{ color: '', rows: sec.rows }];
+      const multiColor = secGs.length > 1;
+      secGs.forEach(function(grp){
+        grp.rows.forEach(function(it){ list.push({ it: it, main: sec.main, color: grp.color, multiColor: multiColor }); });
+      });
+    });
+    return list;
+  })();
+  const twoUpBlock_ = function(list){
+    if(!list.length) return '';
+    let html = '', i = 0;
+    while(i < list.length){
+      const main = list[i].main;
+      let j0 = i;
+      while(j0 < list.length && list[j0].main === main) j0++;
+      const secItems = list.slice(i, j0);
+      const multiColor = secItems.some(function(e){ return e.multiColor; });
+      const thm = sheetSectorTheme_(main);
+      const firstCol = asText(secItems[0].color).trim();
+      const onlyCol = secItems.every(function(e){ return asText(e.color).trim() === firstCol; }) ? firstCol : '';
+      const onlyColTxt = (onlyCol && onlyCol !== '—') ? ' · ' + onlyCol : '';
+      const units = secItems.reduce(function(t,e){ return t + (Number(e.it.qty)||0); }, 0);
+      html += '<tr><td colspan="4" style="border:1px solid #DCE4EC;border-right:8px solid ' + thm.bar + ';background:' + thm.sec + ';padding:6px 8px;text-align:right;font-size:13.2px;font-weight:800;line-height:1.5;color:' + thm.txt + ';">'
+        + esc(main + onlyColTxt)
+        + ' <span style="color:#6B7A8C;font-weight:700;font-size:11.8px;">· ' + secItems.length + ' صنف · ' + units + ' وحدة</span></td></tr>';
+      let k = 0;
+      while(k < secItems.length){
+        const color = asText(secItems[k].color).trim();
+        let k2 = k;
+        while(k2 < secItems.length && asText(secItems[k2].color).trim() === color) k2++;
+        const grpItems = secItems.slice(k, k2);
+        if(multiColor){
+          const hasColor = color && color !== '—';
+          const gUnits = grpItems.reduce(function(t,e){ return t + (Number(e.it.qty)||0); }, 0);
+          html += '<tr><td colspan="4" style="border:1px solid #DCE4EC;border-top:2px solid ' + thm.bar + ';border-right:8px solid ' + thm.bar + ';background:' + thm.sub + ';padding:5px 8px;text-align:right;font-size:12.9px;font-weight:800;line-height:1.5;color:' + thm.txt + ';">'
+            + sheetColorChip_(hasColor ? color : '') + esc(sheetSectorShort_(main) + (hasColor ? ' ' + color : ''))
+            + ' <span style="color:#6B7A8C;font-weight:700;font-size:11.4px;">· ' + grpItems.length + ' صنف · ' + gUnits + ' وحدة</span></td></tr>';
+        }
+        grpItems.forEach(function(e){ html += twoUpCells_(e); });
+        k = k2;
+      }
+      i = j0;
+    }
+    return html;
+  };
+  const twoUpHtml_ = function(){
+    const total = twoUpFlat_.length;
+    // أول نص ١٠ أصناف، والباقي في التاني. لو الصفحة كلها ≤١٠ (صفحة تكميلية)
+    // بنقسمها نص/نص عشان الشكل يفضل بلوكين زي باقي الصفحات.
+    const cut = total > TWO_UP_PER_BLOCK ? TWO_UP_PER_BLOCK : Math.ceil(total / 2);
+    const A = twoUpFlat_.slice(0, cut), B = twoUpFlat_.slice(cut);
+    const tbl = function(blk){
+      return '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">'
+        + '<thead><tr>'
+        + '<th style="' + th + '">الصنف</th>'
+        + '<th style="' + th + 'width:62px;">اللون</th>'
+        + '<th style="' + th + 'width:48px;">الكمية</th>'
+        + '<th style="' + th + 'width:52px;">الوحدة</th>'
+        + '</tr></thead><tbody>' + twoUpBlock_(blk) + '</tbody></table>';
+    };
+    if(!B.length) return tbl(A);   // مفيش نص تاني: الجدول ياخد العرض كله
+    return '<div style="display:flex;align-items:flex-start;">'
+      + '<div style="flex:1 1 0;min-width:0;">' + tbl(A) + '</div>'
+      + '<div style="flex:0 0 3px;align-self:stretch;background:#94A3B8;margin:0 8px;border-radius:2px;"></div>'
+      + '<div style="flex:1 1 0;min-width:0;">' + tbl(B) + '</div>'
+      + '</div>';
+  };
   const infoBox = function(label, val, big){
     // v377: في معاينة الشاشة بس (opts.screen) بنقلّل أقل عرض للصندوق عشان
     // الموزع/المنطقة/الهاتف يفضلوا في صف واحد زي الورقة الأصلية على عرض أضيق.
@@ -13493,7 +13664,7 @@ function orderSheetHTMLRaw_(order, opts){
     +   infoBox('المنطقة', esc(order.distRegion || '—'))
     +   infoBox('الهاتف', ph ? '<span dir="ltr" style="unicode-bidi:isolate;">' + esc(ph.local) + '</span>' : '—')
     + '</div>'
-    + '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">'
+    + (TWO_UP ? twoUpHtml_() : '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">'
     +   '<thead><tr><th style="' + th + 'width:34px;">م</th><th style="' + th + '">الصنف</th>'
       + '<th style="' + th + 'width:' + (showPrice ? 112 : 120) + 'px;">اللون</th>'
       + '<th style="' + th + 'width:' + (showPrice ? 62 : 70) + 'px;">الكمية</th>'
@@ -13501,7 +13672,7 @@ function orderSheetHTMLRaw_(order, opts){
       + (showPrice ? '<th style="' + th + 'width:76px;">السعر</th><th style="' + th + 'width:88px;">الإجمالي</th>' : '')
     + '</tr></thead>'
     +   '<tbody>' + rows.join('') + '</tbody>'
-    + '</table>'
+    + '</table>')
     + (rodRows ? '<div style="margin-top:10px;font-size:12px;color:#5A4A16;"><span style="display:inline-block;width:14px;height:10px;background:#FFF0C2;border:1px solid #E5CD85;border-radius:2px;margin-left:6px;vertical-align:middle;"></span>الصفوف الملوّنة = مطلوبة بالعود</div>' : '')
     + loadSummaryHtml_(order, items)
     + (showPrice ? '<div style="margin-top:10px;padding:10px 14px;border:1.5px solid #1080C0;border-radius:9px;background:#F2F9FF;display:flex;justify-content:space-between;align-items:center;font-size:14.6px;font-weight:900;color:#002050;"><span>إجمالي الطلب</span><span style="direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;">' + fmtMoney_(roundMoney_(invTotal)) + ' ج.م</span></div>' : '')
@@ -13626,8 +13797,9 @@ async function buildOrderSheetCanvas_(order, opts){
         const wr = wrap.getBoundingClientRect();
         const k = cv.width / (wr.width || 1);
         const rel = function(el){ return Math.round((el.getBoundingClientRect().bottom - wr.top) * k); };
-        const thead = wrap.querySelector('table thead');
-        const table = wrap.querySelector('table');
+        const _tables = wrap.querySelectorAll('table');
+        const thead = _tables[0] ? _tables[0].querySelector('thead') : null;
+        const table = _tables.length ? _tables[_tables.length - 1] : null;
         const rowsPx = Array.prototype.map.call(wrap.querySelectorAll('table tbody tr'), function(tr){
           const r = tr.getBoundingClientRect();
           return [Math.round((r.top - wr.top) * k), Math.round((r.bottom - wr.top) * k)];
@@ -13680,15 +13852,19 @@ async function adminOrderSheet_(id, kind){
       // ⚠️ واتساب بيصغّر أي صورة طرفها الأطول أكبر من ~1600px. صورة واحدة لـ26 صنف
       // كانت 1360×4990 فبتتصغّر لـ436×1600 والبنود تبقى غير مقروءة. الحل: صفحة
       // لكل ٨ أصناف → 1360×~1540، واتساب ما يصغّرهاش، والخط يفضل واضح.
-      const IMG_ROWS_PER_PAGE_ = 16;   // v426: نفس تقسيم الورقة
       for(const g of groups){
+        // ⚡ قاعدة القرشي: البلوكين بيشتغلوا بس لما المجموعة تعدّي صفحة واحدة بالجدول
+        // العادي (١٦ صنف). ساعتها ١٠ + ١٠ = ٢٠ صنف في الصفحة، وأي زيادة بتكمل صفحات.
+        // اللي بيدخل في صفحة واحدة بجدول واحد يفضل زي ما هو.
+        const IMG_TWO_UP_ = g.items.length > 16;
+        const IMG_ROWS_PER_PAGE_ = IMG_TWO_UP_ ? 20 : 16;
         const pages = [];
         for(let pi0 = 0; pi0 < g.items.length; pi0 += IMG_ROWS_PER_PAGE_) pages.push(g.items.slice(pi0, pi0 + IMG_ROWS_PER_PAGE_));
         let rowStart = 0;
         for(let pi = 0; pi < pages.length; pi++){
           const pg = pages[pi];
           const label = g.label + (pages.length > 1 ? ' - صفحة ' + (pi+1) + ' من ' + pages.length : '');
-          const canvas = await buildOrderSheetCanvas_(ord, { items: pg, groupLabel: label, rowStart: rowStart, scale: g.items.length > 60 ? 1.5 : imgScale, fontScale: 1.3, width: 680, factory: true });
+          const canvas = await buildOrderSheetCanvas_(ord, { items: pg, groupLabel: label, rowStart: rowStart, scale: g.items.length > 60 ? 1.5 : imgScale, fontScale: 1.3, width: IMG_TWO_UP_ ? 900 : 680, factory: true, twoUp: IMG_TWO_UP_ });
           rowStart += pg.length;
           if(!canvas) continue;
           const blob = await canvasToPngBlob_(canvas);
@@ -13729,11 +13905,21 @@ async function adminOrderSheet_(id, kind){
     }
 
     // ===== PDF: مستند واحد بكل الأصناف =====
-    const canvas = await buildOrderSheetCanvas_(ord, { factory: true, fillPage: true });
-    if(!canvas) return;
-    const imgData = canvas.toDataURL('image/png');
-    // v549: نفس باني الـPDF بتاع المعاينة — JPEG جوه الـPDF (الـPNG الخام كان بيطلّع ٦-٧ ميجا)
-    const pdfBlob = orderSheetPdf_(canvas).blob;
+    // v558: لو أي مجموعة عدّت ١٦ صنف، الصفحات بتتبني بالبلوكين (١٠ + ١٠) — وإلا نفس المسار القديم بالحرف
+    const needTwoUp_ = sheetSendGroups_(ord).some(function(g){ return g.items.length > 16; });
+    let imgData, pdfBlob;
+    if(needTwoUp_){
+      const pack = await factorySheetPdf_(ord, { factory: true, fillPage: true });
+      if(!pack) return;
+      imgData = pack.canvases[0].toDataURL('image/png');
+      pdfBlob = pack.blob;
+    } else {
+      const canvas = await buildOrderSheetCanvas_(ord, { factory: true, fillPage: true });
+      if(!canvas) return;
+      imgData = canvas.toDataURL('image/png');
+      // v549: نفس باني الـPDF بتاع المعاينة — JPEG جوه الـPDF (الـPNG الخام كان بيطلّع ٦-٧ ميجا)
+      pdfBlob = orderSheetPdf_(canvas).blob;
+    }
     const pdfFile = new File([pdfBlob], base + '.pdf', {type:'application/pdf'});
     if(canNativeShareFiles_([pdfFile])){
       try{ await navigator.share({ files:[pdfFile], title:'طلب #' + orderNo }); return; }
@@ -13793,7 +13979,7 @@ function renderAdminOrderPreview_(){
   const z = p.zoom ? 1 : fitZoom;
   const sheet = p.loading
     ? '<div class="loading">بجهّز المعاينة…</div>'
-    : `<div style="width:${SHEET_W}px;zoom:${z.toFixed(3)};background:#fff;">${orderSheetHTML_(o, {screen:true, factory:true})}</div>`;
+    : `<div style="width:${SHEET_W}px;zoom:${z.toFixed(3)};background:#fff;">${orderSheetHTML_(o, {screen:true, factory:true, twoUp: (o.items && o.items.length > 16 && o.items.length <= 20)})}</div>`;
   return `
   <div class="modalbg" data-act="close-admin-preview" style="padding:6px;">
     <div class="previewmodal" data-act="noop" style="max-width:740px;max-height:96dvh;">
