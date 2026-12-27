@@ -3013,7 +3013,7 @@ async function ensurePdfFonts_(){
 }
 // بتحسب عدد الصفحات مقدمًا من ارتفاع الصورة، عشان نقدر نكتب "صفحة X من Y"
 // من غير ما نحتاج نلف على المستند مرتين.
-const APP_BUILD = 'v556';   // v556: ورقة الطلب «بدون أسعار» بقت «طلب شراء من مخزن …» — قالب «طلبية نواقص» لشاشة النواقص بس + زرار «نسخة بدون أسعار» في طلباتي
+const APP_BUILD = 'v557';   // v557: اسم المخزن في عنوان ورقة الطلب في النسختين + علامة «غير متوفر» لمخزن طنطا بس
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -7695,6 +7695,8 @@ async function buildShortageImageGroup(order, groupKey, opts){
   const dateStr = date.toLocaleDateString('ar-EG-u-nu-latn',{day:'2-digit',month:'2-digit',year:'numeric'});
   const timeStr = date.toLocaleTimeString('ar-EG-u-nu-latn',{hour:'2-digit',minute:'2-digit'});
   const dayName_ = date.toLocaleDateString('ar-EG',{weekday:'long'});   // v494: اسم اليوم بالعربي لورقة النواقص
+  // v557: الرصيد بيتتبّع في مخزن طنطا بس — علامة «غير متوفر» في أوراق الطلب لمخزن طنطا فقط
+  const unTracked_ = STOCK_TRACKED_WAREHOUSES_.indexOf(asText((order && order.warehouse) || '').trim()) >= 0;
 
   // الكمية المعروضة: لفة/عود لمجموعات اللفة، أو الوحدة الصغيرة لباقي الأصناف
   const rows = relevant.map(it=>{
@@ -7717,7 +7719,9 @@ async function buildShortageImageGroup(order, groupKey, opts){
   // (العلامة بتفضل في أوراق الطلبات والتوزيع اللي فيها أسعار)
   // v556: علامة «غير متوفر» بقت بتظهر في ورقة الطلب «بدون أسعار» زي ورقة السعر بالظبط،
   // وبتفضل مش موجودة في ورقة النواقص بس.
-  }).map(r => Object.assign(r, { _un: (withPrice || !opts.shortage) ? isItemUnavailableForOrder_(r, order) : false }));
+  // v557: علامة «غير متوفر» في أوراق الطلب لمخزن طنطا بس (STOCK_TRACKED_WAREHOUSES_) —
+  // أي طلب من مخزن تاني مايطلعلهاش لا شارة ولا شريط. ورقة النواقص مش بتأخدها خالص.
+  }).map(r => Object.assign(r, { _un: (unTracked_ && !opts.shortage) ? isItemUnavailableForOrder_(r, order) : false }));
   const unCount_ = rows.filter(r => r._un).length;
 
   const groupsMap = new Map();
@@ -8057,7 +8061,8 @@ async function buildShortageImageGroup(order, groupKey, opts){
         + '</div>'
         + '<div style="text-align:center;">'
         +   '<img src="' + (LOGO_HDR_DATA_URI || logoSrc_()) + '" style="height:88px;width:auto;max-width:100%;object-fit:contain;background:#fff;border-radius:8px;display:inline-block;">'
-        +   '<div style="font-size:23px;font-weight:900;color:#000000;line-height:1.25;margin-top:4px;">طلب شراء' + (!withPrice && whName_ ? (' من مخزن ' + esc(whName_)) : '') + '</div>'
+        // v557: اسم المخزن في العنوان في النسختين (بالسعر وبدون سعر)
+        +   '<div style="font-size:23px;font-weight:900;color:#000000;line-height:1.25;margin-top:4px;">طلب شراء' + (whName_ ? (' من مخزن ' + esc(whName_)) : '') + '</div>'
         +   '<div style="font-size:12.4px;color:#000000;margin-top:2px;font-weight:800;">' + esc(sheetLabel_) + '</div>'
         + '</div>'
         + '</div>'
