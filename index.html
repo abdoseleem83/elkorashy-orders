@@ -2821,6 +2821,10 @@ html[data-theme="dark"] .cartfab{background:var(--surface2);color:var(--blue-50)
 /* v569: مضيف ورقة الصنف الأصلية */
 html body dialog.ovhost{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important;color:inherit!important}
 html body dialog.ovhost::backdrop{background:transparent!important}
+/* v571: حركة دخول الشاشة — CSS بس، وبتتفعّل عند تغيير الشاشة فقط */
+@keyframes viewin571{from{opacity:.55}to{opacity:1}}
+#app.vfx{animation:viewin571 .18s ease-out both}
+@media (prefers-reduced-motion:reduce){#app.vfx{animation:none!important}}
 </style>
 
 </head>
@@ -3100,7 +3104,7 @@ async function ensurePdfFonts_(){
 }
 // بتحسب عدد الصفحات مقدمًا من ارتفاع الصورة، عشان نقدر نكتب "صفحة X من Y"
 // من غير ما نحتاج نلف على المستند مرتين.
-const APP_BUILD = 'v570';   // v570: الزيادة «+» أخضر والعجز «−» أحمر في نتيجة الجرد والتصدير — v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
+const APP_BUILD = 'v571';   // v570: الزيادة «+» أخضر والعجز «−» أحمر في نتيجة الجرد والتصدير — v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -15054,6 +15058,7 @@ window.addEventListener('popstate',()=>{
 const _renderBase_=render;
 render=function(){_renderBase_.apply(this,arguments);ovSheetSync_();};
 
+let _lastViewFx_=null;
 function render(){
   const app = $('#app');
   const snap = captureUiState_();
@@ -15109,6 +15114,12 @@ function render(){
     const banner = _showInst ? renderInstallBanner() : '';
     document.documentElement.setAttribute('data-view', state.view);   // للـCSS: عرض الشاشة حسب نوعها
     try{ state._repFrameKey = (state.view==='reports') ? reportsSrc_(state.reportsModule||'sales') : null; }catch(e){}
+    /* v571: حركة ناعمة بين الشاشات — بتتفعّل بس لما الشاشة نفسها تتغيّر، مش مع كل رسمة.
+       مهم: مفيش أي حاجة بتشتغل وقت الكتابة (شاشة الجرد) — نفس الشاشة = مفيش حركة. */
+    const _vfxChanged_=(_lastViewFx_!==state.view);_lastViewFx_=state.view;
+    if(_vfxChanged_){app.classList.remove('vfx');void app.offsetWidth;app.classList.add('vfx');
+      const _vfxDone_=ev=>{if(ev.animationName==='viewin571'){app.classList.remove('vfx');app.removeEventListener('animationend',_vfxDone_);}};
+      app.addEventListener('animationend',_vfxDone_);}
     app.innerHTML = renderHeader() + banner + renderCartFab_() + view + renderBottomNav_() + renderDiagModal() + renderWarehouseModal() + renderStockModal() + renderCatalogUploadModal() + renderCartReviewModal() + renderOrderPreviewModal_() + renderAdminOrderPreview_() + renderArchiveModal_() + renderArchivePreview_() + renderDupNotice_() + renderMergeAskModal() + renderNewOrdersPopup() + renderPreviewModal() + renderSheetPicker_() + renderFilesPanel_() + renderPriceAskModal_() + renderReauthModal() + renderHideConfirmModal_() + renderAskModal_() + renderGlobalError();
     if(state.view==='shortage'){ requestAnimationFrame(function(){ shqStickyTop_(); shqBottomOffset_(); }); if(!window.__shqScrollHook){ window.__shqScrollHook=true; window.addEventListener('scroll', function(){ if(state.view==='shortage') shqStickyTop_(); }, {passive:true}); window.addEventListener('resize', function(){ if(state.view==='shortage') shqBottomOffset_(); }); } }
     bindEvents();
