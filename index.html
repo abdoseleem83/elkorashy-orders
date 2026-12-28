@@ -3108,7 +3108,7 @@ async function ensurePdfFonts_(){
 }
 // بتحسب عدد الصفحات مقدمًا من ارتفاع الصورة، عشان نقدر نكتب "صفحة X من Y"
 // من غير ما نحتاج نلف على المستند مرتين.
-const APP_BUILD = 'v579';   // v578: خانات الكميات بتقبل العلامة العشرية (162.4 · ٤٫٥) في الجرد والنواقص — v577: العجز والزيادة جنب بعض جوه كل مجموعة دايمًا + كل المجموعات ورا بعض من غير صفحة فاضية — v576: نتيجة الجرد ٤ أعمدة (شيلنا اللون) والعجز جنب الزيادة في نصين على ورقة التصدير لما العددين قريبين — v575: نتيجة الجرد من غير عمودَي «الوحدة» و«المجموعة» ومسافة صفوف أقل (ورقة A4 تشيل صفوف أكتر) — v574: سطر الإجمالي تحت زراير التصدير بقى سطر كامل لوحده بأجزاء معزولة (مايتفرقعش) — v573: الجرد بالوحدة الصغيرة بس — الكبيرة اتشالت من الشاشة والتصدير والإكسل والأرشيف والإجماليات، والفرق رقم واحد بإشارته ولونه — v572: المزامنة تبدأ لوحدها عند فتح الجرد/الرجوع للواجهة + شريط صادق + توحيد المخازن بالاسم — v570: الزيادة «+» أخضر والعجز «−» أحمر في نتيجة الجرد والتصدير — v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
+const APP_BUILD = 'v580';   // v580: التحديث بضغطة واحدة بيجيب آخر نسخة مهما كان عدد النسخ اللي نزلت — النسخة بتتأكد من GitHub API مش من كاش Pages اللي بيتجاهل «?_v=»، والسلة/الطلب المفتوح بيرجعوا لوحدهم بعد التحديث، والـSW مايرجّعش نسخة أقدم من اللي على الجهاز — v578: خانات الكميات بتقبل العلامة العشرية (162.4 · ٤٫٥) في الجرد والنواقص — v577: العجز والزيادة جنب بعض جوه كل مجموعة دايمًا + كل المجموعات ورا بعض من غير صفحة فاضية — v576: نتيجة الجرد ٤ أعمدة (شيلنا اللون) والعجز جنب الزيادة في نصين على ورقة التصدير لما العددين قريبين — v575: نتيجة الجرد من غير عمودَي «الوحدة» و«المجموعة» ومسافة صفوف أقل (ورقة A4 تشيل صفوف أكتر) — v574: سطر الإجمالي تحت زراير التصدير بقى سطر كامل لوحده بأجزاء معزولة (مايتفرقعش) — v573: الجرد بالوحدة الصغيرة بس — الكبيرة اتشالت من الشاشة والتصدير والإكسل والأرشيف والإجماليات، والفرق رقم واحد بإشارته ولونه — v572: المزامنة تبدأ لوحدها عند فتح الجرد/الرجوع للواجهة + شريط صادق + توحيد المخازن بالاسم — v570: الزيادة «+» أخضر والعجز «−» أحمر في نتيجة الجرد والتصدير — v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -16746,6 +16746,164 @@ function dismissInstallBanner(){
   render();
 }
 
+// ===== v580: ضغطة تحديث واحدة تجيب آخر نسخة مهما كان عدد النسخ اللي نزلت =====
+// السبب: كاش GitHub Pages بيتجاهل الجزء اللي بعد «؟» في الرابط (مش جزء من مفتاح
+// الكاش) وبيخزّن كل ملف ١٠ دقايق من غير ما يتفضّى مع كل رفع. يعني «?_v=...» و
+// «sw.js?v=...» مابيتخطوش الكاش خالص، وكل ضغطة كانت بتاخد النسخة اللي الكاش
+// لقطها في اللحظة دي — فكل نسخة كانت بتطلب ضغطة لوحدها.
+// الحل: نعرف آخر نسخة من مصدر مابيتكاشش (GitHub API، ولو فشل: نفس الملف من مسار
+// فيه شرطة زيادة = مفتاح كاش جديد)، وبعدها نفضل نسأل المسار الرسمي لحد ما يوصل
+// للنسخة دي، وبعدها نفضّى الكاش ونعمل reload مرة واحدة. المسودة بتتحفظ قبل
+// الـreload وبترجع لوحدها بعده، فالطلب المفتوح والسلة مايضيعوش.
+const UPD_DONE580 = 'elk_upd_done580';     // النسخة اللي التحديث خلّص عليها (بنعرضها بعد الـreload)
+const UPD_TARGET580 = 'elk_upd_target580'; // النسخة اللي التحديث رايحلها
+let updRunning580 = false;
+
+function num580_(b){ return parseInt(String(b||'').replace(/\D/g,''),10) || 0; }
+function ar580_(b){ return String(b||'').replace(/\D/g,'').replace(/\d/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
+function sleep580_(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+function baseDir580_(){
+  try{ var p=location.pathname; var i=p.lastIndexOf('/'); return p.slice(0,i+1) || '/'; }catch(e){ return '/'; }
+}
+// نفس index.html بس من مسار فيه شرطات زيادة (//index.html) — مفتاح كاش جديد عند
+// Pages فبيرجع من الأصل على طول. ده اللي بيعرفنا النسخة الحقيقية على السيرفر.
+async function freshHtml580_(){
+  var dir = baseDir580_();
+  for(var i=1;i<=4;i++){
+    try{
+      var r = await fetch(location.origin + dir + new Array(i+1).join('/') + 'index.html', {cache:'no-store'});
+      if(r && r.ok){
+        var t = await r.text();
+        if(/APP_BUILD\s*=\s*'v\d+'/.test(t)) return t;
+      }
+    }catch(e){}
+  }
+  return '';
+}
+async function latestBuild580_(){
+  // ١) GitHub API — مالوش علاقة بكاش الصفحات، بيرجّع آخر كوميت في ثانية
+  try{
+    var r = await fetch('https://api.github.com/repos/abdoseleem83/elkorashy-orders/commits?path=index.html&per_page=1', {cache:'no-store'});
+    if(r && r.ok){
+      var d = await r.json();
+      var m = /v(\d+)/.exec((d && d[0] && d[0].commit && d[0].commit.message) || '');
+      if(m) return 'v' + m[1];
+    }
+  }catch(e){}
+  // ٢) نفس الملف من المسار اللي فيه شرطة زيادة
+  try{
+    var m2 = /APP_BUILD\s*=\s*'v(\d+)'/.exec(await freshHtml580_());
+    if(m2) return 'v' + m2[1];
+  }catch(e){}
+  return '';
+}
+function updProg580_(msg){
+  try{
+    var el=document.getElementById('updProg580');
+    if(!msg){ if(el) el.parentNode.removeChild(el); return; }
+    if(!el){
+      el=document.createElement('div'); el.id='updProg580'; el.setAttribute('dir','rtl');
+      el.style.cssText='position:fixed;left:8px;right:8px;bottom:14px;z-index:2147483000;display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:12px;background:linear-gradient(135deg,#1d4ed8,#2563eb 60%,#3b82f6);color:#fff;font-size:13px;font-weight:800;line-height:1.6;box-shadow:0 8px 24px rgba(29,78,216,.45)';
+      el.innerHTML='<span class="updspin580" style="flex:0 0 auto;width:16px;height:16px;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;display:inline-block"></span><span id="updProgTxt580" style="flex:1;min-width:0"></span>';
+      if(!document.getElementById('updSpinCss580')){
+        var st=document.createElement('style'); st.id='updSpinCss580';
+        st.textContent='@keyframes updspin580{to{transform:rotate(360deg)}}.updspin580{animation:updspin580 .9s linear infinite}@media (prefers-reduced-motion: reduce){.updspin580{animation:none}}';
+        document.head.appendChild(st);
+      }
+      document.body.appendChild(el);
+    }
+    var t=el.querySelector('#updProgTxt580'); if(t) t.textContent=msg;
+  }catch(e){}
+}
+// بيفضل يسأل المسار الرسمي لحد ما يوصل للنسخة المطلوبة (الكاش بيتجدد لوحده)
+async function waitBuild580_(target, ms){
+  var end = Date.now() + ms;
+  while(Date.now() < end){
+    updProg580_('بنجيب آخر نسخة ' + ar580_(target) + '… النسخ اللي نزلت ورا بعض بتتجاب مرة واحدة');
+    try{
+      var q = '?_=' + Date.now();
+      var res = await Promise.all([
+        fetch('./index.html'+q, {cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).catch(function(){ return ''; }),
+        fetch('./sw.js'+q, {cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).catch(function(){ return ''; })
+      ]);
+      var hb = (/APP_BUILD\s*=\s*'v(\d+)'/.exec(res[0]||'')||[])[1];
+      var sb = (/CACHE_VERSION\s*=\s*'v(\d+)'/.exec(res[1]||'')||[])[1];
+      if(hb && sb && num580_(hb)>=num580_(target) && num580_(sb)>=num580_(target)) return true;
+    }catch(e){}
+    await sleep580_(4000);
+  }
+  return false;
+}
+async function applyUpdate580_(target){
+  try{ saveDraftNow362_(); }catch(e){}   // السلة والطلب المفتوح قبل أي reload
+  updProg580_('بيحدّث وبيجهّز النسخة الجديدة…');
+  /* الكاش القديم بيتشال لوحده لما الـservice worker الجديد يشتغل (activate)،
+     وسايبين آخر نسخة متخزنة عشان لو الكاش رجّع نسخة أقدم نخدم الأحدث. */
+  try{ localStorage.setItem(UPD_DONE580, target); }catch(e){}
+  try{ sessionStorage.removeItem('elk_sw_autoreload'); sessionStorage.removeItem('elk_sw_reloaded'); }catch(e){}
+  setTimeout(function(){ try{ location.reload(); }catch(e){} }, 500);
+}
+// لو الكاش اتأخر أكتر من ٥ دقايق: بنكمّل لوحدنا في الخلفية من غير ضغطة تانية
+function watchUpdate580_(target){
+  updProg580_('النسخة ' + ar580_(target) + ' نزلت ولسه بتوصل للكاش — التطبيق هيكمّل لوحده. تقدر تكمّل شغلك عادي.');
+  var tries = 0;
+  var t = setInterval(async function(){
+    tries++;
+    if(tries > 90){ clearInterval(t); updProg580_(''); return; }   // ساعة وبعدها بطل
+    if(updateBlocked360_() || (state && state.submitting)) return;  // مستنى يقفل النافذة/يخلّص
+    if(await waitBuild580_(target, 1)){ clearInterval(t); applyUpdate580_(target); }
+  }, 20000);
+}
+async function oneClickUpdate580_(){
+  if(updRunning580) return;
+  if(state && state.submitting){ showToast('استنى الطلب يتسجّل الأول وبعدين حدّث', 5000); return; }
+  updRunning580 = true;
+  try{
+    var bar = document.getElementById('updBar360'); if(bar) bar.style.display='none';
+    updProg580_('بندوّر على آخر نسخة…');
+    var target = await latestBuild580_();
+    if(!target){
+      updProg580_('');
+      showToast('مش قادر أوصل لآخر نسخة دلوقتي — اتأكد من النت وجرّب تاني', 6000);
+      return;
+    }
+    if(num580_(target) <= num580_(APP_BUILD)){
+      updProg580_('');
+      showToast('انت على آخر نسخة — الإصدار ' + ar580_(APP_BUILD), 5000);
+      return;
+    }
+    try{ saveDraftNow362_(); }catch(e){}
+    try{ localStorage.setItem(UPD_TARGET580, target); }catch(e){}
+    if(await waitBuild580_(target, 5*60*1000)) applyUpdate580_(target);
+    else watchUpdate580_(target);
+  }catch(e){
+    updProg580_('');
+    showToast('حصلت مشكلة في التحديث — جرّب تاني', 6000);
+  } finally { updRunning580 = false; }
+}
+// بعد الـreload: نقول النسخة اللي بقى عليها ونرجّع السلة/الطلب المفتوح زي ما هو
+function finishUpdate580_(){
+  try{
+    var done = localStorage.getItem(UPD_DONE580);
+    if(!done) return;
+    if(num580_(done) > num580_(APP_BUILD)) return;   // لسه على نسخة أقدم — العلامة تفضل
+    localStorage.removeItem(UPD_DONE580);
+    localStorage.removeItem(UPD_TARGET580);
+    try{ localStorage.setItem('elk_upd_settled580', String(Date.now() + 120000)); }catch(e){}
+    try{ if(window.__swReg580 && window.__swReg580.waiting) window.__swReg580.waiting.postMessage({type:'SKIP_WAITING'}); }catch(e){}
+    updProg580_('');
+    setTimeout(function(){
+      showToast('✓ التحديث خلص — انت على الإصدار ' + ar580_(APP_BUILD), 7000);
+      try{
+        if(!(state.cart && state.cart.length)){
+          var d = getStoredDraft();
+          if(d && Array.isArray(d.cart) && d.cart.length){ state.pendingDraft = d; resumeDraft(); }
+        }
+      }catch(e){}
+    }, 900);
+  }catch(e){}
+}
+
 if('serviceWorker' in navigator){
   let swReg = null;
 
@@ -16762,6 +16920,7 @@ if('serviceWorker' in navigator){
     // لما نرفع تحديث فعلي، ويفضل ثابت طول ما النسخة هي هي.
     navigator.serviceWorker.register('sw.js?v=' + APP_BUILD, { updateViaCache: 'none' }).then(reg=>{
       swReg = reg;
+      try{ window.__swReg580 = reg; }catch(e){}
       wireUpdateBar371_(reg);
       reg.update().then(()=>{
         /* v512: لو التطبيق اتفتح من جديد ومفيش شغل مفتوح، النسخة الجديدة تتنفذ
@@ -16863,7 +17022,9 @@ function autoUpdate394_(why){
   // v411: بقى مفيش تحديث تلقائي خالص — التحديث بيحصل بضغطة الموزّع بس.
   // لو عدّى التحديث مرتين، بنجبره بشاشة مش بتتقفل.
   try{
-    const guard = openWorkGuard_();
+    let guard = openWorkGuard_();
+    /* v580: السلة مابقتش تمنع التحديث — المسودة بتتحفظ قبل الـreload وبترجع بعده */
+    if(/السلة/.test(guard)) guard = '';
     if(updSkips411_() >= 2){ forceUpdate411_(); return; }
     showUpdateBar360_(guard || '');
   }catch(e){}
@@ -16888,9 +17049,8 @@ function forceUpdate411_(){
     document.body.appendChild(el);
     el.querySelector('#updForceBtn411').onclick=function(){
       updResetSkips411_();
-      try{ sessionStorage.setItem('elk_sw_reloaded', APP_BUILD); }catch(e){}
-      try{ showToast('بيتحدث التطبيق…',2500); }catch(e){}
-      setTimeout(function(){ window.location.reload(); },350);
+      try{ el.parentNode.removeChild(el); }catch(e){}
+      oneClickUpdate580_();   // v580: نفس الضغطة الواحدة
     };
   }catch(e){}
 }
@@ -16932,8 +17092,27 @@ function wireUpdateBar371_(reg){
     });
   }catch(e){}
 }
+// v580: بعد ما التطبيق يبقى على النسخة الجديدة، ممكن يفضل service worker أقدم
+// «منتظر» — الشريط بتاعه كان بيطلع على طول بعد التحديث ويوهّم إن فيه تحديث تاني.
+// بنقارن رقم النسخة اللي في رابط الـSW المنتظر بنسخة الصفحة: لو أقدم، مانعرضش.
+function staleWaiting580_(){
+  try{
+    const reg = window.__swReg580;
+    if(!reg || !reg.waiting) return false;
+    const m = /[?&]v=v?(\d+)/.exec(reg.waiting.scriptURL || '');
+    if(!m) return false;
+    return (parseInt(m[1],10) || 0) < num580_(APP_BUILD);
+  }catch(e){ return false; }
+}
 function showUpdateBar360_(reason){
   try{
+    if(staleWaiting580_()) return;
+    /* v580: أول دقيقتين بعد ما التحديث يخلص، الشريط بيتكتم — الـSW الجديد بيكون
+       لسه بيثبت والمستخدم لسه شايف «اتحدّث للإصدار ٥٨٥»، فمش منطقي نقوله تاني. */
+    try{
+      const settled = parseInt(localStorage.getItem('elk_upd_settled580')||'0',10)||0;
+      if(settled && Date.now() < settled) return;
+    }catch(e){}
     let el=document.getElementById('updBar360');
     if(el){
       el.style.display='flex';
@@ -16962,9 +17141,7 @@ function showUpdateBar360_(reason){
       const why=updateBlocked360_();
       if(why){ showToast(why,6000); return; }
       updResetSkips411_();
-      try{ sessionStorage.setItem('elk_sw_reloaded', APP_BUILD); }catch(e){}
-      showToast('بيتحدث التطبيق…',2500);
-      setTimeout(function(){ window.location.reload(); },350);
+      oneClickUpdate580_();   // v580: ضغطة واحدة بتجيب آخر نسخة مهما كان عددها
     };
     el.querySelector('#updClose360').onclick=function(){
       const n = updBumpSkip411_();
@@ -17007,7 +17184,7 @@ preloadLogo_().then(()=>{ if(LOGO_DATA_URI) render(); });
 requestPersist358_();
 recoverDraftCheck363_();
 checkServerVersion_();
-loadCatalog().then(()=>{ checkForResumableDraft(); render(); });
+loadCatalog().then(()=>{ checkForResumableDraft(); finishUpdate580_(); render(); });
 render();
 if(state.adminUnlocked && getAdminToken()) startAdminPoll_();
 
