@@ -1150,27 +1150,28 @@ button.mini2027{cursor:pointer;}
 .sh-row.unav .sh-cname small{color:#C02626!important;font-weight:900;}
 .sh-row.unav .sh-cdot{background:#E11D48!important;border-color:#B91C1C!important;box-shadow:none!important;}
 .sh-row.pick{box-shadow:inset 0 0 0 2px var(--blue-150)}
-/* v582: ورقة الصنف — سطر واحد مضغوط لكل لون: لون · اسم · حالة · سعر · وحدة · − كمية + · «ضيف» */
-body .sh-row{display:flex!important;flex-wrap:nowrap;padding:4px 6px;gap:4px;border-radius:12px;align-items:center}
-.sh-row+.sh-row{margin-top:4px}
-body .sh-row .sh-ctl{display:flex!important;flex-wrap:nowrap;align-items:center;gap:3px;margin-top:0;width:auto!important;grid-column:auto!important}
-body .sh-row .sh-ctl .sh-add{flex:0 0 auto;min-width:0!important}
-body .sh-row .sh-cname{flex-direction:row;align-items:center;gap:5px;min-width:0}
-body .sh-row .sh-cname b{font-size:12px;flex:0 1 auto;min-width:44px}
-body .sh-row .sh-meta{gap:4px;flex-wrap:nowrap;min-width:0}
-body .sh-row .sh-state{font-size:8.5px;padding:1px 5px;line-height:13px;white-space:nowrap;flex:0 0 auto}
-body .sh-row .sh-meta small{font-size:9px}
-body .sh-row .sh-price{flex:0 0 auto;font-size:10.5px;white-space:nowrap}
-body .sh-row .sh-price em{font-size:8.5px;display:none}
-body .sh-row .sh-pm{flex:0 0 26px;width:26px;height:26px;font-size:15px;border-radius:8px}
-body .sh-row .sh-qin{flex:0 0 34px;width:34px;height:26px;font-size:12px;border-radius:8px;padding:0!important;text-align:center}
-body .sh-row .sh-unit{height:26px;padding:0 4px;font-size:9px;min-width:0;border-radius:8px}
-body .sh-row .sh-add{min-width:0!important;height:26px;padding:0 6px;font-size:9.5px;border-radius:8px}
-body .sh-row .sh-units{gap:2px}
-body .sh-row .sh-unit{min-width:0!important;padding:0 4px!important}
-body .sh-row .sh-cdot{width:15px;height:15px}
-/* v582: زر +/− في السطر بنفس الشكل الهادي — «ضيف» هو الزرار الملوّن الوحيد */
+/* v583: ورقة الصنف — سطرين مضغوطين لكل لون، خط أكبر وشارة الحالة كلمة كاملة */
+body .sh-row{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:7px 9px;padding:9px 10px;border-radius:14px}
+.sh-row+.sh-row{margin-top:6px}
+body .sh-row .sh-cdot{grid-column:1;grid-row:1;width:22px;height:22px;border-radius:7px}
+body .sh-row .sh-cname{grid-column:2;grid-row:1;flex-direction:row;align-items:center;gap:7px;min-width:0;overflow:visible}
+body .sh-row .sh-cname b{font-size:15px;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+body .sh-row .sh-meta{flex:0 0 auto;flex-wrap:nowrap;gap:5px;min-width:0;overflow:visible}
+body .sh-row .sh-state{font-size:10.5px;padding:3px 7px;line-height:15px;white-space:nowrap;flex:0 0 auto}
+body .sh-row .sh-meta small{font-size:9.5px;white-space:nowrap;flex:0 0 auto}
+body .sh-row .sh-price{grid-column:3;grid-row:1;flex:0 0 auto;font-size:13.5px;white-space:nowrap}
+body .sh-row .sh-price em{display:inline;font-size:9.5px}
+body .sh-row .sh-ctl{grid-column:1/-1;grid-row:2;display:flex!important;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:6px;margin-top:0;width:100%!important}
+body .sh-row .sh-units{gap:5px;flex:0 0 auto}
+body .sh-row .sh-unit{height:40px;padding:0 10px!important;font-size:11.5px;min-width:0!important;border-radius:11px}
+body .sh-row .sh-pm{flex:0 0 40px;width:40px;height:40px;font-size:22px;border-radius:11px}
+body .sh-row .sh-qin{flex:0 0 50px;width:50px;height:40px;font-size:16px;border-radius:11px;padding:0!important;text-align:center}
+body .sh-row .sh-add{flex:0 0 92px;min-width:92px!important;height:40px;padding:0 10px;font-size:13.5px;border-radius:11px}
+/* زر +/− هادي و«ضيف» هو الزرار الملوّن الوحيد */
 body .sh-row .sh-pm.plus{background:#EFF3FA!important;color:#123C86!important;box-shadow:none!important}
+/* شريحة «غير متوفر» أوضح للمس */
+.sh-offchip{padding:13px 14px;font-size:14px}
+.sh-offchip b{font-size:13px;line-height:22px;padding:0 8px}
 /* v581: الألوان غير المتوفرة بقت شريحة مضغوطة قابلة للفتح (علامة حمرا + سهم بيتقلب) */
 .sh-offwrap{margin-top:10px;border:1px solid #EAD6D6;background:#FFF8F8;border-radius:14px;overflow:hidden}
 .sh-offchip{width:100%;display:flex;align-items:center;gap:9px;padding:11px 13px;background:transparent;border:0;font:inherit;font-size:13px;font-weight:800;color:#8A1F1F;cursor:pointer;text-align:right}
@@ -3138,7 +3139,7 @@ async function ensurePdfFonts_(){
 }
 // بتحسب عدد الصفحات مقدمًا من ارتفاع الصورة، عشان نقدر نكتب "صفحة X من Y"
 // من غير ما نحتاج نلف على المستند مرتين.
-const APP_BUILD = 'v582';   // v582: سطر واحد مضغوط لكل لون متاح (لون · اسم · حالة · سعر · وحدة · − كمية + · «ضيف») من غير خطوة «اختار اللون» — v581: ورقة الصنف — الألوان غير المتوفرة بقت شريحة مضغوطة (علامة حمرا + سهم بيتقلب، فتح وقفل بحركة) بدل صفوف كبيرة، والكمية بتقبل كسر   // v580: التحديث بضغطة واحدة بيجيب آخر نسخة مهما كان عدد النسخ اللي نزلت — النسخة بتتأكد من GitHub API مش من كاش Pages اللي بيتجاهل «?_v=»، والسلة/الطلب المفتوح بيرجعوا لوحدهم بعد التحديث، والـSW مايرجّعش نسخة أقدم من اللي على الجهاز — v578: خانات الكميات بتقبل العلامة العشرية (162.4 · ٤٫٥) في الجرد والنواقص — v577: العجز والزيادة جنب بعض جوه كل مجموعة دايمًا + كل المجموعات ورا بعض من غير صفحة فاضية — v576: نتيجة الجرد ٤ أعمدة (شيلنا اللون) والعجز جنب الزيادة في نصين على ورقة التصدير لما العددين قريبين — v575: نتيجة الجرد من غير عمودَي «الوحدة» و«المجموعة» ومسافة صفوف أقل (ورقة A4 تشيل صفوف أكتر) — v574: سطر الإجمالي تحت زراير التصدير بقى سطر كامل لوحده بأجزاء معزولة (مايتفرقعش) — v573: الجرد بالوحدة الصغيرة بس — الكبيرة اتشالت من الشاشة والتصدير والإكسل والأرشيف والإجماليات، والفرق رقم واحد بإشارته ولونه — v572: المزامنة تبدأ لوحدها عند فتح الجرد/الرجوع للواجهة + شريط صادق + توحيد المخازن بالاسم — v570: الزيادة «+» أخضر والعجز «−» أحمر في نتيجة الجرد والتصدير — v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
+const APP_BUILD = 'v583';   // v582: سطر واحد مضغوط لكل لون متاح (لون · اسم · حالة · سعر · وحدة · − كمية + · «ضيف») من غير خطوة «اختار اللون» — v581: ورقة الصنف — الألوان غير المتوفرة بقت شريحة مضغوطة (علامة حمرا + سهم بيتقلب، فتح وقفل بحركة) بدل صفوف كبيرة، والكمية بتقبل كسر   // v580: التحديث بضغطة واحدة بيجيب آخر نسخة مهما كان عدد النسخ اللي نزلت — النسخة بتتأكد من GitHub API مش من كاش Pages اللي بيتجاهل «?_v=»، والسلة/الطلب المفتوح بيرجعوا لوحدهم بعد التحديث، والـSW مايرجّعش نسخة أقدم من اللي على الجهاز — v578: خانات الكميات بتقبل العلامة العشرية (162.4 · ٤٫٥) في الجرد والنواقص — v577: العجز والزيادة جنب بعض جوه كل مجموعة دايمًا + كل المجموعات ورا بعض من غير صفحة فاضية — v576: نتيجة الجرد ٤ أعمدة (شيلنا اللون) والعجز جنب الزيادة في نصين على ورقة التصدير لما العددين قريبين — v575: نتيجة الجرد من غير عمودَي «الوحدة» و«المجموعة» ومسافة صفوف أقل (ورقة A4 تشيل صفوف أكتر) — v574: سطر الإجمالي تحت زراير التصدير بقى سطر كامل لوحده بأجزاء معزولة (مايتفرقعش) — v573: الجرد بالوحدة الصغيرة بس — الكبيرة اتشالت من الشاشة والتصدير والإكسل والأرشيف والإجماليات، والفرق رقم واحد بإشارته ولونه — v572: المزامنة تبدأ لوحدها عند فتح الجرد/الرجوع للواجهة + شريط صادق + توحيد المخازن بالاسم — v570: الزيادة «+» أخضر والعجز «−» أحمر في نتيجة الجرد والتصدير — v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -9921,7 +9922,7 @@ function renderProductSheet_(s, moveChip=''){
     const ctl = (stepper || units || tail) ? `<span class="sh-ctl">${units}${stepper}${tail}</span>` : '';
     return { off: (dead || stockOut), html: `<div class="sh-row ${blocked?'off unav':(stockOut?'unav':'')} ${q>0?'pick':''}" ${rowAct}>${dot}
       <span class="sh-cname"><b title="${esc(c||n)}">${esc(c||n)}</b>
-        <span class="sh-meta">${statusTxt?`<em class="sh-state ${statusCls}">${esc(statusTxt)}</em>`:''}${stTxt&&stTxt!==statusTxt?`<small>${esc(stTxt)}</small>`:''}${eq}</span></span>
+        <span class="sh-meta">${(stTxt||statusTxt)?`<em class="sh-state ${statusCls}">${esc(stTxt||statusTxt)}</em>`:''}${eq}</span></span>
       ${priceHtml}${ctl}</div>` };
   });
   const availHtml = rowParts.filter(x=>!x.off).map(x=>x.html).join('');
