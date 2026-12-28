@@ -3092,7 +3092,7 @@ async function ensurePdfFonts_(){
 }
 // بتحسب عدد الصفحات مقدمًا من ارتفاع الصورة، عشان نقدر نكتب "صفحة X من Y"
 // من غير ما نحتاج نلف على المستند مرتين.
-const APP_BUILD = 'v564';   // v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
+const APP_BUILD = 'v565';   // v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -11422,6 +11422,7 @@ function tryRestoreInvScreen_(){
     if(typeof s.hideZero === 'boolean') invSetHideZero_(s.hideZero);
     state.view = 'inv';
     const y = Number(s.scrollY)||0;
+    window.__invRestoreY_ = y;   // v565: نحتفظ بالموضع عشان لو حاجب التثبيت كان مغطي الشاشة نرجّعه بعد ما يتشال
     [80, 700, 1800].forEach(function(ms){
       setTimeout(function(){
         try{
@@ -11430,6 +11431,18 @@ function tryRestoreInvScreen_(){
           scrollTo_(y);
           setTimeout(function(){ try{ if(state.view==='inv') scrollTo_(y); }catch(e){} }, 130);
         }catch(e){}
+      }, ms);
+    });
+  }catch(e){}
+}
+/* v565: لو الشاشة كانت متغطية بحاجب التثبيت وقت الاسترجاع، التمرير مابيلحقش.
+   بنرجّع الموضع تاني أول ما الحاجب يتشال. */
+function reapplyInvRestoreScroll_(){
+  try{
+    const y = Number(window.__invRestoreY_||0); if(!y) return;
+    [60, 400, 900].forEach(function(ms){
+      setTimeout(function(){
+        try{ if(state && state.view==='inv') scrollTo_(y); }catch(e){}
       }, ms);
     });
   }catch(e){}
@@ -16431,7 +16444,7 @@ async function onActionInner(act, el){
     case 'refresh-orders': loadOrders(); showToast('جارٍ التحديث...'); break;
     case 'install-app': installApp(); break;
     case 'dismiss-install': dismissInstallBanner(); break;
-    case 'bypass-install': state.installGateBypassed = true; render(); break;
+    case 'bypass-install': state.installGateBypassed = true; render(); try{ reapplyInvRestoreScroll_(); }catch(e){} break;
   }
 }
 
