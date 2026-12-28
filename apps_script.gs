@@ -11,7 +11,7 @@
 //
 // أول مرة بس: شغّل setupWizard() ثم installTriggers() من محرر Apps Script.
 
-const APP_VERSION = 'v366';
+const APP_VERSION = 'v367';
 
 const SHEET_NAME = 'Orders';
 const CATALOG_SHEET_NAME = 'الأصناف';
@@ -1191,7 +1191,10 @@ function purgeDoneOrders_() {
     lock.releaseLock();
   }
 }
-function purgeDoneOrdersTrigger_() { try { purgeDoneOrders_(); } catch (e) { logError_ && logError_(e); } }
+function purgeDoneOrdersTrigger_() {
+  try { purgeDoneOrders_(); } catch (e) { logError_ && logError_(e); }
+  purgeOldArchiveGuard_();   // v367: مسح الأرشيف الأقدم من يومين (مرة كل ساعة كحد أقصى)
+}
 // شبكة أمان: كل ما الأدمن يحمّل الطلبات — بس لو عدّى ٥ دقايق على آخر فحص
 function lazyPurgeDone_() {
   try {
@@ -2639,4 +2642,159 @@ function findRecentDuplicate_(sheet, username, items, excludeId) {
     if (!best || ts > best.ts) best = { ts: ts, orderNo: String(r[COL_ORDERNO - 1] == null ? '' : r[COL_ORDERNO - 1]), id: id };
   }
   return best;
+}
+
+/* ═══ v367: مسح الأرشيف بعد يومين ══════════════════════════════════════
+   صف الأرشيف بيتشال تلقائي بعد ٤٨ ساعة من وقت الأرشفة.
+   قواعد الأمان:
+   • الصفوف القديمة (الصيغة القديمة اللي مالهاش «وقت الأرشفة») مستثناة دايمًا
+     — عمرها ما بتتمسح أوتوماتيك، عشان مفيش تاريخ نعتمد عليه.
+   • أي صف تاريخه مش مفهوم، أو تاريخه في المستقبل، بيتخطّى وما بيتمسحش.
+   • قبل الحذف بيتكتب سطر خفيف في تبويب «سجل مسح الأرشيف» (من غير أصناف)
+     عشان يفضل أثر للي اتشال.
+   • المسح بيتشغّل مع فحص الطلبات المنفَّذة (كل دقيقة) بس محمي بكاش ساعة،
+     يعني أقصى حاجة مرة كل ساعة.
+   ═══════════════════════════════════════════════════════════════════════ */
+const ARCHIVE_TTL_MS_ = 2 * 24 * 60 * 60 * 1000;   // يومين
+const ARCHIVE_PURGE_LOG_SHEET_ = 'سجل مسح الأرشيف';
+const ARCHIVE_PURGE_LOG_MAX_ = 2000;               // مايكبرش بلا نهاية
+const ARCHIVE_PURGE_GUARD_KEY_ = 'archPurgeAt';
+const ARCHIVE_PURGE_GUARD_SEC_ = 3600;
+
+// بيرجّع وقت الأرشفة بالمللي، أو null لو مفيش تاريخ مفهوم
+function archiveStampMs_(v) {
+  if (v instanceof Date) { const t = v.getTime(); return isFinite(t) ? t : null; }
+  const s = String(v == null ? '' : v).trim();
+  if (!s) return null;
+  // الأرشيف بيتكتب M/D/YYYY (زي ما archiveRows_ بيكتب Date) — ومعاه وقت لو موجود
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(s);
+  if (!m) return null;
+  const a = +m[1], b = +m[2], y = +m[3];
+  const hh = +(m[4] || 0), mi = +(m[5] || 0), ss = +(m[6] || 0);
+  if (!(a >= 1 && a <= 12 && b >= 1 && b <= 31 && y >= 2000 && y <= 2100)) return null;
+  const d = new Date(y, a - 1, b, hh, mi, ss);
+  if (isNaN(d.getTime())) return null;
+  if (d.getMonth() !== a - 1 || d.getDate() !== b) return null;   // يوم مش موجود
+  return d.getTime();
+}
+
+function archivePurgeLogSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(ARCHIVE_PURGE_LOG_SHEET_);
+  if (!sh) {
+    sh = ss.insertSheet(ARCHIVE_PURGE_LOG_SHEET_);
+    sh.appendRow(['وقت المسح', 'رقم الطلب', 'تاريخ الطلب', 'الموزع', 'المنطقة',
+                  'الهاتف', 'المخزن', 'رقم الطلب بالمخزن', 'الحالة', 'سبب الأرشفة']);
+    try { sh.setFrozenRows(1); } catch (e) {}
+  }
+  return sh;
+}
+
+function logArchivedPurge_(rows) {
+  if (!rows || !rows.length) return;
+  try {
+    const sh = archivePurgeLogSheet_();
+    const now = new Date();
+    const out = rows.map(function (row) {
+      const base = archiveRowIsNew_(row) ? row.slice(2) : row.slice(0);
+      const get = function (i) { return base[i - 1] == null ? '' : base[i - 1]; };
+      return [now, String(get(COL_ID)), String(get(COL_TS)), String(get(COL_NAME)),
+              String(get(COL_REGION)), String(get(COL_PHONE)), String(get(COL_WAREHOUSE)),
+              String(get(COL_ORDERNO)), String(get(COL_STATUS)),
+              archiveRowIsNew_(row) ? String(row[1] == null ? '' : row[1]) : ''];
+    });
+    const start = sh.getLastRow() + 1;
+    if (start + out.length - 1 > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), out.length);
+    sh.getRange(start, 1, out.length, 10).setValues(out);
+    const n = sh.getLastRow() - 1;
+    if (n > ARCHIVE_PURGE_LOG_MAX_) sh.deleteRows(2, n - ARCHIVE_PURGE_LOG_MAX_);
+  } catch (e) {
+    logError_ && logError_('archivePurgeLog', e);
+  }
+}
+
+// نسخة كاملة من تبويب الأرشيف في تبويب منفصل — مرة واحدة بس، ومتحقَّق منها
+const ARCHIVE_BACKUP_NAME_ = 'أرشيف احتياطي 28-12-2026';
+function backupArchiveSheetOnce_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const arc = archiveSheet_();
+  if (!arc) return { ok: false, error: 'no-archive' };
+  const existing = ss.getSheetByName(ARCHIVE_BACKUP_NAME_);
+  if (existing) return { ok: true, exists: true, rows: existing.getLastRow(), cols: existing.getLastColumn() };
+  let copy = null;
+  try {
+    copy = arc.copyTo(ss);
+    copy.setName(ARCHIVE_BACKUP_NAME_);
+    const srcRows = arc.getLastRow(), srcCols = Math.max(arc.getLastColumn(), 1);
+    const cpRows = copy.getLastRow(), cpCols = Math.max(copy.getLastColumn(), 1);
+    if (cpRows !== srcRows || cpCols < srcCols) throw new Error('size ' + cpRows + 'x' + cpCols + ' vs ' + srcRows + 'x' + srcCols);
+    const a = JSON.stringify(arc.getRange(1, 1, srcRows, srcCols).getValues());
+    const b = JSON.stringify(copy.getRange(1, 1, srcRows, srcCols).getValues());
+    if (a !== b) throw new Error('values-mismatch');
+    SpreadsheetApp.flush();
+    return { ok: true, created: true, rows: cpRows, cols: cpCols };
+  } catch (e) {
+    try { if (copy) ss.deleteSheet(copy); } catch (x) {}
+    logError_ && logError_('archiveBackup', e);
+    return { ok: false, error: String(e && e.message ? e.message : e) };
+  }
+}
+
+// opts.dryRun = true → يحسب بس ومايمسحش (بيتستخدم في التقارير والاختبار)
+function purgeOldArchiveRows_(opts) {
+  const dry = !!(opts && opts.dryRun);
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return { ok: true, skipped: true };
+  try {
+    const arc = archiveSheet_();
+    if (!arc) return { ok: true, deleted: 0, scanned: 0 };
+    const last = arc.getLastRow();
+    if (last < 2) return { ok: true, deleted: 0, scanned: 0 };
+    const width = Math.max(arc.getLastColumn(), ORDERS_HEADERS.length + 2);
+    const vals = arc.getRange(2, 1, last - 1, width).getValues();
+    const now = Date.now();
+    const toDelete = [], removed = [];
+    let legacy = 0, fromOrderDate = 0, undated = 0, future = 0;
+    for (let i = 0; i < vals.length; i++) {
+      const row = vals[i];
+      const isNew = archiveRowIsNew_(row);
+      let t = isNew ? archiveStampMs_(row[0]) : null;
+      if (!isNew) legacy++;
+      if (!t) {
+        // مفيش تاريخ أرشفة مفهوم → تاريخ الطلب (الصفوف القديمة كلها هنا)
+        const base = isNew ? row.slice(2) : row.slice(0);
+        t = archiveStampMs_(base[COL_TS - 1]);
+        if (t) fromOrderDate++; else undated++;
+      }
+      if (t && t > now + 60000) { future++; continue; }
+      if (t && now - t < ARCHIVE_TTL_MS_) continue;
+      toDelete.push(i + 2);
+      removed.push(row);
+    }
+    const summary = { ok: true, scanned: vals.length, matched: toDelete.length,
+                      legacy: legacy, fromOrderDate: fromOrderDate,
+                      undated: undated, future: future, dryRun: dry };
+    if (!toDelete.length) return summary;
+    if (dry) return summary;
+    const bk = backupArchiveSheetOnce_();
+    if (!bk || bk.ok !== true) { summary.ok = false; summary.error = 'backup-failed'; return summary; }
+    logArchivedPurge_(removed);
+    for (let k = toDelete.length - 1; k >= 0; k--) arc.deleteRow(toDelete[k]);
+    SpreadsheetApp.flush();
+    return summary;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// بيتنادى من فحص الطلبات المنفَّذة — محمي بكاش ساعة
+function purgeOldArchiveGuard_() {
+  try {
+    const cache = CacheService.getScriptCache();
+    if (cache.get(ARCHIVE_PURGE_GUARD_KEY_)) return;
+    cache.put(ARCHIVE_PURGE_GUARD_KEY_, '1', ARCHIVE_PURGE_GUARD_SEC_);
+    purgeOldArchiveRows_();
+  } catch (e) {
+    logError_ && logError_('archivePurge', e);
+  }
 }
