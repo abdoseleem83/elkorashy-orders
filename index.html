@@ -3092,7 +3092,7 @@ async function ensurePdfFonts_(){
 }
 // بتحسب عدد الصفحات مقدمًا من ارتفاع الصورة، عشان نقدر نكتب "صفحة X من Y"
 // من غير ما نحتاج نلف على المستند مرتين.
-const APP_BUILD = 'v561';   // v561: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
+const APP_BUILD = 'v562';   // v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -13221,8 +13221,8 @@ function renderArchiveModal_(){
           ? `<button class="savebtn ghost" style="width:100%;margin-top:8px;min-height:44px;" data-act="arch-more">عرض ${Math.min(20, rows.length - shown.length)} كمان (${shown.length} من ${rows.length})</button>`
           : '');
   }
-  return `<div class="modalbg" data-act="arch-close" style="padding:0;z-index:50;">
-    <div class="previewmodal" data-act="noop" style="max-width:820px;height:100dvh;max-height:100dvh;border-radius:0;display:flex;flex-direction:column;">
+  return `<div class="modalbg" data-act="arch-close" style="padding:0 0 86px;z-index:50;">
+    <div class="previewmodal" data-act="noop" style="max-width:820px;height:calc(100dvh - 86px);max-height:calc(100dvh - 86px);border-radius:14px 14px 0 0;display:flex;flex-direction:column;">
       <div class="previewhead" style="flex:0 0 auto;">
         <span>${ico_('archiveBox',16)} أرشيف الطلبات${rows.length ? ' (' + rows.length + ')' : ''}</span>
         <button class="previewclose" data-act="arch-close">✕</button>
@@ -13249,8 +13249,8 @@ function renderArchivePreview_(){
   } else {
     inner = `<div style="width:${SHEET_W}px;zoom:${z.toFixed(3)};background:#fff;">${orderSheetHTML_(o, {screen:true, factory:true, twoUp: !!(o.items && o.items.length > 16)})}</div>`;
   }
-  return `<div class="modalbg" data-act="arch-preview-close" style="padding:6px;z-index:60;">
-    <div class="previewmodal" data-act="noop" style="max-width:740px;max-height:96dvh;display:flex;flex-direction:column;">
+  return `<div class="modalbg" data-act="arch-preview-close" style="padding:6px 6px 92px;z-index:60;">
+    <div class="previewmodal" data-act="noop" style="max-width:740px;max-height:calc(100dvh - 100px);display:flex;flex-direction:column;">
       <div class="previewhead" style="flex:0 0 auto;">
         <span>${ico_('eyeIcon',16)} ورقة الطلب${(o && o.orderNo) ? ' #' + esc(o.orderNo) : ''}</span>
         <button class="previewclose" data-act="arch-preview-close">✕</button>
