@@ -3092,7 +3092,7 @@ async function ensurePdfFonts_(){
 }
 // بتحسب عدد الصفحات مقدمًا من ارتفاع الصورة، عشان نقدر نكتب "صفحة X من Y"
 // من غير ما نحتاج نلف على المستند مرتين.
-const APP_BUILD = 'v560';   // v560: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
+const APP_BUILD = 'v561';   // v561: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -13222,12 +13222,12 @@ function renderArchiveModal_(){
           : '');
   }
   return `<div class="modalbg" data-act="arch-close" style="padding:0;z-index:50;">
-    <div class="previewmodal" data-act="noop" style="max-width:820px;height:100dvh;max-height:100dvh;border-radius:0;">
-      <div class="previewhead">
+    <div class="previewmodal" data-act="noop" style="max-width:820px;height:100dvh;max-height:100dvh;border-radius:0;display:flex;flex-direction:column;">
+      <div class="previewhead" style="flex:0 0 auto;">
         <span>${ico_('archiveBox',16)} أرشيف الطلبات${rows.length ? ' (' + rows.length + ')' : ''}</span>
         <button class="previewclose" data-act="arch-close">✕</button>
       </div>
-      <div class="previewbody" style="padding:10px;background:var(--bg);">
+      <div class="previewbody" style="flex:1 1 auto;min-height:0;overflow:auto;padding:10px;background:var(--bg);">
         <div style="font-size:12.5px;color:var(--muted);font-weight:700;margin:0 2px 8px;line-height:1.6;">الطلب المنفَّذ بيفضل في «الطلبات الواردة» ٢٤ ساعة، وبعدها بيتنقل هنا تلقائيًا. كل بياناته محفوظة.</div>
         ${body}
       </div>
@@ -13250,13 +13250,13 @@ function renderArchivePreview_(){
     inner = `<div style="width:${SHEET_W}px;zoom:${z.toFixed(3)};background:#fff;">${orderSheetHTML_(o, {screen:true, factory:true, twoUp: !!(o.items && o.items.length > 16)})}</div>`;
   }
   return `<div class="modalbg" data-act="arch-preview-close" style="padding:6px;z-index:60;">
-    <div class="previewmodal" data-act="noop" style="max-width:740px;max-height:96dvh;">
-      <div class="previewhead">
+    <div class="previewmodal" data-act="noop" style="max-width:740px;max-height:96dvh;display:flex;flex-direction:column;">
+      <div class="previewhead" style="flex:0 0 auto;">
         <span>${ico_('eyeIcon',16)} ورقة الطلب${(o && o.orderNo) ? ' #' + esc(o.orderNo) : ''}</span>
         <button class="previewclose" data-act="arch-preview-close">✕</button>
       </div>
-      <div class="previewbody" style="padding:6px;background:#fff;">${inner}</div>
-      <div class="previewfoot" style="display:flex;gap:8px;">
+      <div class="previewbody" style="flex:1 1 auto;min-height:0;overflow:auto;padding:6px;background:#fff;">${inner}</div>
+      <div class="previewfoot" style="flex:0 0 auto;display:flex;gap:8px;">
         ${o ? `<button class="savebtn ghost" style="flex:1;min-height:46px;" data-act="arch-dl" data-kind="image">صورة</button>
                <button class="savebtn ghost" style="flex:1;min-height:46px;" data-act="arch-dl" data-kind="pdf">PDF</button>` : ''}
         <button class="savebtn" style="flex:1;min-height:46px;" data-act="arch-preview-close">قفل</button>
