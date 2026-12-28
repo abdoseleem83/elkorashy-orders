@@ -2105,6 +2105,9 @@ html[data-theme="light"] h1,html[data-theme="light"] h2,html[data-theme="light"]
 .inv-tbl-row .cellnum.neg{color:#B32017;}
 .inv-tbl-row .cellnum.pos{color:#0E6B33;}
 /* v570: نفس الإشارة في الشريط العلوي والأرشيف — غامق للطباعة، فاتح في الوضع الليلي */
+/* v573: سطر الإجمالي تحت زراير التصدير — سطر كامل لوحده، وكل جزء مايتقسمش على سطرين */
+.inv-sumline{flex:1 0 100%;white-space:nowrap;overflow-x:auto;display:block;margin-top:4px;font-weight:800;font-size:12.6px;}
+.inv-sumline span{white-space:nowrap;}
 .inv-sgn-def{color:#B32017;}
 .inv-sgn-exc{color:#0E6B33;}
 html[data-theme="dark"] .inv-tbl-row .cellnum.neg,html[data-theme="dark"] .inv-sgn-def{color:#FF9E96;}
@@ -3104,7 +3107,7 @@ async function ensurePdfFonts_(){
 }
 // بتحسب عدد الصفحات مقدمًا من ارتفاع الصورة، عشان نقدر نكتب "صفحة X من Y"
 // من غير ما نحتاج نلف على المستند مرتين.
-const APP_BUILD = 'v573';   // v573: الجرد بالوحدة الصغيرة بس — الكبيرة اتشالت من الشاشة والتصدير والإكسل والأرشيف والإجماليات، والفرق رقم واحد بإشارته ولونه — v572: المزامنة تبدأ لوحدها عند فتح الجرد/الرجوع للواجهة + شريط صادق + توحيد المخازن بالاسم — v570: الزيادة «+» أخضر والعجز «−» أحمر في نتيجة الجرد والتصدير — v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
+const APP_BUILD = 'v574';   // v574: سطر الإجمالي تحت زراير التصدير بقى سطر كامل لوحده بأجزاء معزولة (مايتفرقعش) — v573: الجرد بالوحدة الصغيرة بس — الكبيرة اتشالت من الشاشة والتصدير والإكسل والأرشيف والإجماليات، والفرق رقم واحد بإشارته ولونه — v572: المزامنة تبدأ لوحدها عند فتح الجرد/الرجوع للواجهة + شريط صادق + توحيد المخازن بالاسم — v570: الزيادة «+» أخضر والعجز «−» أحمر في نتيجة الجرد والتصدير — v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -12340,7 +12343,7 @@ function invExportBarHtml_(model){
     + '<button type="button" class="shq-img" data-act="inv-export-image" '+(b?'disabled':'')+'>'+ico_('imageIcon',14)+'<span>'+(b==='image'?'جارٍ التجهيز…':'صورة')+'</span></button>'
     + '<button type="button" class="shq-img" data-act="inv-export-excel" '+(b?'disabled':'')+'>'+ico_('fileIcon',14)+'<span>'+(b==='excel'?'جارٍ التجهيز…':'Excel')+'</span></button>'
     + (model.__archive ? '' : '<button type="button" class="shq-img inv-archbtn" data-act="inv-archive" '+(b?'disabled':'')+'>'+ico_('archiveIcon',14)+'<span>أرشفة الجرد</span></button>')
-    + '<span class="lbl" style="margin-inline-start:6px;">عجز '+invSignedTag_(-1, invUnitSum_(model.deficits), '', 'b', 'inv-sgn-def')+' · زيادة '+invSignedTag_(1, invExcSum_(model), '', 'b', 'inv-sgn-exc')+'</span>'
+    + '<span class="lbl inv-sumline">عجز <b class="inv-sgn-def">'+invSignedPartsHtml_(invUnitSumSigned_(model.deficits, null, -1))+'</b> · زيادة <b class="inv-sgn-exc">'+invSignedPartsHtml_(invUnitSumSigned_(invExcRows_(model), function(r){ return (r.diff==null)?(Number(r.act)||0):r.diff; }, 1))+'</b></span>'
     + '</div></div>';
 }
 
