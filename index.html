@@ -3108,7 +3108,7 @@ async function ensurePdfFonts_(){
 }
 // بتحسب عدد الصفحات مقدمًا من ارتفاع الصورة، عشان نقدر نكتب "صفحة X من Y"
 // من غير ما نحتاج نلف على المستند مرتين.
-const APP_BUILD = 'v575';   // v575: نتيجة الجرد من غير عمودَي «الوحدة» و«المجموعة» ومسافة صفوف أقل (ورقة A4 تشيل صفوف أكتر) — v574: سطر الإجمالي تحت زراير التصدير بقى سطر كامل لوحده بأجزاء معزولة (مايتفرقعش) — v573: الجرد بالوحدة الصغيرة بس — الكبيرة اتشالت من الشاشة والتصدير والإكسل والأرشيف والإجماليات، والفرق رقم واحد بإشارته ولونه — v572: المزامنة تبدأ لوحدها عند فتح الجرد/الرجوع للواجهة + شريط صادق + توحيد المخازن بالاسم — v570: الزيادة «+» أخضر والعجز «−» أحمر في نتيجة الجرد والتصدير — v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
+const APP_BUILD = 'v576';   // v576: نتيجة الجرد ٤ أعمدة (شيلنا اللون) والعجز جنب الزيادة في نصين على ورقة التصدير لما العددين قريبين — v575: نتيجة الجرد من غير عمودَي «الوحدة» و«المجموعة» ومسافة صفوف أقل (ورقة A4 تشيل صفوف أكتر) — v574: سطر الإجمالي تحت زراير التصدير بقى سطر كامل لوحده بأجزاء معزولة (مايتفرقعش) — v573: الجرد بالوحدة الصغيرة بس — الكبيرة اتشالت من الشاشة والتصدير والإكسل والأرشيف والإجماليات، والفرق رقم واحد بإشارته ولونه — v572: المزامنة تبدأ لوحدها عند فتح الجرد/الرجوع للواجهة + شريط صادق + توحيد المخازن بالاسم — v570: الزيادة «+» أخضر والعجز «−» أحمر في نتيجة الجرد والتصدير — v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -12150,14 +12150,14 @@ function invExportSheetParts_(){
   };
   const rowOne = (r,i,sign)=>'<tr>'
     + '<td style="'+td+';text-align:right;font-weight:700;">'+esc2(r.product||r.name)+'</td>'
-    + '<td style="'+td+'">'+esc2(r.color||'—')+'</td>'
     + pairTd(r.book, r, 'font-weight:800;direction:ltr;unicode-bidi:isolate;')
     + pairTd(r.act, r, 'font-weight:800;direction:ltr;unicode-bidi:isolate;')
     + diffTd(r.diff, r, sign)
     + '</tr>';
-  const table = (rowsHtml, label) => '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">'
-    + '<thead><tr><th style="'+th+'text-align:right;padding-right:8px;">الصنف</th><th style="'+th+'width:58px;">اللون</th>'
-    + '<th style="'+th+'width:92px;">دفتري</th><th style="'+th+'width:92px;">فعلي</th><th style="'+th+'width:112px;">'+label+'</th></tr></thead>'
+  // v576: ٤ أعمدة بس (الصنف · دفتري · فعلي · الفرق) — اللون اتشال، والجدول بيتحط في نص الصفحة
+  const table = (rowsHtml, label, wName) => '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">'
+    + '<thead><tr><th style="'+th+'text-align:right;padding-right:8px;'+(wName?('width:'+wName+';'):'')+'">الصنف</th>'
+    + '<th style="'+th+'width:64px;">دفتري</th><th style="'+th+'width:64px;">فعلي</th><th style="'+th+'width:82px;">'+label+'</th></tr></thead>'
     + '<tbody>'+rowsHtml+'</tbody></table>';
   const header = (model) => '<div style="display:flex;align-items:center;gap:12px;border-bottom:3px solid #1080C0;padding-bottom:10px;margin-bottom:8px;">'
     +   '<img src="'+logoSrc_()+'" style="width:46px;height:46px;border-radius:9px;object-fit:contain;background:#fff;border:1px solid #DCE4EC;padding:3px;">'
@@ -12172,13 +12172,22 @@ function invExportDocHTML_(model){
   const blocks = (model.sectors||[]).map(s=>{
     let h = '<div data-sec-block="1" style="margin:0 0 10px;">';
     h += '<div style="font-size:15px;font-weight:800;color:#002050;margin:4px 0 6px;padding-bottom:4px;border-bottom:2px solid #DCE4EC;">'+esc(s.title)+'</div>';
-    if(s.deficits.length){
-      h += '<div style="font-size:13px;font-weight:800;color:'+INV_DEF_COLOR_+';margin:8px 0 4px;">العجز — إجمالي '+invSignedTag_(-1, invUnitSum_(s.deficits), null, 'span')+' في '+s.deficits.length+' صنف</div>';
-      h += P.table(s.deficits.map((r,i)=>P.rowOne(r,i,-1)).join(''), 'العجز');
-    }
-    if(s.surpluses.length){
-      h += '<div style="font-size:13px;font-weight:800;color:'+INV_EXC_COLOR_+';margin:10px 0 4px;">الزيادة — إجمالي '+invSignedTag_(1, invUnitSum_(s.surpluses), null, 'span')+' في '+s.surpluses.length+' صنف</div>';
-      h += P.table(s.surpluses.map((r,i)=>P.rowOne(r,i,1)).join(''), 'الزيادة');
+    // v576: العجز والزيادة في نصين جنب بعض على نفس السطر (طلب القرشي)
+    const defH = s.deficits.length ? ('<div style="font-size:12.5px;font-weight:800;color:'+INV_DEF_COLOR_+';margin:6px 0 3px;">العجز — إجمالي '+invSignedTag_(-1, invUnitSum_(s.deficits), null, 'span')+' في '+s.deficits.length+' صنف</div>'
+      + P.table(s.deficits.map((r,i)=>P.rowOne(r,i,-1)).join(''), 'العجز')) : '';
+    const excH = s.surpluses.length ? ('<div style="font-size:12.5px;font-weight:800;color:'+INV_EXC_COLOR_+';margin:6px 0 3px;">الزيادة — إجمالي '+invSignedTag_(1, invUnitSum_(s.surpluses), null, 'span')+' في '+s.surpluses.length+' صنف</div>'
+      + P.table(s.surpluses.map((r,i)=>P.rowOne(r,i,1)).join(''), 'الزيادة')) : '';
+    // v576: جنب بعض بس لما العددين قريبين — لو واحد أطول بكتير، كل جدول بياخد العرض كله
+    // (عشان مايفضلش فراغ كبير تحت الأقصر) وبيبقى تحت التاني.
+    const nD = s.deficits.length, nE = s.surpluses.length;
+    const balanced = nD && nE && (Math.min(nD,nE) / Math.max(nD,nE)) >= 0.6;
+    if(defH && excH && balanced){
+      h += '<div style="display:flex;gap:12px;align-items:flex-start;">'
+        +  '<div style="flex:1 1 50%;min-width:0;">'+defH+'</div>'
+        +  '<div style="flex:1 1 50%;min-width:0;">'+excH+'</div>'
+        +  '</div>';
+    } else if(defH || excH){
+      h += defH + excH;
     }
     if(s.noBooks && s.noBooks.length){
       h += '<div style="font-size:13px;font-weight:800;color:#4A6C8F;margin:10px 0 4px;">زيادة بدون رصيد دفتري — إجمالي '+invSignedTag_(1, invUnitSum_(s.noBooks, function(r){return r.act;}), null, 'span')+' في '+s.noBooks.length+' صنف</div>';
@@ -12293,7 +12302,7 @@ async function invExportExcel_(){ try{ if(!invArchiveViewRec_()){ const _w = inv
     if(!model.sectors.length) return;
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet('الجرد', { views:[{ rightToLeft:true }] });
-    ws.columns = [{width:46},{width:14},{width:14},{width:14},{width:16}];
+    ws.columns = [{width:48},{width:14},{width:14},{width:16}];
     ws.addRow(['نتيجة الجرد — مخزن '+model.wh]).font = { bold:true, size:14 };
     ws.addRow(['التاريخ', new Date().toLocaleDateString('ar-EG'), 'عجز', invUnitSumSigned_(model.deficits, null, -1), 'زيادة', invUnitSumSigned_(invExcRows_(model), function(r){ return (r.diff==null)?(Number(r.act)||0):r.diff; }, 1)]);
     model.sectors.forEach((s2, si)=>{
@@ -12301,18 +12310,18 @@ async function invExportExcel_(){ try{ if(!invArchiveViewRec_()){ const _w = inv
       ws.addRow([s2.title]).font = { bold:true, size:12 };
       if(s2.deficits.length){
         ws.addRow(['العجز — إجمالي '+invUnitSumSigned_(s2.deficits, null, -1)]).font = { bold:true, color:{argb:'FFC0261F'} };
-        ws.addRow(['الصنف','اللون','دفتري','فعلي','العجز']).font = { bold:true };
-        s2.deficits.forEach(r=>{ ws.addRow([r.product||r.name, r.color||'—', (r.book==null?'—':r.book), r.act, '−'+invFmt_(Math.abs(r.diff))]); });
+        ws.addRow(['الصنف','دفتري','فعلي','العجز']).font = { bold:true };
+        s2.deficits.forEach(r=>{ ws.addRow([r.product||r.name, (r.book==null?'—':r.book), r.act, '−'+invFmt_(Math.abs(r.diff))]); });
       }
       if(s2.surpluses.length){
         ws.addRow(['الزيادة — إجمالي '+invUnitSumSigned_(s2.surpluses, null, 1)]).font = { bold:true, color:{argb:'FF127A3E'} };
-        ws.addRow(['الصنف','اللون','دفتري','فعلي','الزيادة']).font = { bold:true };
-        s2.surpluses.forEach(r=>{ ws.addRow([r.product||r.name, r.color||'—', (r.book==null?'—':r.book), r.act, '+'+invFmt_(Math.abs(r.diff))]); });
+        ws.addRow(['الصنف','دفتري','فعلي','الزيادة']).font = { bold:true };
+        s2.surpluses.forEach(r=>{ ws.addRow([r.product||r.name, (r.book==null?'—':r.book), r.act, '+'+invFmt_(Math.abs(r.diff))]); });
       }
       if(s2.noBooks && s2.noBooks.length){
         ws.addRow(['زيادة بدون رصيد دفتري — إجمالي '+invUnitSum_(s2.noBooks, function(r){return r.act;})]).font = { bold:true, color:{argb:'FF4A6C8F'} };
-        ws.addRow(['الصنف','اللون','دفتري','فعلي','الفرق']).font = { bold:true };
-        s2.noBooks.forEach(r=>{ ws.addRow([r.product||r.name, r.color||'—', '—', r.act, '+'+invFmt_(Math.abs(r.act))]); });
+        ws.addRow(['الصنف','دفتري','فعلي','الفرق']).font = { bold:true };
+        s2.noBooks.forEach(r=>{ ws.addRow([r.product||r.name, '—', r.act, '+'+invFmt_(Math.abs(r.act))]); });
       }
     });
     const summary = wb.addWorksheet('ملخص', { views:[{ rightToLeft:true }] });
@@ -13066,11 +13075,10 @@ function renderInvResult_(model){
   // v522: نتيجة الجرد جدول بأعمدة — الصنف · اللون · دفتري · فعلي · الفرق —
   // وقسمين واضحين: العجز لوحده والزيادة لوحدها، من غير «تبديل ألوان» خالص.
   // v564: كل رقم (دفتري · فعلي · الفرق) مقسوم لخانتين — كرتونة/لفة + قطعة/عود
-  const COLS = '1fr 34px 62px 62px 84px';
-  const tblHead = (uw) => `<div class="inv-tbl-head" style="display:grid;grid-template-columns:${COLS}"><span>الصنف</span><span>اللون</span><span style="text-align:center;">دفتري</span><span style="text-align:center;">فعلي</span><span style="text-align:center;">الفرق</span></div>`;
+  const COLS = '1fr 62px 62px 84px';
+  const tblHead = (uw) => `<div class="inv-tbl-head" style="display:grid;grid-template-columns:${COLS}"><span>الصنف</span><span style="text-align:center;">دفتري</span><span style="text-align:center;">فعلي</span><span style="text-align:center;">الفرق</span></div>`;
   const tblRow = (r, kind) => `<div class="inv-tbl-row" style="display:grid;grid-template-columns:${COLS};align-items:center;">
       <span class="nm">${esc(r.product||r.name)}</span>
-      <span class="cl">${r.color?shqColorChip_(r.color):'—'}</span>
       ${invSplitCells_(r.book, r.it, '')}
       ${invSplitCells_(r.act, r.it, '')}
       ${invDiffCell_(r.diff, r.it, kind==='neg'?'neg':'pos')}
