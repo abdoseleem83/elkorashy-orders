@@ -11,7 +11,7 @@
 //
 // أول مرة بس: شغّل setupWizard() ثم installTriggers() من محرر Apps Script.
 
-const APP_VERSION = 'v359';
+const APP_VERSION = 'v366';
 
 const SHEET_NAME = 'Orders';
 const CATALOG_SHEET_NAME = 'الأصناف';
@@ -62,13 +62,21 @@ const LOGIN_MAX_FAILS = 5;
 // أي حد يضرب ٥ PIN غلط ويقفل الدخول على الإدارة كلها. الحد الأعلى بيسيب
 // الحماية من التخمين ويكسّر تعطيل الدخول المتكرر.
 const ADMIN_LOGIN_MAX_FAILS = 25;
+// v361: تأخير تدريجي بدل القفل الصارم على الأدمن. أول ٤ محاولات غلط من غير
+// تأخير، وبعد كده كل محاولة جديدة تستنى ٥ ثواني × ٢^(عدد الغلط − ٥) بحد أقصى
+// ٥ دقايق. الهدف: التخمين يبقى مستحيل عمليًا، وصاحب الرقم ما يتقفلش بره لو
+// هو عارفه. نافذة الـ٢٥ محاولة/١٥ دقيقة فضلت كطبقة تانية.
+const ADMIN_BACKOFF_START = 5;
+const ADMIN_BACKOFF_BASE_MS = 5 * 1000;
+const ADMIN_BACKOFF_MAX_MS = 5 * 60 * 1000;
+const ADMIN_ATTEMPT_LOG_SHEET = 'سجل محاولات الأدمن';
+const LOGIN_LOCK_SECONDS = 15 * 60;   // ١٥ دقيقة
 
 // v359: الكتالوج بقى محتاج توكن. المهلة: النسخ القديمة من التطبيق (اللي مش
 // بتبعت build) تفضل شغالة من غير توكن لحد ما تتحدّث لوحدها.
 // 🔻 بعد أسبوعين-تلاتة من النشر (لما كل الأجهزة تتحدّث) غيّر الرقم ده لـ 0 —
 // سطر واحد بس — وساعتها الكتالوج هيطلب توكن من الكل.
 const CATALOG_TOKEN_MIN_BUILD = 500;
-const LOGIN_LOCK_SECONDS = 15 * 60;   // ١٥ دقيقة
 
 // حد إجمالي لطلبات "تسجيل حساب جديد" في نفس النافذة الزمنية — بدون ده أي حد
 // يقدر يغرق شيت "المستخدمين" وإشعارات الأدمن بحسابات وهمية.
@@ -265,18 +273,24 @@ function userFromToken_(token) {
 function adminLogin_(pin) {
   const real = secret_('ADMIN_PIN');
   if (!real) return { ok: false, reason: 'not_configured' };
-  if (isLoginLocked_('admin_pin', ADMIN_LOGIN_MAX_FAILS)) return { ok: false, reason: 'locked' };
-  if (String(pin || '').trim() !== real) { noteLoginFail_('admin_pin'); return { ok: false, reason: 'wrong_pin' }; }
+  if (isLoginLocked_('admin_pin', ADMIN_LOGIN_MAX_FAILS)) { logAdminAttempt_('admin_pin', 'locked'); return { ok: false, reason: 'locked' }; }
+  const wait_ = adminWaitSeconds_('admin_pin');
+  if (wait_ > 0) { logAdminAttempt_('admin_pin', 'wait'); return { ok: false, reason: 'wait', waitSec: wait_ }; }
+  if (String(pin || '').trim() !== real) { noteLoginFail_('admin_pin'); logAdminAttempt_('admin_pin', 'wrong_pin'); return { ok: false, reason: 'wrong_pin' }; }
   clearLoginFails_('admin_pin');
+  logAdminAttempt_('admin_pin', 'ok');
   return { ok: true, token: signToken_('admin', '', TTL_ADMIN_MS) };
 }
 
 function manageLogin_(pin) {
   const real = secret_('MANAGE_PIN');
   if (!real) return { ok: false, reason: 'not_configured' };
-  if (isLoginLocked_('manage_pin', ADMIN_LOGIN_MAX_FAILS)) return { ok: false, reason: 'locked' };
-  if (String(pin || '').trim() !== real) { noteLoginFail_('manage_pin'); return { ok: false, reason: 'wrong_pin' }; }
+  if (isLoginLocked_('manage_pin', ADMIN_LOGIN_MAX_FAILS)) { logAdminAttempt_('manage_pin', 'locked'); return { ok: false, reason: 'locked' }; }
+  const wait_ = adminWaitSeconds_('manage_pin');
+  if (wait_ > 0) { logAdminAttempt_('manage_pin', 'wait'); return { ok: false, reason: 'wait', waitSec: wait_ }; }
+  if (String(pin || '').trim() !== real) { noteLoginFail_('manage_pin'); logAdminAttempt_('manage_pin', 'wrong_pin'); return { ok: false, reason: 'wrong_pin' }; }
   clearLoginFails_('manage_pin');
+  logAdminAttempt_('manage_pin', 'ok');
   return { ok: true, token: signToken_('manage', '', TTL_ADMIN_MS) };
 }
 
@@ -404,13 +418,55 @@ function noteLoginFail_(username) {
     const key = loginFailKey_(username);
     const n = Number(cache.get(key) || 0) + 1;
     cache.put(key, String(n), LOGIN_LOCK_SECONDS);
+    cache.put('lfat_' + key, String(Date.now()), LOGIN_LOCK_SECONDS);
   } catch (e) {
   } finally {
     try { if (lock) lock.releaseLock(); } catch (e) {}
   }
 }
 function clearLoginFails_(username) {
-  try { CacheService.getScriptCache().remove(loginFailKey_(username)); } catch (e) {}
+  try {
+    const cache = CacheService.getScriptCache();
+    cache.remove(loginFailKey_(username));
+    cache.remove('lfat_' + loginFailKey_(username));
+  } catch (e) {}
+}
+
+// v361: عدد المحاولات الغلط الحالية، ووقت آخر فشل، والتأخير المطلوب.
+function loginFailsCount_(key) {
+  try { return Number(CacheService.getScriptCache().get(loginFailKey_(key)) || 0); } catch (e) { return 0; }
+}
+function adminBackoffMs_(fails) {
+  const n = Number(fails) || 0;
+  if (n < ADMIN_BACKOFF_START) return 0;
+  const ms = ADMIN_BACKOFF_BASE_MS * Math.pow(2, n - ADMIN_BACKOFF_START);
+  return Math.min(ADMIN_BACKOFF_MAX_MS, ms);
+}
+// بيرجّع عدد الثواني الباقية قبل ما يُسمح بمحاولة جديدة (0 = مسموح)
+function adminWaitSeconds_(key) {
+  try {
+    const fails = loginFailsCount_(key);
+    const need = adminBackoffMs_(fails);
+    if (!need) return 0;
+    const last = Number(CacheService.getScriptCache().get('lfat_' + loginFailKey_(key)) || 0);
+    if (!last) return 0;
+    const left = need - (Date.now() - last);
+    return left > 0 ? Math.ceil(left / 1000) : 0;
+  } catch (e) { return 0; }
+}
+// سجل محاولات الأدمن/الإدارة — صف لكل محاولة، عشان أي نشاط غريب يبان.
+function logAdminAttempt_(key, result) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sh = ss.getSheetByName(ADMIN_ATTEMPT_LOG_SHEET);
+    if (!sh) {
+      sh = ss.insertSheet(ADMIN_ATTEMPT_LOG_SHEET);
+      sh.appendRow(['الوقت', 'المفتاح', 'النتيجة', 'عدد المحاولات الغلط']);
+      sh.setFrozenRows(1);
+    }
+    sh.appendRow([new Date(), String(key || ''), String(result || ''), loginFailsCount_(key)]);
+    if (sh.getLastRow() > 3000) sh.deleteRows(2, 500);   // مايكبرش بلا نهاية
+  } catch (e) { /* السجل مايكسرش الدخول */ }
 }
 
 // ===== حد معدّل التسجيل =====
@@ -527,7 +583,7 @@ function logError_(where, err, extra) {
 // قفل واحد لكل العمليات اللي بتكتب أو بتمسح في شيت الطلبات (نفس قفل الحذف التلقائي)
 var ORDERS_LOCKED_ = false;
 const ORDER_ACTIONS_ = ['create', 'update', 'adminCreate', 'adminUpdateItems', 'updateStatus',
-                        'delete', 'deleteMyOrder', 'deleteDelivered'];
+                        'delete', 'deleteMyOrder', 'deleteDelivered', 'restoreArchived'];
 const ARCHIVE_SHEET_ = 'أرشيف الطلبات';
 
 // بينسخ الصفوف للأرشيف قبل المسح. لو النسخ فشل بيرمي خطأ ومفيش حاجة بتتمسح.
@@ -692,6 +748,11 @@ function doPostInner_(e) {
     if (!isValidAdminToken_(token)) return denyAdmin_();
     return json_(deleteDeliveredOrders_());
   }
+  // ═══ v565: رجوع طلب من الأرشيف لشيت الطلبات (بحالة «تم استلام الطلب») ═══
+  if (action === 'restoreArchived') {
+    if (!isValidAdminToken_(token)) return denyAdmin_();
+    return json_(restoreArchivedOrder_(data.id || '', data.rowIndex || 0));
+  }
 
   // ---------- الأدمن يعدّل كميات طلب موزّع / يعمل طلب باسم موزّع ----------
   if (action === 'adminUpdateItems') {
@@ -820,6 +881,18 @@ function saveOrder_(data, asUser) {
   const baseNote = String(data.note || '');
   const noteWithDiffs = diffs.length ? (baseNote ? baseNote + ' | ' : '') + '[بيانات مختلفة عن الحساب] ' + diffs.join(' · ') : baseNote;
 
+  /* ═══ v565: المكرر مايتسجلش خالص ═══
+     نفس الموزع + نفس الأصناف والكميات خلال ١٠ دقايق → رفض من غير صف جديد ومن
+     غير ما ناخد رقم من عدّاد الطلبات، وبنرجّع رقم الطلب الأصلي. أي فشل في الفحص
+     نفسه → الطلب بيعدّي عادي (مافيش رفض بالغلط). */
+  if (!editedFromOrderNo) {
+    let dupHit = null;
+    try { dupHit = findRecentDuplicate_(sheet, username, items, data.id); } catch (e) { dupHit = null; }
+    if (dupHit) {
+      return json_({ ok: false, error: 'duplicate', duplicate: true,
+                     orderNo: String(dupHit.orderNo || ''), dupOf: String(dupHit.orderNo || '') });
+    }
+  }
   const orderNo = getNextOrderNumber_(data.warehouse);
   const newRow = sheet.getLastRow() + 1;
   sheet.getRange(newRow, COL_PHONE).setNumberFormat('@');
@@ -1033,7 +1106,9 @@ function deleteMyOrder_(id, token) {
     // v359: نسخة في «أرشيف الطلبات» قبل المسح — زي حذف الأدمن بالظبط،
     // عشان طلب الموزع ما يختفيش من غير أثر لو حصل خلاف.
     archiveRows_(sheet, [i + 2], 'حذف الموزع');
-    sheet.deleteRow(i + 2);
+    // v360: الحذف بـ deleteRowsBatch_ زي حذف الأدمن — sheet.deleteRow بيرفض
+    // العملية لو الحذف هيسيب الشيت من غير صفوف غير مجمّدة (طلب واحد بس).
+    deleteRowsBatch_(sheet, [i + 2]);
     markReservedDirty_();
     return { ok: true };
   }
@@ -1088,7 +1163,7 @@ function deleteDeliveredOrders_() {
 // بيشتغل: ١) كل دقيقة بـ trigger (شغّل installTriggers مرة واحدة بعد النشر)،
 //         ٢) وكل ما الأدمن يفتح قايمة الطلبات (على الأكتر مرة كل دقيقة) كشبكة أمان.
 // يعني الطلب المنفَّذ بيتمسح بين ٥ و٦ دقايق من تنفيذه.
-const DONE_TTL_MS_ = 5 * 60 * 1000;   // ٥ دقايق
+const DONE_TTL_MS_ = 24 * 60 * 60 * 1000;   // v565: ٢٤ ساعة (كانت ٥ دقايق) — المنفَّذ بيفضل ظاهر يوم كامل قبل الأرشفة
 
 function purgeDoneOrders_() {
   const lock = LockService.getScriptLock();
@@ -1888,42 +1963,6 @@ function exportCatalogRows_() {
     });
 }
 
-
-// ═══ v482: تحويل كتالوج الأصناف لشكل مضغوط (نفس البيانات بالحرف) ═══
-// الفكرة: الأصناف بيعيدوا نفس القيم (اسم القطاع/الفرع/الصنف) في كل صف، وده
-// اللي بينفخ الرد لـ٣٥٠ كيلو. بنحوّلهم لقوايم مرة واحدة، وكل صف بيبقى مصفوفة
-// قيم بترتيب ثابت. التطبيق بيفكّها في unpackCatalogPayload_.
-var PACK_CATALOG_KEYS_ = ['name','main','sub','product','color','unit','price','available','inStock','stock','hidden','reserved_qty','type'];
-function packCatalogPayload_(p) {
-  const items = (p && p.items) || [];
-  const uniq = function (key) {
-    const seen = {}, list = [];
-    items.forEach(function (it) {
-      const v = String(it[key] == null ? '' : it[key]);
-      if (seen[v] === undefined) { seen[v] = list.length; list.push(v); }
-    });
-    return { list: list, idx: seen };
-  };
-  const main = uniq('main'), sub = uniq('sub'), prod = uniq('product');
-  const rows = items.map(function (it) {
-    return PACK_CATALOG_KEYS_.map(function (k) {
-      if (k === 'main') return main.idx[String(it.main == null ? '' : it.main)];
-      if (k === 'sub') return sub.idx[String(it.sub == null ? '' : it.sub)];
-      if (k === 'product') return prod.idx[String(it.product == null ? '' : it.product)];
-      const v = it[k];
-      return (v === undefined) ? null : v;
-    });
-  });
-  return {
-    pack: 1, k: PACK_CATALOG_KEYS_,
-    m: main.list, s: sub.list, p: prod.list,
-    items: rows,
-    discounts: p.discounts || {}, version: p.version,
-    displayGroupsVersion: p.displayGroupsVersion,
-    displayGroups: p.displayGroups || [], customGroups: p.customGroups || []
-  };
-}
-
 function buildCatalogPayload_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const csheet = ss.getSheetByName(CATALOG_SHEET_NAME);
@@ -2034,6 +2073,15 @@ function rowToOrder(r) {
       noteRaw = noteRaw.slice(endIdx + EDIT_MARK_SUFFIX_.length);
     }
   }
+  // v565: علامة «مكرر» على الصفوف القديمة — بتتشال من الملاحظة زي علامة التعديل
+  let dupOf = '';
+  if (noteRaw.indexOf(DUP_MARK_PREFIX_) === 0) {
+    const dupEnd = noteRaw.indexOf(DUP_MARK_SUFFIX_, DUP_MARK_PREFIX_.length);
+    if (dupEnd > -1) {
+      dupOf = noteRaw.slice(DUP_MARK_PREFIX_.length, dupEnd);
+      noteRaw = noteRaw.slice(dupEnd + DUP_MARK_SUFFIX_.length);
+    }
+  }
 
   return {
     id: String(r[COL_ID - 1]),
@@ -2043,6 +2091,7 @@ function rowToOrder(r) {
     distPhone: String(r[COL_PHONE - 1] == null ? '' : r[COL_PHONE - 1]),
     note: noteRaw,
     editedFrom: editedFrom,
+    dupOf: dupOf,
     status: String(r[COL_STATUS - 1] == null ? '' : r[COL_STATUS - 1]),
     items: items,
     warehouse: String(r[COL_WAREHOUSE - 1] == null ? '' : r[COL_WAREHOUSE - 1]),
@@ -2104,7 +2153,7 @@ function doGetInner_(e) {
   // الكتالوج مفتوح للكل (أسعار عامة، مفيش بيانات شخصية فيه)
   if (action === 'catalog') {
     const catPayload = buildCatalogPayload_();
-    // v359: الكتالوج محتاج توكن من النسخ v500 وطالع (بتبعت build). النسخ الأقدم
+    // v359: الكتالوج محتاج توكن من النسخ v501 وطالع (بتبعت build). النسخ الأقدم
     // بتفضل شغالة من غير توكن لحد ما تتحدّث — شوف CATALOG_TOKEN_MIN_BUILD فوق.
     const _catTok = e.parameter.token || '';
     const _catAuthed = isValidAdminToken_(_catTok) || isValidManageToken_(_catTok) || isValidUserTokenLight_(_catTok);
@@ -2115,9 +2164,8 @@ function doGetInner_(e) {
     // نسب الخصم الداخلية مش بتطلع للي مش مسجّل دخول — التطبيق بيرميها من v404
     // (السعر واحد للكل)، فمفيش أي عميل محتاجها.
     if (!_catAuthed) { try { delete catPayload.discounts; } catch (x) {} }
-    // v482: الرد المضغوط — نفس البيانات بالحرف بس بمساحة أقل (~٥٠٪ أوفر).
-    // التطبيق بيطلبه بـ packed=1، ولو النسخة القديمة من التطبيق طلبت عادي
-    // بترجع الشكل القديم زي ما هو (مافيش كسر للخلف).
+    // v482: رد مضغوط بنفس البيانات (~٥٠٪ أوفر) — التطبيق بيطلبه بـ packed=1،
+    // والنسخ القديمة من التطبيق بتاخد الشكل القديم زي ما هو.
     if (String((e.parameter || {}).packed || '') === '1') return json_(packCatalogPayload_(catPayload));
     return json_(catPayload);
   }
@@ -2181,6 +2229,17 @@ function doGetInner_(e) {
     return json_(listDistributors_());
   }
 
+  // ═══ v565: أرشيف الطلبات — قايمة خفيفة (من غير أصناف) ═══
+  if (action === 'archive') {
+    if (!isAdmin) return denyAdmin_();
+    return json_(listArchiveOrders_());
+  }
+  // ═══ v565: طلب واحد من الأرشيف بالأصناف (لورقة الطلب) ═══
+  if (action === 'archiveOrder') {
+    if (!isAdmin) return denyAdmin_();
+    return json_(archiveOrderById_(e.parameter.id || ''));
+  }
+
   // إشعار الأدمن: عدد الطلبات وآخر طلب بس (خفيف، للـ polling المتكرر)
   if (action === 'ordersMeta') {
     if (!isAdmin) return denyAdmin_();
@@ -2225,7 +2284,7 @@ function doGetInner_(e) {
   }
 
   // ⛔ العمليات اللي بتغيّر بيانات بقت في doPost — مابقتش تشتغل من رابط
-  const MUTATIONS = ['updateStatus', 'delete', 'deleteDelivered', 'approvePasswordReset', 'rejectPasswordReset',
+  const MUTATIONS = ['updateStatus', 'delete', 'deleteDelivered', 'restoreArchived', 'approvePasswordReset', 'rejectPasswordReset',
                      'manageApprovePasswordReset', 'manageRejectPasswordReset',
                      'manageApproveReg', 'manageRejectReg', 'login'];
   if (MUTATIONS.indexOf(action) !== -1) {
@@ -2248,11 +2307,13 @@ function doGetInner_(e) {
 // Display grouping only. No catalog/order/stock cells are written.
 const ACC_DISPLAY_SHEET_ = 'مجموعات عرض الإكسسوارات';
 const ACC_DISPLAY_KEYS_ = ['esp','hinges','handles','ends','locks','sealants','mesh','plastics','rest'];
+const SECTOR_DISPLAY_KEYS_ = ['s_packets','s_hinge_slide','s_hinge_hinged','s_hinges','s_sash_slide','s_sash_hinged','s_sashes','s_casings','s_mix','s_other'];
+const SECTOR_DISPLAY_LABELS_ = ['الباكتات','حلوق جرار','حلوق مفصلي','الحلوق','ضلف جرار','ضلف مفصلي','الضلف','السقاسات','بوكليرات وبانلات وطبات','أخرى'];
 function accDisplayReadText_(value){try{const x=JSON.parse(String(value));return typeof x==='string'?x:'';}catch(e){return '';}}
 function readAccDisplayGroups_(){
   const sheet=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ACC_DISPLAY_SHEET_);
   if(!sheet || sheet.getLastRow()<2) return [];
-  const byKey={},allowed=ACC_DISPLAY_KEYS_.concat(readAccCustomGroups_().map(g=>g.key));
+  const byKey={},allowed=ACC_DISPLAY_KEYS_.concat(SECTOR_DISPLAY_KEYS_,readAccCustomGroups_().map(g=>g.key));
   sheet.getRange(2,1,sheet.getLastRow()-1,4).getValues().forEach(r=>{
     const main=accDisplayReadText_(r[0]), product=accDisplayReadText_(r[1]), group=String(r[2]||'').trim();
     if(main && product && allowed.indexOf(group)>=0) byKey[JSON.stringify([main,product])]={main,product,group};
@@ -2265,7 +2326,6 @@ function setAccDisplayGroup_(data){
   const group=typeof data.group==='string'?data.group:'';
   const expected=typeof data.expectedGroup==='string'?data.expectedGroup:null;
   if(!main || !product || product.length>500 || (group && !validAccDisplayKey_(group)) || expected===null) return {ok:false,code:'BAD_GROUP'};
-  if(!(main.indexOf('اكسسوارات')>=0 || main==='شاتر' || main==='ابواب WPC')) return {ok:false,code:'BAD_SECTOR'};
   const lock=LockService.getScriptLock();
   if(!lock.tryLock(5000)) return {ok:false,code:'GROUP_BUSY'};
   try{
@@ -2293,7 +2353,7 @@ function setAccDisplayGroup_(data){
 
 // Custom display-group definitions are separate from product assignments.
 const ACC_CUSTOM_SHEET_ = 'تعريف مجموعات الإكسسوارات';
-const ACC_BUILTIN_LABELS_ = ['السبلونات','المفصلات','المقابض','نهاية بوكلير','كوالين وتسكيكات','سيليكون وفوم','سلك وستاير','بلاستيكات','باقي الأصناف'];
+const ACC_BUILTIN_LABELS_ = ['السبلونات','المفصلات','المقابض','نهاية بوكلير','كوالين وتسكيكات','سيليكون وفوم','سلك وستاير','بلاستيكات','باقي الأصناف'].concat(SECTOR_DISPLAY_LABELS_);
 function accLabelKey_(s){return String(s||'').trim().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ً-ْٰـ]/g,'').replace(/\s+/g,' ').toLowerCase();}
 function readAccCustomGroups_(){
   const sheet=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ACC_CUSTOM_SHEET_);
@@ -2304,7 +2364,7 @@ function readAccCustomGroups_(){
     if(/^custom_[a-f0-9-]{36}$/.test(key) && label && label.length<=60 && !seen[key]){seen[key]=true;out.push({key,label,sub:''});}
   });return out;
 }
-function validAccDisplayKey_(key){return ACC_DISPLAY_KEYS_.indexOf(key)>=0 || readAccCustomGroups_().some(g=>g.key===key);}
+function validAccDisplayKey_(key){return ACC_DISPLAY_KEYS_.indexOf(key)>=0 || SECTOR_DISPLAY_KEYS_.indexOf(key)>=0 || readAccCustomGroups_().some(g=>g.key===key);}
 function createAccCustomGroup_(data){
   const label=typeof data.label==='string'?data.label.trim().replace(/\s+/g,' '):'';
   if(!label || label.length>60 || /[\u0000-\u001f\u007f<>]/.test(label))return {ok:false,code:'BAD_LABEL'};
@@ -2321,4 +2381,262 @@ function createAccCustomGroup_(data){
     sheet.getRange(sheet.getLastRow()+1,1,1,3).setNumberFormat('@').setValues([[group.key,JSON.stringify(label),new Date().toISOString()]]);
     SpreadsheetApp.flush();return {ok:true,group,customGroups:list.concat([group]),existing:false};
   }finally{lock.releaseLock();}
+}
+
+// ═══ v482: شكل كتالوج مضغوط (نفس البيانات بالحرف) ═══
+// القطاع/الفرع/اسم الصنف بيتكرروا في كل صف، وده اللي بينفخ الرد. بنحوّلهم
+// لقوايم مرة واحدة، وكل صنف بيبقى مصفوفة قيم بترتيب ثابت. التطبيق بيفكّها
+// في unpackCatalogPayload_.
+var PACK_CATALOG_KEYS_ = ['name','main','sub','product','color','unit','price','available','inStock','stock','hidden','reserved_qty','type'];
+function packCatalogPayload_(p) {
+  const items = (p && p.items) || [];
+  const uniq = function (key) {
+    const seen = {}, list = [];
+    items.forEach(function (it) {
+      const v = String(it[key] == null ? '' : it[key]);
+      if (seen[v] === undefined) { seen[v] = list.length; list.push(v); }
+    });
+    return { list: list, idx: seen };
+  };
+  const main = uniq('main'), sub = uniq('sub'), prod = uniq('product');
+  const rows = items.map(function (it) {
+    return PACK_CATALOG_KEYS_.map(function (k) {
+      if (k === 'main') return main.idx[String(it.main == null ? '' : it.main)];
+      if (k === 'sub') return sub.idx[String(it.sub == null ? '' : it.sub)];
+      if (k === 'product') return prod.idx[String(it.product == null ? '' : it.product)];
+      const v = it[k];
+      return (v === undefined) ? null : v;
+    });
+  });
+  return {
+    pack: 1, k: PACK_CATALOG_KEYS_,
+    m: main.list, s: sub.list, p: prod.list,
+    items: rows,
+    discounts: p.discounts || {}, version: p.version,
+    displayGroupsVersion: p.displayGroupsVersion,
+    displayGroups: p.displayGroups || [], customGroups: p.customGroups || []
+  };
+}
+
+/* ═══ v560: أرشيف الطلبات — قراءة + رجوع ═══════════════════════════════
+   الطلب اللي حالته «تم تنفيذ الطلب» بيفضل في شيت Orders ٢٤ ساعة (كان ٥ دقايق)،
+   وبعدها بينتقل لتبويب «أرشيف الطلبات» قبل ما يتمسح (archiveRows_).
+   الدوال دي بتقرا التبويب ده وترجّع الطلب منه لشيت Orders.
+
+   • التبويب فيه شكلين: صفوف جديدة = [وقت الأرشفة, السبب, ...أعمدة الطلبات],
+     وصفوف قديمة = أعمدة الطلبات بس من غير الخليتين الزيادة. بنفرّق بينهم
+     من محتوى أول خليتين، وأي صف باظ بيتخطّى بدل ما يكسر الشاشة.
+   • الرجوع بيرجّع الصف بحالة «جاري تجهيز الطلب» (مش «تم تنفيذ الطلب») عشان
+     الحذف التلقائي ما يمسحهوش تاني، وبيتأكد الأول إن الطلب مش موجود أصلاً.
+   ═══════════════════════════════════════════════════════════════════════ */
+const ARCHIVE_REASONS_ = ['حذف تلقائي', 'حذف الأدمن', 'حذف الموزع', 'تعديل الموزع', 'مسح المنفذ'];
+const ARCHIVE_RESTORED_MARK_ = 'رجع للطلبات';
+
+function archiveIdLike_(v) {
+  const s = String(v == null ? '' : v).trim();
+  return /^[a-z]{1,3}[a-z0-9]{5,}$/i.test(s);
+}
+// صف جديد (فيه وقت أرشفة + سبب) ولا قديم (أعمدة الطلبات بس)؟
+function archiveRowIsNew_(row) {
+  const r0 = String(row[0] == null ? '' : row[0]).trim();
+  const r1 = String(row[1] == null ? '' : row[1]).trim();
+  for (let i = 0; i < ARCHIVE_REASONS_.length; i++) {
+    if (r1.indexOf(ARCHIVE_REASONS_[i]) === 0) return true;
+  }
+  if (archiveIdLike_(r0)) return false;
+  // آخر حل: لو الخلية التالتة شكلها رقم طلب يبقى أول خليتين وقت وسبب
+  return archiveIdLike_(String(row[2] == null ? '' : row[2]).trim());
+}
+function archiveRowToOrder_(row, rowIndex) {
+  const isNew = archiveRowIsNew_(row);
+  const base = isNew ? row.slice(2) : row.slice(0);
+  const o = rowToOrder(base);                 // نفس تحويل صف الطلبات (بيتحمّل الصفوف الناقصة)
+  o.summary = String(base[COL_SUMMARY - 1] == null ? '' : base[COL_SUMMARY - 1]);
+  o.archiveAt = isNew ? String(row[0] == null ? '' : row[0]) : '';
+  o.reason = isNew ? String(row[1] == null ? '' : row[1]) : '';
+  o.restored = isNew ? (o.reason.indexOf(ARCHIVE_RESTORED_MARK_) !== -1) : false;
+  o.rowIndex = rowIndex;
+  o.legacy = !isNew;
+  return o;
+}
+function archiveSheet_() {
+  return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ARCHIVE_SHEET_);
+}
+function archiveRowsRaw_() {
+  const arc = archiveSheet_();
+  if (!arc) return [];
+  const last = arc.getLastRow();
+  if (last < 2) return [];
+  const width = Math.max(arc.getLastColumn(), ORDERS_HEADERS.length + 2);
+  return arc.getRange(2, 1, last - 1, width).getValues();
+}
+// قايمة خفيفة للشاشة: من غير الأصناف (عشان ١٢٤+ صف ما يتقلوش الشاشة)
+function listArchiveOrders_() {
+  const rows = archiveRowsRaw_();
+  const out = [];
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r) continue;
+    let hasAny = false;
+    for (let c = 0; c < r.length; c++) { if (r[c] !== '' && r[c] != null) { hasAny = true; break; } }
+    if (!hasAny) continue;
+    let o;
+    try { o = archiveRowToOrder_(r, i + 2); } catch (e) { continue; }   // صف باظ ما يكسرش الشاشة
+    if (!o || !o.id) continue;
+    let count = 0, total = 0;
+    for (let k = 0; k < (o.items || []).length; k++) {
+      const it = o.items[k] || {};
+      count++;
+      const q = Number(it.qty) || 0;
+      const p = Number(it.unitPrice) || 0;
+      if (q > 0 && p > 0) total += q * p;
+    }
+    out.push({
+      id: o.id, ts: o.ts, distName: o.distName, distRegion: o.distRegion,
+      distPhone: o.distPhone, orderNo: o.orderNo, warehouse: o.warehouse,
+      status: o.status, itemCount: count, total: Math.round(total * 100) / 100,
+      hasItems: !!(o.items && o.items.length),
+      archiveAt: o.archiveAt, reason: o.reason, restored: o.restored,
+      legacy: o.legacy, rowIndex: o.rowIndex
+    });
+  }
+  out.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0) || (b.rowIndex - a.rowIndex); });
+  return { ok: true, count: out.length, orders: out };
+}
+// الطلب كامل (بالأصناف) لورقة الطلب
+function archiveOrderById_(id) {
+  id = String(id == null ? '' : id).trim();
+  if (!id) return { ok: false, error: 'no-id' };
+  const rows = archiveRowsRaw_();
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const r = rows[i];
+    if (!r) continue;
+    let o;
+    try { o = archiveRowToOrder_(r, i + 2); } catch (e) { continue; }
+    if (o && String(o.id).trim() === id) {
+      o.ok = true;
+      return { ok: true, order: o };
+    }
+  }
+  return { ok: false, error: 'not-found' };
+}
+// رجوع الطلب من الأرشيف لشيت الطلبات
+function restoreArchivedOrder_(id, rowIndexHint) {
+  id = String(id == null ? '' : id).trim();
+  if (!id) return { ok: false, error: 'no-id' };
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_NAME);
+  const arc = archiveSheet_();
+  if (!sheet) return { ok: false, error: 'no-sheet' };
+  if (!arc) return { ok: false, error: 'not-found' };
+
+  // ١) لو الطلب موجود أصلاً في الطلبات — مفيش داعي نكرّره
+  const n = Math.max(0, sheet.getLastRow() - 1);
+  if (n > 0) {
+    const ids = sheet.getRange(2, COL_ID, n, 1).getValues();
+    for (let i = 0; i < ids.length; i++) {
+      if (String(ids[i][0] == null ? '' : ids[i][0]).trim() === id) return { ok: false, error: 'exists' };
+    }
+  }
+
+  // ٢) الصف في الأرشيف (بنبدأ بالتلميح، وبعدها الأحدث للأقدم)
+  const last = arc.getLastRow();
+  if (last < 2) return { ok: false, error: 'not-found' };
+  const width = Math.max(arc.getLastColumn(), ORDERS_HEADERS.length + 2);
+  const rows = arc.getRange(2, 1, last - 1, width).getValues();
+  let hitRow = -1, hitData = null;
+  const prefer = Number(rowIndexHint) || 0;
+  function rowMatches(r) {
+    if (!r) return false;
+    let o;
+    try { o = archiveRowToOrder_(r, 0); } catch (e) { return false; }
+    return !!o && String(o.id).trim() === id;
+  }
+  if (prefer >= 2 && prefer <= last && rowMatches(rows[prefer - 2])) { hitRow = prefer; hitData = rows[prefer - 2]; }
+  if (hitRow < 0) {
+    for (let k = rows.length - 1; k >= 0; k--) {
+      if (rowMatches(rows[k])) { hitRow = k + 2; hitData = rows[k]; break; }
+    }
+  }
+  if (hitRow < 0) return { ok: false, error: 'not-found' };
+
+  let o;
+  try { o = archiveRowToOrder_(hitData, hitRow); } catch (e) { return { ok: false, error: 'bad-row' }; }
+  if (o.restored) return { ok: false, error: 'already' };
+
+  // ٣) ابني صف الطلبات من نفس بيانات الأرشيف بالحرف، وغيّر الحالة بس
+  const isNew = archiveRowIsNew_(hitData);
+  const base = (isNew ? hitData.slice(2) : hitData.slice(0)).slice(0, ORDERS_HEADERS.length);
+  while (base.length < ORDERS_HEADERS.length) base.push('');
+  const now = new Date();
+  base[COL_STATUS - 1] = STATUS_RECEIVED;           // v565: «تم استلام الطلب» — مش «تم تنفيذ الطلب» فالحذف التلقائي ما يمسحهوش
+  base[COL_DONE_AT - 1] = '';                        // وقت التنفيذ بيتشال
+  if (!(base[COL_TS - 1] instanceof Date)) {
+    const ms = Number(o.ts) || 0;
+    base[COL_TS - 1] = ms ? new Date(ms) : now;
+  }
+  sheet.appendRow(base);
+  const newRow = sheet.getLastRow();
+  // الهاتف نص مش رقم (عشان الصفر اللي في الأول)
+  try { sheet.getRange(newRow, COL_PHONE).setNumberFormat('@').setValue(String(o.distPhone || '')); } catch (e) {}
+  // ٤) علّم في الأرشيف إنه رجع (الصفوف القديمة مالهاش خلية سبب — بنسيبها)
+  if (isNew) {
+    try {
+      const tz = Session.getScriptTimeZone();
+      const stamp = Utilities.formatDate(now, tz, 'dd/MM/yyyy HH:mm');
+      const reason = String(hitData[1] == null ? '' : hitData[1]);
+      arc.getRange(hitRow, 2).setValue(reason + ' · ' + ARCHIVE_RESTORED_MARK_ + ' ' + stamp);
+    } catch (e) {}
+  }
+  SpreadsheetApp.flush();
+  try { markReservedDirty_(); } catch (e) {}
+  return { ok: true, id: o.id, orderNo: o.orderNo, status: STATUS_RECEIVED, row: newRow };
+}
+
+/* ═══ v560: حماية من الطلبات المكررة ══════════════════════════════════
+   لو نفس الموزع بعت طلب بنفس الأصناف والكميات خلال ١٠ دقايق، الطلب التاني
+   بيتسجّل عادي بس بيتعلّم في الملاحظات بعلامة مخفية ⟦DUP_OF:<رقم الطلب>⟧،
+   والتطبيق بيعرض عليه «الطلب ده مكرر» مع رقم الطلب الأصلي بعد ما السيرفر يرد.
+   أي فشل في الفحص مايمنعش الإرسال خالص — بيكمّل عادي.
+   ═══════════════════════════════════════════════════════════════════════ */
+const DUP_WINDOW_MS_ = 10 * 60 * 1000;          // ١٠ دقايق
+const DUP_MARK_PREFIX_ = '⟦DUP_OF:';
+const DUP_MARK_SUFFIX_ = '⟧';
+const DUP_SCAN_ROWS_ = 80;                       // آخر ٨٠ صف كفاية لـ١٠ دقايق
+
+function itemsSignature_(items) {
+  if (!Array.isArray(items) || !items.length) return '';
+  return items.map(function (it) {
+    it = it || {};
+    return [String(it.product || it.name || '').trim(), String(it.color || '').trim(),
+            Number(it.qty) || 0, String(it.unitType || '').trim()].join('~');
+  }).sort().join('|');
+}
+// بيرجّع {orderNo, id, ts} لأقرب طلب مطابق في آخر ١٠ دقايق، أو null
+function findRecentDuplicate_(sheet, username, items, excludeId) {
+  if (!sheet) return null;
+  const last = sheet.getLastRow();
+  if (last < 2) return null;
+  const sig = itemsSignature_(items);
+  if (!sig) return null;
+  const from = Math.max(2, last - DUP_SCAN_ROWS_ + 1);
+  const rows = sheet.getRange(from, 1, last - from + 1, ORDERS_HEADERS.length).getValues();
+  const who = String(username || '').trim().toLowerCase();
+  const now = Date.now();
+  let best = null;
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    const id = String(r[COL_ID - 1] == null ? '' : r[COL_ID - 1]);
+    if (!id) continue;
+    if (excludeId && id === String(excludeId)) continue;
+    if (String(r[COL_USERNAME - 1] == null ? '' : r[COL_USERNAME - 1]).trim().toLowerCase() !== who) continue;
+    const ts = new Date(r[COL_TS - 1]).getTime();
+    if (!isFinite(ts) || (now - ts) > DUP_WINDOW_MS_ || ts > now + 60000) continue;
+    let its = [];
+    try { its = r[COL_ITEMS - 1] ? JSON.parse(r[COL_ITEMS - 1]) : []; } catch (e) { continue; }
+    if (!Array.isArray(its) || !its.length) continue;
+    if (itemsSignature_(its) !== sig) continue;
+    if (!best || ts > best.ts) best = { ts: ts, orderNo: String(r[COL_ORDERNO - 1] == null ? '' : r[COL_ORDERNO - 1]), id: id };
+  }
+  return best;
 }
