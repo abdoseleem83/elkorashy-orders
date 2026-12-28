@@ -1150,29 +1150,34 @@ button.mini2027{cursor:pointer;}
 .sh-row.unav .sh-cname small{color:#C02626!important;font-weight:900;}
 .sh-row.unav .sh-cdot{background:#E11D48!important;border-color:#B91C1C!important;box-shadow:none!important;}
 .sh-row.pick{box-shadow:inset 0 0 0 2px var(--blue-150)}
-/* v583: ورقة الصنف — سطرين مضغوطين لكل لون، خط أكبر وشارة الحالة كلمة كاملة */
-body .sh-row{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:7px 9px;padding:9px 10px;border-radius:14px}
+/* v584: ورقة الصنف — سطرين مضغوطين لكل لون، خط أكبر وشارة الحالة كلمة كاملة */
+body .sh-row{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:7px 8px;padding:9px 9px;border-radius:14px;box-sizing:border-box;max-width:100%}
 .sh-row+.sh-row{margin-top:6px}
 body .sh-row .sh-cdot{grid-column:1;grid-row:1;width:22px;height:22px;border-radius:7px}
 body .sh-row .sh-cname{grid-column:2;grid-row:1;flex-direction:row;align-items:center;gap:7px;min-width:0;overflow:visible}
 body .sh-row .sh-cname b{font-size:15px;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 body .sh-row .sh-meta{flex:0 0 auto;flex-wrap:nowrap;gap:5px;min-width:0;overflow:visible}
-body .sh-row .sh-state{font-size:10.5px;padding:3px 7px;line-height:15px;white-space:nowrap;flex:0 0 auto}
+body .sh-row .sh-state{font-size:10px;padding:3px 6px;line-height:15px;white-space:nowrap;flex:0 0 auto}
 body .sh-row .sh-meta small{font-size:9.5px;white-space:nowrap;flex:0 0 auto}
-body .sh-row .sh-price{grid-column:3;grid-row:1;flex:0 0 auto;font-size:13.5px;white-space:nowrap}
+body .sh-row .sh-price{grid-column:3;grid-row:1;flex:0 0 auto;font-size:13px;white-space:nowrap}
 body .sh-row .sh-price em{display:inline;font-size:9.5px}
-body .sh-row .sh-ctl{grid-column:1/-1;grid-row:2;display:flex!important;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:6px;margin-top:0;width:100%!important}
-body .sh-row .sh-units{gap:5px;flex:0 0 auto}
-body .sh-row .sh-unit{height:40px;padding:0 10px!important;font-size:11.5px;min-width:0!important;border-radius:11px}
-body .sh-row .sh-pm{flex:0 0 40px;width:40px;height:40px;font-size:22px;border-radius:11px}
-body .sh-row .sh-qin{flex:0 0 50px;width:50px;height:40px;font-size:16px;border-radius:11px;padding:0!important;text-align:center}
-body .sh-row .sh-add{flex:0 0 92px;min-width:92px!important;height:40px;padding:0 10px;font-size:13.5px;border-radius:11px}
+body .sh-row .sh-ctl{grid-column:1/-1;grid-row:2;display:flex!important;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:7px;margin-top:0;width:100%!important;min-width:0;max-width:100%}
+body .sh-row .sh-units{gap:4px;flex:0 1 auto;min-width:0}
+body .sh-row .sh-unit{height:38px;padding:0 7px!important;font-size:10.5px;min-width:0!important;border-radius:10px;flex:0 1 auto}
+body .sh-row .sh-pm{flex:0 0 36px;width:36px;height:38px;font-size:20px;border-radius:10px}
+body .sh-row .sh-qin{flex:0 0 44px;width:44px;height:38px;font-size:15px;border-radius:10px;padding:0!important;text-align:center}
+body .sh-row .sh-add{flex:0 1 92px;min-width:70px!important;height:38px;padding:0 8px;font-size:13px;border-radius:10px}
 /* زر +/− هادي و«ضيف» هو الزرار الملوّن الوحيد */
 body .sh-row .sh-pm.plus{background:#EFF3FA!important;color:#123C86!important;box-shadow:none!important}
 /* شريحة «غير متوفر» أوضح للمس */
 .sh-offchip{padding:13px 14px;font-size:14px}
 .sh-offchip b{font-size:13px;line-height:22px;padding:0 8px}
 /* v581: الألوان غير المتوفرة بقت شريحة مضغوطة قابلة للفتح (علامة حمرا + سهم بيتقلب) */
+.sh-foot{padding:9px 10px 11px;border-top:1px solid #EEF2F8;background:var(--white)}
+.sh-addall{display:block;width:100%;height:46px;border:0;border-radius:12px;background:linear-gradient(135deg,#123C86,#0B2A63);color:#fff;font:inherit;font-size:15px;font-weight:900;font-family:inherit;cursor:pointer;box-shadow:0 6px 14px rgba(10,42,99,.20)}
+.sh-addall b{display:inline-block;min-width:22px;margin-inline-start:6px;padding:1px 6px;border-radius:8px;background:rgba(255,255,255,.22);font-size:13px;line-height:19px;vertical-align:1px}
+.sh-addall:disabled{background:#E9EEF6;color:#8A97AC;box-shadow:none;cursor:default}
+.sh-scroll{overflow-x:hidden!important}
 .sh-offwrap{margin-top:10px;border:1px solid #EAD6D6;background:#FFF8F8;border-radius:14px;overflow:hidden}
 .sh-offchip{width:100%;display:flex;align-items:center;gap:9px;padding:11px 13px;background:transparent;border:0;font:inherit;font-size:13px;font-weight:800;color:#8A1F1F;cursor:pointer;text-align:right}
 .sh-offdot{width:9px;height:9px;border-radius:50%;background:#D93025;flex:0 0 auto;animation:shOffPulse 1.9s ease-out infinite}
@@ -3139,7 +3144,7 @@ async function ensurePdfFonts_(){
 }
 // بتحسب عدد الصفحات مقدمًا من ارتفاع الصورة، عشان نقدر نكتب "صفحة X من Y"
 // من غير ما نحتاج نلف على المستند مرتين.
-const APP_BUILD = 'v583';   // v582: سطر واحد مضغوط لكل لون متاح (لون · اسم · حالة · سعر · وحدة · − كمية + · «ضيف») من غير خطوة «اختار اللون» — v581: ورقة الصنف — الألوان غير المتوفرة بقت شريحة مضغوطة (علامة حمرا + سهم بيتقلب، فتح وقفل بحركة) بدل صفوف كبيرة، والكمية بتقبل كسر   // v580: التحديث بضغطة واحدة بيجيب آخر نسخة مهما كان عدد النسخ اللي نزلت — النسخة بتتأكد من GitHub API مش من كاش Pages اللي بيتجاهل «?_v=»، والسلة/الطلب المفتوح بيرجعوا لوحدهم بعد التحديث، والـSW مايرجّعش نسخة أقدم من اللي على الجهاز — v578: خانات الكميات بتقبل العلامة العشرية (162.4 · ٤٫٥) في الجرد والنواقص — v577: العجز والزيادة جنب بعض جوه كل مجموعة دايمًا + كل المجموعات ورا بعض من غير صفحة فاضية — v576: نتيجة الجرد ٤ أعمدة (شيلنا اللون) والعجز جنب الزيادة في نصين على ورقة التصدير لما العددين قريبين — v575: نتيجة الجرد من غير عمودَي «الوحدة» و«المجموعة» ومسافة صفوف أقل (ورقة A4 تشيل صفوف أكتر) — v574: سطر الإجمالي تحت زراير التصدير بقى سطر كامل لوحده بأجزاء معزولة (مايتفرقعش) — v573: الجرد بالوحدة الصغيرة بس — الكبيرة اتشالت من الشاشة والتصدير والإكسل والأرشيف والإجماليات، والفرق رقم واحد بإشارته ولونه — v572: المزامنة تبدأ لوحدها عند فتح الجرد/الرجوع للواجهة + شريط صادق + توحيد المخازن بالاسم — v570: الزيادة «+» أخضر والعجز «−» أحمر في نتيجة الجرد والتصدير — v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
+const APP_BUILD = 'v584';   // v584: زرار واحد «ضيف للسلة» تحت الشيت بيضيف كل الألوان اللي مكتوب لها كمية (شيلنا «ضيف» من كل سطر) + سطور مضغوطة سطرين وخط أكبر وشارة الحالة كاملة + إصلاح قطع السطر على ٣٦٠ — v582: سطر واحد مضغوط لكل لون متاح (لون · اسم · حالة · سعر · وحدة · − كمية + · «ضيف») من غير خطوة «اختار اللون» — v581: ورقة الصنف — الألوان غير المتوفرة بقت شريحة مضغوطة (علامة حمرا + سهم بيتقلب، فتح وقفل بحركة) بدل صفوف كبيرة، والكمية بتقبل كسر   // v580: التحديث بضغطة واحدة بيجيب آخر نسخة مهما كان عدد النسخ اللي نزلت — النسخة بتتأكد من GitHub API مش من كاش Pages اللي بيتجاهل «?_v=»، والسلة/الطلب المفتوح بيرجعوا لوحدهم بعد التحديث، والـSW مايرجّعش نسخة أقدم من اللي على الجهاز — v578: خانات الكميات بتقبل العلامة العشرية (162.4 · ٤٫٥) في الجرد والنواقص — v577: العجز والزيادة جنب بعض جوه كل مجموعة دايمًا + كل المجموعات ورا بعض من غير صفحة فاضية — v576: نتيجة الجرد ٤ أعمدة (شيلنا اللون) والعجز جنب الزيادة في نصين على ورقة التصدير لما العددين قريبين — v575: نتيجة الجرد من غير عمودَي «الوحدة» و«المجموعة» ومسافة صفوف أقل (ورقة A4 تشيل صفوف أكتر) — v574: سطر الإجمالي تحت زراير التصدير بقى سطر كامل لوحده بأجزاء معزولة (مايتفرقعش) — v573: الجرد بالوحدة الصغيرة بس — الكبيرة اتشالت من الشاشة والتصدير والإكسل والأرشيف والإجماليات، والفرق رقم واحد بإشارته ولونه — v572: المزامنة تبدأ لوحدها عند فتح الجرد/الرجوع للواجهة + شريط صادق + توحيد المخازن بالاسم — v570: الزيادة «+» أخضر والعجز «−» أحمر في نتيجة الجرد والتصدير — v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -6243,6 +6248,21 @@ function shAddColor_(key, color){
     keep.forEach(o=>{ st.selectedColors.push(o.c); st.qtys[o.c] = o.qty; st.units[o.c] = o.unit; });
     state.staged.push(st);
     render();
+  }
+}
+
+// v584: زرار واحد يضيف كل الألوان اللي مكتوب لها كمية — بنفس confirmStaged/cartAdd_ بالظبط
+// (الدمج والتكرار والأسعار والوحدات زي ما هم، مفيش أي منطق جديد).
+function shAddAllColors_(key){
+  const s = state.staged.find(x=>x.key===key);
+  if(!s) return;
+  const colors = Object.keys(s.qtys||{}).filter(c=> Number(s.qtys[c])>0);
+  if(!colors.length){ showToast('اكتب كمية لون واحد على الأقل'); return; }
+  s.selectedColors = colors.slice();
+  colors.forEach(c=>{ s.units[c] = s.units[c] || s.unitOptions[0]; });
+  confirmStaged(key);
+  if(!state.staged.some(x=>x.key===key)){
+    showToast(colors.length>1 ? ('اتضاف ' + colors.length + ' ألوان للسلة ✓') : ('اتضاف ' + colors[0] + ' للسلة ✓'));
   }
 }
 
@@ -9916,8 +9936,8 @@ function renderProductSheet_(s, moveChip=''){
       <button type="button" class="sh-pm" data-act="staged-qty-dec" ${kv} aria-label="نقّص">−</button>
       <input class="sh-qin" type="text" inputmode="decimal" placeholder="0" value="${q>0?q:''}" data-act="staged-qty-input" ${kv} aria-label="الكمية ${esc(c||n)}">
       <button type="button" class="sh-pm plus" data-act="staged-qty-inc" ${kv} aria-label="زوّد">+</button>` : '';
-    const tail = dead ? `<span class="sh-off">${blocked?'موقوف':'غير متوفر'}</span>`
-      : `<button type="button" class="sh-add ${inCart?'incart':''}" data-act="sh-add-color" ${kv} aria-label="ضيف ${esc(c||n)} للسلة">${inCart?'✓':'ضيف'}</button>`;
+    // v584: «ضيف» اتشال من كل سطر — بقى زرار واحد تحت الشيت بيضيف كل الألوان اللي مكتوب لها كمية
+    const tail = dead ? `<span class="sh-off">${blocked?'موقوف':'غير متوفر'}</span>` : '';
     const rowAct = dead ? `data-act="noop-unavailable"` : '';
     const ctl = (stepper || units || tail) ? `<span class="sh-ctl">${units}${stepper}${tail}</span>` : '';
     return { off: (dead || stockOut), html: `<div class="sh-row ${blocked?'off unav':(stockOut?'unav':'')} ${q>0?'pick':''}" ${rowAct}>${dot}
@@ -9935,6 +9955,7 @@ function renderProductSheet_(s, moveChip=''){
         <div class="sh-offlist" ${_offOpen?'style="max-height:3000px"':''}>${offParts.map(x=>x.html).join('')}</div>
       </div>` : '';
   // v581: حالة فتح شريحة «غير متوفر» — بتفضل مفتوحة لو الشيت أعاد الرسم بعد تعديل كمية
+  const typedN = Object.keys(s.qtys||{}).filter(c=> Number(s.qtys[c])>0).length;   // v584: كام لون مكتوب له كمية
   const nan_ = sheetPrevKeys_.has(s.key); sheetCurKeys_.add(s.key);
   return `<div class="sh-wrap ${nan_?'nan':''}" data-stagedkey="${k}">
     <button type="button" class="sh-back" data-act="cancel-staged" data-key="${k}" aria-label="إغلاق"></button>
@@ -9946,6 +9967,7 @@ function renderProductSheet_(s, moveChip=''){
         <button type="button" class="sh-x" data-act="cancel-staged" data-key="${k}" aria-label="إغلاق">✕</button>
       </div>
       <div class="sh-scroll">${moveChip}<div class="sh-colorpanel"><div class="sh-rows">${availHtml || (offParts.length? '' : `<div class="sh-empty">مفيش ألوان متاحة للصنف ده حاليًا</div>`)}</div>${offBlock}</div></div>
+      <div class="sh-foot"><button type="button" class="sh-addall" data-act="sh-add-all" data-key="${k}" ${typedN?'':'disabled'}>${typedN ? `ضيف للسلة <b>${typedN}</b>` : 'اكتب الكمية الأول'}</button></div>
     </div></div>`;
 }
 
@@ -16493,6 +16515,7 @@ async function onActionInner(act, el){
     }
     case 'set-color-unit-btn': setStagedColorUnit(el.getAttribute('data-key'), el.getAttribute('data-val'), el.getAttribute('data-unit')); break;
     case 'sh-add-color': shAddColor_(el.getAttribute('data-key'), el.getAttribute('data-val') || ''); break;
+    case 'sh-add-all': shAddAllColors_(el.getAttribute('data-key')); break;
     case 'toggle-off-colors': {   // v581: فتح/قفل شريحة الألوان غير المتوفرة بحركة
       const wrap = el.closest('.sh-offwrap');
       if(wrap){
