@@ -3092,7 +3092,7 @@ async function ensurePdfFonts_(){
 }
 // بتحسب عدد الصفحات مقدمًا من ارتفاع الصورة، عشان نقدر نكتب "صفحة X من Y"
 // من غير ما نحتاج نلف على المستند مرتين.
-const APP_BUILD = 'v565';   // v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
+const APP_BUILD = 'v566';   // v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -5433,6 +5433,7 @@ async function submitAdminPin(){
       render();
       loadOrders();
       startAdminPoll_();
+      try{ tryRestoreInvScreen_(); }catch(e){}   // v566: لو كان بيجرد قبل المكالمة نرجّعه لنفس المكان
       return;
     }
     state.pinError = (d && d.reason==='locked') ? 'محاولات كتير غلط — الرقم مقفول مؤقتًا، استنى ١٥ دقيقة'
@@ -11392,9 +11393,17 @@ function invScreenSnapshot_(){
 }
 function saveInvScreen_(){
   try{
-    const snap = invScreenSnapshot_();
-    if(snap) localStorage.setItem(INV_SCREEN_KEY_, JSON.stringify(snap));
-    else localStorage.removeItem(INV_SCREEN_KEY_);   // خرج من شاشة الجرد بنفسه → مفيش رجوع غصب عنه
+    if(state && state.view === 'inv'){
+      const snap = invScreenSnapshot_();
+      if(snap){ localStorage.setItem(INV_SCREEN_KEY_, JSON.stringify(snap)); window.__invWasIn_ = true; }
+      return;
+    }
+    /* v566: مابنمسحش اللقطة لمجرد إن الشاشة مش الجرد (زي أول فتحة والأدمن لسه مقفول)،
+       بنمسحها بس لو المستخدم كان في الجرد وخرج منه بنفسه. */
+    if(window.__invWasIn_){
+      localStorage.removeItem(INV_SCREEN_KEY_);
+      window.__invWasIn_ = false;
+    }
   }catch(e){}
 }
 function scheduleInvScreenSave_(){
@@ -11405,7 +11414,7 @@ function clearInvScreen_(){ try{ localStorage.removeItem(INV_SCREEN_KEY_); }catc
 function tryRestoreInvScreen_(){
   try{
     if(!state || !state.adminUnlocked) return;
-    if(state.view !== 'home') return;               // مش فتح عادي — مانتدخّلش
+    if(state.view !== 'home' && state.view !== 'ahub') return;   // فتح عادي أو لسه فاتح لوحة الأدمن — مانتدخّلش في باقي الشاشات
     const raw = localStorage.getItem(INV_SCREEN_KEY_); if(!raw) return;
     const s = JSON.parse(raw)||null;
     if(!s || !s.at || (Date.now()-Number(s.at)) > INV_SCREEN_MAX_AGE_){ clearInvScreen_(); return; }
