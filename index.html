@@ -2091,6 +2091,7 @@ html[data-theme="light"] h1,html[data-theme="light"] h2,html[data-theme="light"]
 /* v522: جدول نتيجة الجرد — الصنف · اللون · دفتري · فعلي · الفرق */
 .inv-tbl-wrap{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 12px;}
 .inv-tbl-head,.inv-tbl-row{display:grid;align-items:center;gap:4px;padding:7px 9px;}
+.inv-tbl-row{padding:4px 9px;}   /* v575: مسافة أقل — صفوف أكتر في الشاشة والورقة */
 .inv-tbl-head{background:var(--surface2,#EEF3F9);color:var(--navy);font-size:11px;font-weight:900;border-bottom:1px solid var(--line);}
 .inv-tbl-head span{text-align:center;}
 .inv-tbl-head span:first-child{text-align:right;}
@@ -3107,7 +3108,7 @@ async function ensurePdfFonts_(){
 }
 // بتحسب عدد الصفحات مقدمًا من ارتفاع الصورة، عشان نقدر نكتب "صفحة X من Y"
 // من غير ما نحتاج نلف على المستند مرتين.
-const APP_BUILD = 'v574';   // v574: سطر الإجمالي تحت زراير التصدير بقى سطر كامل لوحده بأجزاء معزولة (مايتفرقعش) — v573: الجرد بالوحدة الصغيرة بس — الكبيرة اتشالت من الشاشة والتصدير والإكسل والأرشيف والإجماليات، والفرق رقم واحد بإشارته ولونه — v572: المزامنة تبدأ لوحدها عند فتح الجرد/الرجوع للواجهة + شريط صادق + توحيد المخازن بالاسم — v570: الزيادة «+» أخضر والعجز «−» أحمر في نتيجة الجرد والتصدير — v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
+const APP_BUILD = 'v575';   // v575: نتيجة الجرد من غير عمودَي «الوحدة» و«المجموعة» ومسافة صفوف أقل (ورقة A4 تشيل صفوف أكتر) — v574: سطر الإجمالي تحت زراير التصدير بقى سطر كامل لوحده بأجزاء معزولة (مايتفرقعش) — v573: الجرد بالوحدة الصغيرة بس — الكبيرة اتشالت من الشاشة والتصدير والإكسل والأرشيف والإجماليات، والفرق رقم واحد بإشارته ولونه — v572: المزامنة تبدأ لوحدها عند فتح الجرد/الرجوع للواجهة + شريط صادق + توحيد المخازن بالاسم — v570: الزيادة «+» أخضر والعجز «−» أحمر في نتيجة الجرد والتصدير — v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -12131,8 +12132,9 @@ function invExportModel_(){
 // الصفحة الجديدة بتبدأ بس لما المساحة تخلص، وبنقطّع عند حدود الصفوف عشان مايتقطعش جدول في نصه.
 function invExportSheetParts_(){
   const esc2 = esc;
-  const th = 'border:1px solid #DCE4EC;background:#EAF3FB;padding:6px 4px;text-align:center;font-size:12px;font-weight:800;color:#002050;white-space:nowrap;';
-  const td = 'border:1px solid #E3E9F0;padding:4px 6px;text-align:center;font-size:12.4px;color:#0F1F38;';
+  // v575: مسافة صفوف أقل (طلب القرشي من الورقة المطبوعة) — نفس الورقة تشيل صفوف أكتر
+  const th = 'border:1px solid #DCE4EC;background:#EAF3FB;padding:4px 4px;text-align:center;font-size:12px;font-weight:800;color:#002050;white-space:nowrap;';
+  const td = 'border:1px solid #E3E9F0;padding:1.5px 6px;text-align:center;font-size:12.2px;line-height:1.35;color:#0F1F38;';
   // v564: كل رقم مقسوم لخانتين — كرتونة/لفة + قطعة/عود
   const pairTd = (val, r, extra, sg) => {
     // v573: الوحدة الصغيرة بس — خانة واحدة
@@ -12152,12 +12154,10 @@ function invExportSheetParts_(){
     + pairTd(r.book, r, 'font-weight:800;direction:ltr;unicode-bidi:isolate;')
     + pairTd(r.act, r, 'font-weight:800;direction:ltr;unicode-bidi:isolate;')
     + diffTd(r.diff, r, sign)
-    + '<td style="'+td+';font-size:11px;">'+esc2(invUnitWords_(r.it||{mainGroup:r.mg,rollQty:r.rollQty}).small)+'</td>'
-    + '<td style="'+td+'">'+esc2(r.mg||'')+'</td></tr>';
+    + '</tr>';
   const table = (rowsHtml, label) => '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">'
-    + '<thead><tr><th style="'+th+'text-align:right;padding-right:8px;width:210px;">الصنف</th><th style="'+th+'width:52px;">اللون</th>'
-    + '<th style="'+th+'width:76px;">دفتري</th><th style="'+th+'width:76px;">فعلي</th><th style="'+th+'width:96px;">'+label+'</th>'
-    + '<th style="'+th+'width:58px;font-size:10.5px;">الوحدة</th><th style="'+th+'width:104px;font-size:11px;">المجموعة</th></tr></thead>'
+    + '<thead><tr><th style="'+th+'text-align:right;padding-right:8px;">الصنف</th><th style="'+th+'width:58px;">اللون</th>'
+    + '<th style="'+th+'width:92px;">دفتري</th><th style="'+th+'width:92px;">فعلي</th><th style="'+th+'width:112px;">'+label+'</th></tr></thead>'
     + '<tbody>'+rowsHtml+'</tbody></table>';
   const header = (model) => '<div style="display:flex;align-items:center;gap:12px;border-bottom:3px solid #1080C0;padding-bottom:10px;margin-bottom:8px;">'
     +   '<img src="'+logoSrc_()+'" style="width:46px;height:46px;border-radius:9px;object-fit:contain;background:#fff;border:1px solid #DCE4EC;padding:3px;">'
@@ -12293,7 +12293,7 @@ async function invExportExcel_(){ try{ if(!invArchiveViewRec_()){ const _w = inv
     if(!model.sectors.length) return;
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet('الجرد', { views:[{ rightToLeft:true }] });
-    ws.columns = [{width:42},{width:14},{width:12},{width:12},{width:14},{width:10},{width:22}];
+    ws.columns = [{width:46},{width:14},{width:14},{width:14},{width:16}];
     ws.addRow(['نتيجة الجرد — مخزن '+model.wh]).font = { bold:true, size:14 };
     ws.addRow(['التاريخ', new Date().toLocaleDateString('ar-EG'), 'عجز', invUnitSumSigned_(model.deficits, null, -1), 'زيادة', invUnitSumSigned_(invExcRows_(model), function(r){ return (r.diff==null)?(Number(r.act)||0):r.diff; }, 1)]);
     model.sectors.forEach((s2, si)=>{
@@ -12301,18 +12301,18 @@ async function invExportExcel_(){ try{ if(!invArchiveViewRec_()){ const _w = inv
       ws.addRow([s2.title]).font = { bold:true, size:12 };
       if(s2.deficits.length){
         ws.addRow(['العجز — إجمالي '+invUnitSumSigned_(s2.deficits, null, -1)]).font = { bold:true, color:{argb:'FFC0261F'} };
-        ws.addRow(['الصنف','اللون','دفتري','فعلي','العجز','الوحدة','المجموعة']).font = { bold:true };
-        s2.deficits.forEach(r=>{ ws.addRow([r.product||r.name, r.color||'—', (r.book==null?'—':r.book), r.act, '−'+invFmt_(Math.abs(r.diff)), invUnitWords_(r.it||{}).small, r.mg||'']); });
+        ws.addRow(['الصنف','اللون','دفتري','فعلي','العجز']).font = { bold:true };
+        s2.deficits.forEach(r=>{ ws.addRow([r.product||r.name, r.color||'—', (r.book==null?'—':r.book), r.act, '−'+invFmt_(Math.abs(r.diff))]); });
       }
       if(s2.surpluses.length){
         ws.addRow(['الزيادة — إجمالي '+invUnitSumSigned_(s2.surpluses, null, 1)]).font = { bold:true, color:{argb:'FF127A3E'} };
-        ws.addRow(['الصنف','اللون','دفتري','فعلي','الزيادة','الوحدة','المجموعة']).font = { bold:true };
-        s2.surpluses.forEach(r=>{ ws.addRow([r.product||r.name, r.color||'—', (r.book==null?'—':r.book), r.act, '+'+invFmt_(Math.abs(r.diff)), invUnitWords_(r.it||{}).small, r.mg||'']); });
+        ws.addRow(['الصنف','اللون','دفتري','فعلي','الزيادة']).font = { bold:true };
+        s2.surpluses.forEach(r=>{ ws.addRow([r.product||r.name, r.color||'—', (r.book==null?'—':r.book), r.act, '+'+invFmt_(Math.abs(r.diff))]); });
       }
       if(s2.noBooks && s2.noBooks.length){
         ws.addRow(['زيادة بدون رصيد دفتري — إجمالي '+invUnitSum_(s2.noBooks, function(r){return r.act;})]).font = { bold:true, color:{argb:'FF4A6C8F'} };
-        ws.addRow(['الصنف','اللون','دفتري','فعلي','الفرق','الوحدة','المجموعة']).font = { bold:true };
-        s2.noBooks.forEach(r=>{ ws.addRow([r.product||r.name, r.color||'—', '—', r.act, '+'+invFmt_(Math.abs(r.act)), invUnitWords_(r.it||{}).small, r.mg||'']); });
+        ws.addRow(['الصنف','اللون','دفتري','فعلي','الفرق']).font = { bold:true };
+        s2.noBooks.forEach(r=>{ ws.addRow([r.product||r.name, r.color||'—', '—', r.act, '+'+invFmt_(Math.abs(r.act))]); });
       }
     });
     const summary = wb.addWorksheet('ملخص', { views:[{ rightToLeft:true }] });
