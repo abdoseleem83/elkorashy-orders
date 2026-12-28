@@ -2102,8 +2102,13 @@ html[data-theme="light"] h1,html[data-theme="light"] h2,html[data-theme="light"]
 .inv-tbl-row .cl{display:flex;justify-content:center;}
 .inv-tbl-row .cl .shq-clr{font-size:10.6px;padding:0 5px;line-height:1.6;}
 .inv-tbl-row .cellnum{text-align:center;font-weight:900;direction:ltr;unicode-bidi:isolate;color:var(--ink);font-size:12px;}
-.inv-tbl-row .cellnum.neg{color:#C0261F;}
-.inv-tbl-row .cellnum.pos{color:#127A3E;}
+.inv-tbl-row .cellnum.neg{color:#B32017;}
+.inv-tbl-row .cellnum.pos{color:#0E6B33;}
+/* v570: نفس الإشارة في الشريط العلوي والأرشيف — غامق للطباعة، فاتح في الوضع الليلي */
+.inv-sgn-def{color:#B32017;}
+.inv-sgn-exc{color:#0E6B33;}
+html[data-theme="dark"] .inv-tbl-row .cellnum.neg,html[data-theme="dark"] .inv-sgn-def{color:#FF9E96;}
+html[data-theme="dark"] .inv-tbl-row .cellnum.pos,html[data-theme="dark"] .inv-sgn-exc{color:#74E6A2;}
 /* v522: نتيجة الجرد — العجز قسم والزيادة قسم، كل واحد بعنوانه الغامق */
 .inv-bigsec{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 8px;padding:11px 14px;border-radius:13px;color:var(--white);font-size:14.5px;font-weight:900;}
 .inv-bigsec.def{background:linear-gradient(135deg,#C0261F,#7F1D1D);box-shadow:0 6px 16px -10px #7F1D1D;}
@@ -3095,7 +3100,7 @@ async function ensurePdfFonts_(){
 }
 // بتحسب عدد الصفحات مقدمًا من ارتفاع الصورة، عشان نقدر نكتب "صفحة X من Y"
 // من غير ما نحتاج نلف على المستند مرتين.
-const APP_BUILD = 'v569';   // v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
+const APP_BUILD = 'v570';   // v570: الزيادة «+» أخضر والعجز «−» أحمر في نتيجة الجرد والتصدير — v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -11821,14 +11826,31 @@ function invSplitText_(val, it){
   if(!sp.bigOn) return invFmt_(sp.small)+' '+sp.u.small;
   return invFmt_(sp.big)+' '+sp.u.big+' + '+invFmt_(sp.small)+' '+sp.u.small;
 }
+/* ═══ v570: إشارة الفرق — الزيادة «+» أخضر والعجز «−» أحمر (طلب القرشي 2026-12-28) ═══
+   نفس الشكل في الشاشة وفي التصدير (الصورة والـPDF)، والألوان غامقة كفاية إنها
+   تتطبع على ورق فاتح الحبر ومتبهتش. الإشارة بتتحط في أول خانة فيها رقم
+   (الكرتونة/اللفة، وإلا القطعة/العود) عشان الخانتين يفضلوا زي ما هما. */
+const INV_DEF_COLOR_ = '#B32017';   // أحمر العجز
+const INV_EXC_COLOR_ = '#0E6B33';   // أخضر الزيادة
+function invSignOf_(sign){ return sign>0 ? '+' : (sign<0 ? '−' : ''); }
+function invDiffColor_(sign){ return sign>0 ? INV_EXC_COLOR_ : (sign<0 ? INV_DEF_COLOR_ : '#0F1F38'); }
+/* الرقم بإشارته جوه نص عربي: من غير عزل الاتجاه الإشارة بتتقري بعد الرقم
+   («423−» بدل «−423»)، فالـisolate بيخليها دايمًا قبل الرقم. */
+function invSignedTag_(sign, txt, color, tag, cls){
+  const t = tag || 'span';
+  return '<'+t+(cls?' class="'+cls+'"':'')+' style="direction:ltr;unicode-bidi:isolate;display:inline-block;'+(color?('color:'+color+';'):'')+'">'+invSignOf_(sign)+txt+'</'+t+'>';
+}
 // خانتين جاهزين للجدول
 function invSplitCells_(val, it, kind){
   const sp = invSplit_(val, it);
   const cls = kind==='neg' ? 'neg' : (kind==='pos' ? 'pos' : '');
+  const sg = kind==='neg' ? '−' : (kind==='pos' ? '+' : '');
   const st = 'text-align:center;';
   if(!sp) return '<b class="cellnum" style="'+st+'">—</b><b class="cellnum" style="'+st+'"></b>';
-  if(!sp.bigOn) return '<b class="cellnum '+cls+'" style="'+st+'grid-column:span 2;">'+invFmt_(sp.small)+'</b>';
-  return '<b class="cellnum '+cls+'" style="'+st+'">'+invFmt_(sp.big)+'</b><b class="cellnum '+cls+'" style="'+st+'">'+invFmt_(sp.small)+'</b>';
+  if(!sp.bigOn) return '<b class="cellnum '+cls+'" style="'+st+'grid-column:span 2;">'+sg+invFmt_(sp.small)+'</b>';
+  const bigTxt = (sg && sp.big>0) ? sg+invFmt_(sp.big) : invFmt_(sp.big);
+  const smTxt  = (sg && !(sp.big>0) && sp.small>0) ? sg+invFmt_(sp.small) : invFmt_(sp.small);
+  return '<b class="cellnum '+cls+'" style="'+st+'">'+bigTxt+'</b><b class="cellnum '+cls+'" style="'+st+'">'+smTxt+'</b>';
 }
 // صفوف الجرد المكتوبة — لحساب الإجماليات بالوحدة في الشريط العلوي
 function invCountRowsForSums_(sign){
@@ -12020,19 +12042,22 @@ function invExportSheetParts_(){
   const th = 'border:1px solid #DCE4EC;background:#EAF3FB;padding:6px 4px;text-align:center;font-size:12px;font-weight:800;color:#002050;white-space:nowrap;';
   const td = 'border:1px solid #E3E9F0;padding:4px 6px;text-align:center;font-size:12.4px;color:#0F1F38;';
   // v564: كل رقم مقسوم لخانتين — كرتونة/لفة + قطعة/عود
-  const pairTd = (val, r, extra) => {
+  const pairTd = (val, r, extra, sg) => {
     const it = r.it || { mainGroup:r.mg, rollQty:r.rollQty };
     const sp = invSplit_(val, it);
+    const s = sg || '';
     if(!sp) return '<td style="'+td+';'+(extra||'')+'">—</td><td style="'+td+';'+(extra||'')+'"></td>';
-    if(!sp.bigOn) return '<td colspan="2" style="'+td+';'+(extra||'')+'">'+invFmt_(sp.small)+'</td>';
-    return '<td style="'+td+';'+(extra||'')+'">'+invFmt_(sp.big)+'</td><td style="'+td+';'+(extra||'')+'">'+invFmt_(sp.small)+'</td>';
+    if(!sp.bigOn) return '<td colspan="2" style="'+td+';'+(extra||'')+'">'+s+invFmt_(sp.small)+'</td>';
+    const bigTxt = (s && sp.big>0) ? s+invFmt_(sp.big) : invFmt_(sp.big);
+    const smTxt  = (s && !(sp.big>0) && sp.small>0) ? s+invFmt_(sp.small) : invFmt_(sp.small);
+    return '<td style="'+td+';'+(extra||'')+'">'+bigTxt+'</td><td style="'+td+';'+(extra||'')+'">'+smTxt+'</td>';
   };
   const rowOne = (r,i,sign)=>'<tr>'
     + '<td style="'+td+';text-align:right;font-weight:700;">'+esc2(r.product||r.name)+'</td>'
     + '<td style="'+td+'">'+esc2(r.color||'—')+'</td>'
     + pairTd(r.book, r, 'font-weight:800;direction:ltr;unicode-bidi:isolate;')
     + pairTd(r.act, r, 'font-weight:800;direction:ltr;unicode-bidi:isolate;')
-    + pairTd(r.diff==null?null:Math.abs(r.diff), r, 'font-weight:800;direction:ltr;unicode-bidi:isolate;'+(r.diff==null?'color:#8A99AB;':'color:'+(sign>0?'#127A3E':'#C0261F')+';'))
+    + pairTd(r.diff==null?null:Math.abs(r.diff), r, 'font-weight:800;direction:ltr;unicode-bidi:isolate;'+(r.diff==null?'color:#8A99AB;':'color:'+invDiffColor_(sign)+';'), invSignOf_(r.diff==null?0:sign))
     + '<td style="'+td+';font-size:11px;">'+esc2(invUnitWords_(r.it||{mainGroup:r.mg,rollQty:r.rollQty}).big+' / '+invUnitWords_(r.it||{mainGroup:r.mg,rollQty:r.rollQty}).small)+'</td>'
     + '<td style="'+td+'">'+esc2(r.mg||'')+'</td></tr>';
   const table = (rowsHtml, label) => '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">'
@@ -12046,7 +12071,7 @@ function invExportSheetParts_(){
   const header = (model) => '<div style="display:flex;align-items:center;gap:12px;border-bottom:3px solid #1080C0;padding-bottom:10px;margin-bottom:8px;">'
     +   '<img src="'+logoSrc_()+'" style="width:46px;height:46px;border-radius:9px;object-fit:contain;background:#fff;border:1px solid #DCE4EC;padding:3px;">'
     +   '<div style="flex:1;"><div style="font-size:19px;font-weight:800;color:#002050;">نتيجة الجرد</div>'
-    +   '<div style="font-size:12.2px;color:#6B7A8C;margin-top:2px;">مخزن '+esc2(model.wh||'')+' · '+esc2(new Date().toLocaleDateString('ar-EG'))+' · عجز '+invUnitSum_(model.deficits)+' · زيادة '+invExcSum_(model)+'</div></div>'
+    +   '<div style="font-size:12.2px;color:#6B7A8C;margin-top:2px;">مخزن '+esc2(model.wh||'')+' · '+esc2(new Date().toLocaleDateString('ar-EG'))+' · عجز '+invSignedTag_(-1, invUnitSum_(model.deficits), INV_DEF_COLOR_, 'b')+' · زيادة '+invSignedTag_(1, invExcSum_(model), INV_EXC_COLOR_, 'b')+'</div></div>'
     + '</div>';
   return { th:th, td:td, rowOne:rowOne, table:table, header:header };
 }
@@ -12057,15 +12082,15 @@ function invExportDocHTML_(model){
     let h = '<div data-sec-block="1" style="margin:0 0 10px;">';
     h += '<div style="font-size:15px;font-weight:800;color:#002050;margin:4px 0 6px;padding-bottom:4px;border-bottom:2px solid #DCE4EC;">'+esc(s.title)+'</div>';
     if(s.deficits.length){
-      h += '<div style="font-size:13px;font-weight:800;color:#C0261F;margin:8px 0 4px;">العجز — إجمالي '+invUnitSum_(s.deficits)+' في '+s.deficits.length+' صنف</div>';
+      h += '<div style="font-size:13px;font-weight:800;color:'+INV_DEF_COLOR_+';margin:8px 0 4px;">العجز — إجمالي '+invSignedTag_(-1, invUnitSum_(s.deficits), null, 'span')+' في '+s.deficits.length+' صنف</div>';
       h += P.table(s.deficits.map((r,i)=>P.rowOne(r,i,-1)).join(''), 'العجز');
     }
     if(s.surpluses.length){
-      h += '<div style="font-size:13px;font-weight:800;color:#127A3E;margin:10px 0 4px;">الزيادة — إجمالي '+invUnitSum_(s.surpluses)+' في '+s.surpluses.length+' صنف</div>';
+      h += '<div style="font-size:13px;font-weight:800;color:'+INV_EXC_COLOR_+';margin:10px 0 4px;">الزيادة — إجمالي '+invSignedTag_(1, invUnitSum_(s.surpluses), null, 'span')+' في '+s.surpluses.length+' صنف</div>';
       h += P.table(s.surpluses.map((r,i)=>P.rowOne(r,i,1)).join(''), 'الزيادة');
     }
     if(s.noBooks && s.noBooks.length){
-      h += '<div style="font-size:13px;font-weight:800;color:#4A6C8F;margin:10px 0 4px;">زيادة بدون رصيد دفتري — إجمالي '+invUnitSum_(s.noBooks, function(r){return r.act;})+' في '+s.noBooks.length+' صنف</div>';
+      h += '<div style="font-size:13px;font-weight:800;color:#4A6C8F;margin:10px 0 4px;">زيادة بدون رصيد دفتري — إجمالي '+invSignedTag_(1, invUnitSum_(s.noBooks, function(r){return r.act;}), null, 'span')+' في '+s.noBooks.length+' صنف</div>';
       h += P.table(s.noBooks.map((r,i)=>P.rowOne(r,i,0)).join(''), 'الفرق');
     }
     h += '</div>';
@@ -12227,7 +12252,7 @@ function invExportBarHtml_(model){
     + '<button type="button" class="shq-img" data-act="inv-export-image" '+(b?'disabled':'')+'>'+ico_('imageIcon',14)+'<span>'+(b==='image'?'جارٍ التجهيز…':'صورة')+'</span></button>'
     + '<button type="button" class="shq-img" data-act="inv-export-excel" '+(b?'disabled':'')+'>'+ico_('fileIcon',14)+'<span>'+(b==='excel'?'جارٍ التجهيز…':'Excel')+'</span></button>'
     + (model.__archive ? '' : '<button type="button" class="shq-img inv-archbtn" data-act="inv-archive" '+(b?'disabled':'')+'>'+ico_('archiveIcon',14)+'<span>أرشفة الجرد</span></button>')
-    + '<span class="lbl" style="margin-inline-start:6px;">عجز '+invUnitSum_(model.deficits)+' · زيادة '+invExcSum_(model)+'</span>'
+    + '<span class="lbl" style="margin-inline-start:6px;">عجز '+invSignedTag_(-1, invUnitSum_(model.deficits), '', 'b', 'inv-sgn-def')+' · زيادة '+invSignedTag_(1, invExcSum_(model), '', 'b', 'inv-sgn-exc')+'</span>'
     + '</div></div>';
 }
 
@@ -12658,7 +12683,7 @@ function renderInvArchive_(){
         return `<div class="shq-row inv-row" style="align-items:center;">
           <div class="inv-main">
             <div class="inv-name">مخزن ${esc(r.wh)} — ${esc(r.date||'')}</div>
-            <div class="inv-bal">${n} صنف · عجز <b>${invUnitSum_(m.deficits)}</b> · زيادة <b>${invExcSum_(m)}</b></div>
+            <div class="inv-bal">${n} صنف · عجز ${invSignedTag_(-1, invUnitSum_(m.deficits), '', 'b', 'inv-sgn-def')} · زيادة ${invSignedTag_(1, invExcSum_(m), '', 'b', 'inv-sgn-exc')}</div>
           </div>
           <button type="button" class="inv-editbtn" data-act="inv-arc-open" data-val="${esc(r.id)}">فتح</button>
         </div>`;
@@ -12707,8 +12732,8 @@ function renderInventoryView(){
       <div class="shq-tot">
         <div class="shq-tots">
           <span>مجرود <b>${t.counted}</b> من <b>${t.total}</b></span>
-          ${t.diffDef?`<i>·</i><span>عجز <b>${expModel?invUnitSum_(expModel.deficits):invSumsByUnit_(invCountRowsForSums_(-1), null)}</b></span>`:''}
-          ${t.diffExc?`<i>·</i><span>زيادة <b>${expModel?invExcSum_(expModel):invSumsByUnit_(invCountRowsForSums_(1), null)}</b></span>`:''}
+          ${t.diffDef?`<i>·</i><span>عجز ${invSignedTag_(-1, (expModel?invUnitSum_(expModel.deficits):invSumsByUnit_(invCountRowsForSums_(-1), null)), '', 'b', 'inv-sgn-def')}</span>`:''}
+          ${t.diffExc?`<i>·</i><span>زيادة ${invSignedTag_(1, (expModel?invExcSum_(expModel):invSumsByUnit_(invCountRowsForSums_(1), null)), '', 'b', 'inv-sgn-exc')}</span>`:''}
 
         </div>
         <button type="button" class="shq-reset" data-act="inv-new">جرد جديد</button>
@@ -12948,7 +12973,7 @@ function renderInvResult_(model){
       ${invSplitCells_(r.diff==null?null:Math.abs(r.diff), r.it, kind==='neg'?'neg':'pos')}
     </div>`;
   const section = (kind, label, list) => {
-    const out = [`<div class="inv-bigsec ${kind==='neg'?'def':'pos'}"><span>${label}</span><b>إجمالي ${invUnitSum_(list)} · ${list.length} صنف</b></div>`];
+    const out = [`<div class="inv-bigsec ${kind==='neg'?'def':'pos'}"><span>${label}</span><b>إجمالي ${invSignedTag_(kind==='neg'?-1:1, invUnitSum_(list), '', 'span')} · ${list.length} صنف</b></div>`];
     model.sectors.forEach(s=>{
       const rows = kind==='neg' ? s.deficits : s.surpluses;
       if(!rows.length) return;
