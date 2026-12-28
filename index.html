@@ -3144,7 +3144,7 @@ async function ensurePdfFonts_(){
 }
 // بتحسب عدد الصفحات مقدمًا من ارتفاع الصورة، عشان نقدر نكتب "صفحة X من Y"
 // من غير ما نحتاج نلف على المستند مرتين.
-const APP_BUILD = 'v585';   // v584: زرار واحد «ضيف للسلة» تحت الشيت بيضيف كل الألوان اللي مكتوب لها كمية (شيلنا «ضيف» من كل سطر) + سطور مضغوطة سطرين وخط أكبر وشارة الحالة كاملة + إصلاح قطع السطر على ٣٦٠ — v582: سطر واحد مضغوط لكل لون متاح (لون · اسم · حالة · سعر · وحدة · − كمية + · «ضيف») من غير خطوة «اختار اللون» — v581: ورقة الصنف — الألوان غير المتوفرة بقت شريحة مضغوطة (علامة حمرا + سهم بيتقلب، فتح وقفل بحركة) بدل صفوف كبيرة، والكمية بتقبل كسر   // v580: التحديث بضغطة واحدة بيجيب آخر نسخة مهما كان عدد النسخ اللي نزلت — النسخة بتتأكد من GitHub API مش من كاش Pages اللي بيتجاهل «?_v=»، والسلة/الطلب المفتوح بيرجعوا لوحدهم بعد التحديث، والـSW مايرجّعش نسخة أقدم من اللي على الجهاز — v578: خانات الكميات بتقبل العلامة العشرية (162.4 · ٤٫٥) في الجرد والنواقص — v577: العجز والزيادة جنب بعض جوه كل مجموعة دايمًا + كل المجموعات ورا بعض من غير صفحة فاضية — v576: نتيجة الجرد ٤ أعمدة (شيلنا اللون) والعجز جنب الزيادة في نصين على ورقة التصدير لما العددين قريبين — v575: نتيجة الجرد من غير عمودَي «الوحدة» و«المجموعة» ومسافة صفوف أقل (ورقة A4 تشيل صفوف أكتر) — v574: سطر الإجمالي تحت زراير التصدير بقى سطر كامل لوحده بأجزاء معزولة (مايتفرقعش) — v573: الجرد بالوحدة الصغيرة بس — الكبيرة اتشالت من الشاشة والتصدير والإكسل والأرشيف والإجماليات، والفرق رقم واحد بإشارته ولونه — v572: المزامنة تبدأ لوحدها عند فتح الجرد/الرجوع للواجهة + شريط صادق + توحيد المخازن بالاسم — v570: الزيادة «+» أخضر والعجز «−» أحمر في نتيجة الجرد والتصدير — v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
+const APP_BUILD = 'v586';   // v584: زرار واحد «ضيف للسلة» تحت الشيت بيضيف كل الألوان اللي مكتوب لها كمية (شيلنا «ضيف» من كل سطر) + سطور مضغوطة سطرين وخط أكبر وشارة الحالة كاملة + إصلاح قطع السطر على ٣٦٠ — v582: سطر واحد مضغوط لكل لون متاح (لون · اسم · حالة · سعر · وحدة · − كمية + · «ضيف») من غير خطوة «اختار اللون» — v581: ورقة الصنف — الألوان غير المتوفرة بقت شريحة مضغوطة (علامة حمرا + سهم بيتقلب، فتح وقفل بحركة) بدل صفوف كبيرة، والكمية بتقبل كسر   // v580: التحديث بضغطة واحدة بيجيب آخر نسخة مهما كان عدد النسخ اللي نزلت — النسخة بتتأكد من GitHub API مش من كاش Pages اللي بيتجاهل «?_v=»، والسلة/الطلب المفتوح بيرجعوا لوحدهم بعد التحديث، والـSW مايرجّعش نسخة أقدم من اللي على الجهاز — v578: خانات الكميات بتقبل العلامة العشرية (162.4 · ٤٫٥) في الجرد والنواقص — v577: العجز والزيادة جنب بعض جوه كل مجموعة دايمًا + كل المجموعات ورا بعض من غير صفحة فاضية — v576: نتيجة الجرد ٤ أعمدة (شيلنا اللون) والعجز جنب الزيادة في نصين على ورقة التصدير لما العددين قريبين — v575: نتيجة الجرد من غير عمودَي «الوحدة» و«المجموعة» ومسافة صفوف أقل (ورقة A4 تشيل صفوف أكتر) — v574: سطر الإجمالي تحت زراير التصدير بقى سطر كامل لوحده بأجزاء معزولة (مايتفرقعش) — v573: الجرد بالوحدة الصغيرة بس — الكبيرة اتشالت من الشاشة والتصدير والإكسل والأرشيف والإجماليات، والفرق رقم واحد بإشارته ولونه — v572: المزامنة تبدأ لوحدها عند فتح الجرد/الرجوع للواجهة + شريط صادق + توحيد المخازن بالاسم — v570: الزيادة «+» أخضر والعجز «−» أحمر في نتيجة الجرد والتصدير — v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -11478,7 +11478,29 @@ function invWhList_(){
   }
   list = __invWhCache||[];
   if(!Array.isArray(list) || !list.length) list = [{id:'w1',name:'طنطا'},{id:'w2',name:'الاسكندرية'}];
-  return list.filter(w=>w && w.name);
+  return invWhUnique_(list.filter(w=>w && w.name));
+}
+/* ═══ v586: مفيش مخزنين بنفس الاسم في الشاشة ═══
+   لو القايمة فيها أكتر من id بنفس الاسم، بنعرض واحد بس: اللي عليه جرد أو مسودة فعلية،
+   وإلا الأول. مفيش أي نقل أو حذف لبيانات — القايمة للعرض والاختيار بس، عشان الجهاز
+   مايكتبش جرد تحت id مكرر ويبقى فيه جردين لنفس المخزن. */
+function invWhUnique_(list){
+  const counts = invCountsStore_(), drafts = invDraftStore_();
+  const rowsOf = function(id){
+    let r = 0;
+    try{ r += Object.keys(((counts[id]||{}).counts)||{}).length; }catch(e){}
+    try{ r += Object.keys(drafts[id]||{}).length; }catch(e){}
+    return r;
+  };
+  const seen = new Map();
+  (list||[]).forEach(function(w){
+    const key = String(w.name||'').trim().replace(/\s+/g,' ');
+    if(!key) return;
+    const cur = seen.get(key);
+    if(!cur){ seen.set(key, w); return; }
+    if(rowsOf(cur.id) === 0 && rowsOf(w.id) > 0) seen.set(key, w);   // اللي عليه بيانات بيكسب
+  });
+  return Array.from(seen.values());
 }
 /* بينسخ جرد/مسودة أي مخزن اتغيّر الـid بتاعه بس اسمه لسه موجود — مرة واحدة، من غير حذف. */
 function invWhReconcile_(){
@@ -12591,6 +12613,30 @@ async function invServerBackup_(k, val, tag){
   }catch(e){ return ''; }
 }
 // مزامنة واحدة: فهرس السيرفر ← مقارنة ثلاثية لكل مفتاح ← رفع/تنزيل/دمج
+/* ═══ v586: السحب لما الجرد المحلي فاضي ═══
+   المشكلة (2026-12-28): كمبيوتر كان جرده فاضي وشاشته بتقول «مجرود ٠ من ١٧٩٥»، والسيرفر
+   فيه ١٦٦ صف. السبب إن الدورة بتقارن ختم السحب المحلي بختم السيرفر: لو المحلي ≥ السيرفر
+   بتفتكره محدّث وتتخطاه — حتى لو الجرد المحلي فاضي تمامًا.
+   الحل: لو المخزن المختار مالوش أي صف جرد والسيرفر عنده صفوف، بنتجاهل الختم وننزّل.
+   والضم آمن: أي مخزن عنده صفوف محلية مابنلمسوش خالص، والنسخة اللي بتنزل بتملأ الفاضي بس. */
+function invCountsRows_(doc, whId){
+  try{ return Object.keys(((doc||{})[whId]||{}).counts||{}).length; }catch(e){ return 0; }
+}
+function invCountsPullMerge_(localDoc, serverDoc){
+  const srv = (serverDoc && typeof serverDoc === 'object') ? serverDoc : {};
+  const loc = (localDoc && typeof localDoc === 'object') ? localDoc : {};
+  const out = {};
+  Object.keys(srv).forEach(function(id){ out[id] = srv[id]; });          // السيرفر أساس
+  Object.keys(loc).forEach(function(id){
+    const lb = loc[id] || {};
+    if(!out[id]){ out[id] = lb; return; }                                 // مخزن مش على السيرفر — يفضل زي ما هو
+    const lc = lb.counts || {}, sc = (out[id] || {}).counts || {};
+    const counts = Object.assign({}, sc);                                 // قيمة السيرفر تكسب للصفوف المشتركة
+    Object.keys(lc).forEach(function(n){ if(!(n in counts)) counts[n] = lc[n]; });  // وبنضم صفوفه اللي مش عند السيرفر
+    out[id] = Object.assign({}, out[id], { counts: counts });
+  });
+  return out;
+}
 async function invSyncNow(quiet){
   const cfg = invSyncCfg_();
   // v535: مفيش خروج مبكر — بننزّل بس، والرفع مقفول من invSyncApi_
@@ -12611,9 +12657,16 @@ async function invSyncNow(quiet){
     }catch(e){ if(e.needKey) throw e; }
     for(const k of invSyncKeys_()){
       const mine = revs[k] || 0, theirs = idx[k] || 0, base = pulled[k] || 0;
-      if(mine <= base && theirs <= base) continue;
-      const iChanged = mine > base, theyChanged = theirs > base;
       const local = invJson_(k, null);
+      // v586: جرد المخزن المختار فاضي والسيرفر عنده نسخة؟ نتجاهل ختم السحب وننزّل
+      let forcePull = false;
+      if(k === INV_COUNTS_KEY_ && theirs > 0){
+        let whId = '';
+        try{ whId = String((invWhSel_()||{}).id || ''); }catch(e){}
+        if(whId && invCountsRows_(local, whId) === 0) forcePull = true;
+      }
+      if(!forcePull && mine <= base && theirs <= base) continue;
+      const iChanged = (mine > base) && !forcePull, theyChanged = (theirs > base) || forcePull;
       // v540: قراءة السيرفر فشلت ≠ السيرفر فاضي. لو القراءة فشلت بنرمي استثناء
       // وبنوقف الدورة — مفيش أي كتابة من غير ما نقرأ حالة السيرفر الأول.
       const getServer = async ()=>{
@@ -12625,6 +12678,11 @@ async function invSyncNow(quiet){
       const setLocal = (val)=>{
         try{ localStorage.setItem(k, JSON.stringify(val)); }catch(e){}
         invWriteBase_(k, val);
+      };
+      const setLocalPulled_ = (val)=>{   // v586: سحب آمن — الفاضي بس هو اللي بيتملأ
+        const merged = (k === INV_COUNTS_KEY_) ? invCountsPullMerge_(invJson_(k, null), val) : val;
+        setLocal(merged);
+        return merged;
       };
       const pushVal = async (val, rev)=>{
         if(SYNC_FREEZE_) return false;   // v536: الرفع شغال — العلم بيسيب باب للطوارئ
@@ -12688,7 +12746,9 @@ async function invSyncNow(quiet){
           }
           // v538: قرار علامات الحذف (حماية تعديلاتنا / احترام حذف فردي / وقف الحذف الجماعي)
           try{ const rs = invResolveDel_(k, srv, local, invReadBase_(k)); if(rs.kept) showToast('اتمنع حذف ' + rs.kept + ' صنف كان على الجهاز'); }catch(e){}
-          setLocal(srv); revs[k] = theirs; pulled[k] = theirs; invSetJson_('_syncPulled_', pulled);
+          // v586: في حالة «المخزن فاضي والسيرفر فيه» بنضم (الفاضي بس بيتملأ) بدل الاستبدال
+          if(k === INV_COUNTS_KEY_){ setLocalPulled_(srv); } else { setLocal(srv); }   // v586: جرد — ضم مش استبدال
+          revs[k] = theirs; pulled[k] = theirs; invSetJson_('_syncPulled_', pulled);
         }
       } else {
         const srv = await getServer();
