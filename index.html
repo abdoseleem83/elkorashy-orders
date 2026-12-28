@@ -3092,7 +3092,7 @@ async function ensurePdfFonts_(){
 }
 // بتحسب عدد الصفحات مقدمًا من ارتفاع الصورة، عشان نقدر نكتب "صفحة X من Y"
 // من غير ما نحتاج نلف على المستند مرتين.
-const APP_BUILD = 'v559';   // v559: نسخة المصنع مسافات أقل + بولد متناسق + ١٥ صنف في البلوك (٣٠ في الصفحة) + اسم اللون بلونه + كارت الموزع بخلفية مميزة
+const APP_BUILD = 'v560';   // v560: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -3322,6 +3322,8 @@ const state = {
   adminEditBusy:{},
   actingFor:null,     // الأدمن بيعمل طلب باسم موزّع: {username, distName, region, phone}
   distList:null,   // أي كروت الطلبات مفتوحة في متابعة المخزن
+  dupNotice:null,  // v560: رسالة «الطلب ده مكرر» بعد رد السيرفر
+  archOpen:false, archRows:null, archLoading:false, archErr:'', archLimit:20, archPreview:null, archBusy:'',   // v560: شاشة أرشيف الطلبات
   adminPdfGeneratingId:null,
   shortageImgBusy:null,
   // v427: شاشة طلب النواقص
@@ -4958,6 +4960,12 @@ async function transmitPendingLocked_(record){
     const res=await fetch(APPS_SCRIPT_URL,opts361);
     if(!res.ok)throw Error('HTTP '+res.status);
     const data=await res.json();
+    if(data && data.duplicate===true){
+      // v560: مكرر — السيرفر ما سجّلش صف، والطلب الأصلي هو المرجع. مش خطأ ومش محاولة معلّقة.
+      record.kind='confirmed';record.orderNo=data.orderNo?String(data.orderNo):'';record.confirmedAt=Date.now();
+      record.duplicate=true;minimizeConfirmedPending_(record);pendingPut_(record);
+      return {ok:true,duplicate:true,orderNo:record.orderNo};
+    }
     if(!data || data.ok!==true){
       if(data && data.error==='unauthorized'){
         record.kind='auth-rejected';pendingPut_(record);
@@ -6385,6 +6393,13 @@ async function actuallySubmit(){
   };
   try{
     const resp = await saveOrderRemote(order, isUpdate);
+    // v560: السيرفر بيرفض المكرر من غير ما يسجّل صف جديد — بنوريه رقم الطلب الأصلي
+    if(resp && resp.duplicate){
+      state.submitting = false;
+      state.dupNotice = { orderNo: String(resp.orderNo || '') };
+      render();
+      return;
+    }
     if(resp && resp.localPending){
       leaveFormForPending_();
       state.submitting=false; render(); return;
@@ -10319,7 +10334,7 @@ function renderMyOrdersView(){
       <div class="card ordercard ordA">
         <div class="ohead">
           <div>
-            <div class="oid">#${esc(orderNoDisplay_(o))}${o.editedFrom ? ` <span class="statusbadge edited" style="padding:1px 6px;font-size:10.5px;">${ico_('editIcon',11)} معدّل</span>` : ''}</div>
+            <div class="oid">#${esc(orderNoDisplay_(o))}${o.editedFrom ? ` <span class="statusbadge edited" style="padding:1px 6px;font-size:10.5px;">${ico_('editIcon',11)} معدّل من #${esc(o.editedFrom)}</span>` : ''}${o.dupOf ? ` <span class="statusbadge" style="padding:1px 6px;font-size:10.5px;background:#FFF3D6;color:#7A5410;border:1px solid #E0C072;">مكرر من #${esc(o.dupOf)}</span>` : ''}</div>
             <div class="dmeta">${agoText_(o.ts)} · ${n} ${n===1?'صنف':'أصناف'} · ${orderUnits_(o)} وحدة</div>
           </div>
           <span class="statusbadge ${si.cls}">${si.icon} ${esc(si.label)}</span>
@@ -12895,7 +12910,7 @@ const HUB_ROWS_ = [
   ['orders','wh','shortage','inv'],
   ['payroll','sales','cmp','items'],
   ['bonus','dbonus','gv','approvals'],
-  ['fin']
+  ['fin','arch']
 ];
 const HUB_ITEMS_ = {
   orders:    {t:'الطلبات الواردة',  ic:'inbox',        c:'#1E8E3E', view:'admin',    badge:true},
@@ -12910,7 +12925,8 @@ const HUB_ITEMS_ = {
   dbonus:    {t:'بونص موزعين',      ic:'repHandshake', c:'#8A5A00', rep:'dbonus'},
   gv:        {t:'جيفز',             ic:'repClipboard', c:'#6B2FD6', rep:'gv'},
   approvals: {t:'طلبات الموافقة',   ic:'checkSquare',  c:'#6B2FD6', act:'open-manage-approvals'},
-  fin:       {t:'قوائم مالية',      ic:'repChart',     c:'#002468', rep:'fin'}
+  fin:       {t:'قوائم مالية',      ic:'repChart',     c:'#002468', rep:'fin'},
+  arch:      {t:'أرشيف الطلبات',   ic:'archiveBox',   c:'#5B6472', act:'arch-open'}
 };
 // v517: طقم أيقونات 3D للشاشة الرئيسية — مربّع بارز بتدرّج ولمعة وظل، حرف أبيض، لون مختلف لكل شاشة
 const ICONS3D_ = {
@@ -12927,6 +12943,7 @@ const ICONS3D_ = {
   gv: {c:'#C026D3', p:`<path d="M4.6 3.8h9.2v16.4H4.6z"/><path d="M13.8 6.2h2.8v3.4h-2.8zM13.8 14.4h2.8v3.4h-2.8z"/><path d="M9.6 12.4h.9"/>`},
   approvals: {c:'#475569', p:`<path d="M4.2 4.6h15.6v14.8H4.2z"/><path d="M8 12.2l2.8 2.8 5.2-6"/>`},
   fin: {c:'#0F172A', p:`<path d="M6.4 3.4h7.2l4 4v13.2H6.4z"/><path d="M13.6 3.4v4h4"/><path d="M9.4 16.6v-3.4M11.9 16.6v-5.6M14.4 16.6v-2.2"/>`},
+  arch: {c:'#475569', p:`<path d="M3.6 7.2h16.8v3H3.6z"/><path d="M5.2 10.2V20h13.6v-9.8"/><path d="M9.6 14.2h4.8"/>`},
 };
 function ico3d_(k, size){
   const it = ICONS3D_[k]; if(!it) return '';
@@ -13028,6 +13045,240 @@ function _hubFlatItem_(k){
     <span class="fx-t">${esc(c.t)}</span>
   </button>`;
 }
+/* ═══════════════════════════════════════════════════════════════════
+   v560: شاشة «أرشيف الطلبات»
+   الطلب اللي بيوصل «تم تنفيذ الطلب» بيفضل في «الطلبات الواردة» ٢٤ ساعة،
+   وبعدها السيرفر بينقله تبويب «أرشيف الطلبات» في الشيت قبل ما يمسحه.
+   الشاشة دي بتقرا التبويب ده (action=archive) وبتعرض كل الطلبات المنفَّذة،
+   وكل واحد فيه «ورقة الطلب» بنفس شكل نسخة المصنع و«رجّع الطلب» اللي
+   بيرجّعه لتبويب الطلبات بحالة «جاري تجهيز الطلب» عشان ما يتمسحش تاني.
+   كل حقل ناقص بيتعرض «—» — الصفوف القديمة (بصيغة مختلفة) ما بتكسرش الشاشة.
+   ═══════════════════════════════════════════════════════════════════ */
+function archDate_(ts){
+  const n = Number(ts) || 0;
+  if(!n) return '—';
+  const d = new Date(n);
+  if(!isFinite(d.getTime())) return '—';
+  try{ return d.toLocaleDateString('ar-EG-u-nu-latn',{day:'2-digit',month:'2-digit',year:'numeric'}); }catch(e){ return '—'; }
+}
+function archMoney_(n){
+  const v = Number(n);
+  if(!isFinite(v) || v <= 0) return '';
+  try{ return fmtMoney_(roundMoney_(v)) + ' ج.م'; }catch(e){ return ''; }
+}
+async function loadArchive_(){
+  if(state.archLoading) return;
+  state.archLoading = true; state.archErr = ''; render();
+  try{
+    const token = getAdminToken();
+    if(!token){ state.archErr = 'الجلسة خلصت — اقفل الشاشة وافتحها تاني برقم السر.'; return; }
+    const res = await apiGet('archive', { token: token });
+    if(res && res.ok === true && Array.isArray(res.orders)){
+      state.archRows = res.orders;
+    } else if(Array.isArray(res)){
+      // السيرفر القديم بيرجّع قايمة الطلبات الحالية بدل الأرشيف — ما نعرضهاش غلط
+      state.archRows = null;
+      state.archErr = 'السيرفر لسه مش مفعّل عليه الأرشيف (تحديث v560) — الطلبات الحالية زي ما هي في «الطلبات الواردة».';
+    } else if(res && res.ok === false){
+      state.archErr = (res.error === 'unauthorized') ? 'الجلسة خلصت — اقفل وافتح برقم السر تاني.' : 'الأرشيف مش متاح دلوقتي.';
+      state.archRows = null;
+    } else {
+      state.archRows = null;
+      state.archErr = 'الأرشيف مش متاح دلوقتي.';
+    }
+  }catch(e){
+    state.archErr = 'مش قادر أوصل للسيرفر — جرّب تاني.';
+  }finally{
+    state.archLoading = false; render();
+  }
+}
+async function openArchiveSheet_(id){
+  if(!id) return;
+  state.archPreview = { id: id, loading: true, order: null, err: '' };
+  render();
+  try{
+    const token = getAdminToken();
+    const res = await apiGet('archiveOrder', { token: token, id: id });
+    let o = null;
+    if(res && res.ok && res.order) o = res.order;
+    else if(res && Array.isArray(res) && res.length) o = res[0];
+    state.archPreview = { id: id, loading: false, order: o, err: o ? '' : 'مش لاقي الطلب في الأرشيف' };
+  }catch(e){
+    state.archPreview = { id: id, loading: false, order: null, err: 'مش قادر أفتح الطلب' };
+  }
+  render();
+}
+async function restoreArchived_(id, orderNo){
+  if(!id || state.archBusy) return;
+  const o = (state.archRows || []).find(function(x){ return String(x.id) === String(id); });
+  const no = (o && o.orderNo) || orderNo || '';
+  const ok = await askConfirm_({
+    title: 'رجّع الطلب' + (no ? ' #' + no : '') + ' للطلبات؟',
+    body: 'هيرجع يبان في «الطلبات الواردة» بحالة «جاري تجهيز الطلب» — عشان ما يتمسحش تاني. الأصناف والبيانات كلها زي ما هي، والأرشيف بيسيب أثر إنه رجع.',
+    ok: 'رجّعه'
+  });
+  if(!ok) return;
+  state.archBusy = 'restore'; render();
+  try{
+    const token = getAdminToken();
+    const res = await apiPost({ action: 'restoreArchived', token: token, id: id });
+    if(res && res.ok){
+      showToast('رجع الطلب للطلبات');
+      state.archBusy = '';
+      await loadArchive_();
+      try{ await loadOrders(); }catch(e){}
+      return;
+    }
+    const err = res && res.error;
+    if(err === 'exists') showToast('الطلب موجود أصلاً في الطلبات');
+    else if(err === 'already') showToast('الطلب ده اترجّع قبل كده');
+    else if(err === 'not-found') showToast('مش لاقي الطلب في الأرشيف');
+    else if(err === 'unauthorized') showToast('الجلسة خلصت — اقفل وافتح برقم السر تاني');
+    else showToast('مش قادر أرجّع الطلب دلوقتي');
+  }catch(e){
+    showToast('مش قادر أرجّع الطلب دلوقتي');
+  }finally{
+    state.archBusy = ''; render();
+  }
+}
+function saveBlob_(blob, name){
+  try{
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ try{ URL.revokeObjectURL(url); a.remove(); }catch(e){} }, 5000);
+  }catch(e){}
+}
+async function archDownload_(kind){
+  const p = state.archPreview;
+  const o = p && p.order;
+  if(!o || state.archBusy) return;
+  state.archBusy = 'dl:' + kind; render();
+  try{
+    if(!(await ensureLibs_('html2canvas','jspdf'))) throw new Error('lib');
+    const base = 'طلب_' + (orderNoDisplay_(o) || '') + '_' + String(asText(o.distName) || '').trim().replace(/\s+/g,'_');
+    if(kind === 'pdf'){
+      const r = await factorySheetPdf_(o, { factory: true });
+      if(!r || !r.blob) throw new Error('pdf');
+      saveBlob_(r.blob, base + '.pdf');
+    } else {
+      const plans = factorySheetPagePlans_(o);
+      let i = 0;
+      for(const pl of plans){
+        const cv = await buildOrderSheetCanvas_(o, {
+          items: pl.items, groupLabel: pl.label, rowStart: pl.rowStart,
+          scale: 2, fontScale: 1.3, width: pl.width, factory: true, twoUp: pl.twoUp, fillPage: false
+        });
+        if(!cv) continue;
+        i++;
+        const blob = await canvasToPngBlob_(cv);
+        if(blob) saveBlob_(blob, base + (plans.length > 1 ? '_' + i : '') + '.png');
+      }
+    }
+    showToast('تم تجهيز الملف');
+  }catch(e){
+    showToast(friendlyErr_(e, 'مش قادر أجهّز الملف'));
+  }finally{
+    state.archBusy = ''; render();
+  }
+}
+function archRowCard_(o){
+  const no = o.orderNo ? '#' + esc(o.orderNo) : (o.id ? '…' + esc(String(o.id).slice(-4)) : '—');
+  const money = archMoney_(o.total);
+  const n = Number(o.itemCount) || 0;
+  const busy = state.archBusy === 'restore';
+  return `<div class="card" style="margin-bottom:8px;padding:10px 12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <div style="font-weight:800;color:var(--ink);font-size:14.5px;">${no} · ${esc(asText(o.distName) || '—')}</div>
+      <div style="font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap;">${esc(archDate_(o.ts))}</div>
+    </div>
+    <div style="font-size:12.5px;color:var(--ink);font-weight:700;margin-top:3px;">
+      ${esc(asText(o.distRegion) || '—')}${o.warehouse ? ' · مخزن ' + esc(asText(o.warehouse)) : ''} · ${n ? n + ' صنف' : 'مفيش أصناف'}${money ? ' · ' + money : ''}
+    </div>
+    ${o.restored ? '<div style="margin-top:6px;font-size:11.5px;font-weight:800;color:var(--success);">✓ رجع للطلبات قبل كده</div>' : ''}
+    <div style="display:flex;gap:8px;margin-top:8px;">
+      <button class="savebtn ghost" style="flex:1;min-height:40px;font-size:13px;" data-act="arch-sheet" data-id="${esc(o.id)}">ورقة الطلب</button>
+      <button class="savebtn" style="flex:1;min-height:40px;font-size:13px;" data-act="arch-restore" data-id="${esc(o.id)}" data-no="${esc(o.orderNo || '')}" ${(o.restored || busy) ? 'disabled' : ''}>رجّع الطلب</button>
+    </div>
+  </div>`;
+}
+function renderArchiveModal_(){
+  if(!state.archOpen) return '';
+  const rows = state.archRows || [];
+  const lim = state.archLimit || 20;
+  const shown = rows.slice(0, lim);
+  let body;
+  if(state.archLoading && !rows.length){
+    body = '<div class="loading">بيفتح الأرشيف…</div>';
+  } else if(state.archErr){
+    body = `<div class="emptystate"><div class="ic">${ico_('archiveBox',40)}</div><div>${esc(state.archErr)}</div></div>`;
+  } else if(!rows.length){
+    body = `<div class="emptystate"><div class="ic">${ico_('archiveBox',40)}</div><div>الأرشيف فاضي — مفيش طلبات اتنقلت لسه</div></div>`;
+  } else {
+    body = shown.map(archRowCard_).join('')
+      + (rows.length > shown.length
+          ? `<button class="savebtn ghost" style="width:100%;margin-top:8px;min-height:44px;" data-act="arch-more">عرض ${Math.min(20, rows.length - shown.length)} كمان (${shown.length} من ${rows.length})</button>`
+          : '');
+  }
+  return `<div class="modalbg" data-act="arch-close" style="padding:0;z-index:50;">
+    <div class="previewmodal" data-act="noop" style="max-width:820px;height:100dvh;max-height:100dvh;border-radius:0;">
+      <div class="previewhead">
+        <span>${ico_('archiveBox',16)} أرشيف الطلبات${rows.length ? ' (' + rows.length + ')' : ''}</span>
+        <button class="previewclose" data-act="arch-close">✕</button>
+      </div>
+      <div class="previewbody" style="padding:10px;background:var(--bg);">
+        <div style="font-size:12.5px;color:var(--muted);font-weight:700;margin:0 2px 8px;line-height:1.6;">الطلب المنفَّذ بيفضل في «الطلبات الواردة» ٢٤ ساعة، وبعدها بيتنقل هنا تلقائيًا. كل بياناته محفوظة.</div>
+        ${body}
+      </div>
+    </div>
+  </div>`;
+}
+function renderArchivePreview_(){
+  const p = state.archPreview;
+  if(!p) return '';
+  const o = p.order;
+  const SHEET_W = 520;
+  const avail = Math.min((window.innerWidth || 400) - 18, 740);
+  const z = Math.max(0.3, Math.min(1, avail / SHEET_W));
+  let inner;
+  if(p.loading){
+    inner = '<div class="loading">بجهّز ورقة الطلب…</div>';
+  } else if(!o){
+    inner = `<div class="emptystate"><div>${esc(p.err || 'مش لاقي الطلب')}</div></div>`;
+  } else {
+    inner = `<div style="width:${SHEET_W}px;zoom:${z.toFixed(3)};background:#fff;">${orderSheetHTML_(o, {screen:true, factory:true, twoUp: !!(o.items && o.items.length > 16)})}</div>`;
+  }
+  return `<div class="modalbg" data-act="arch-preview-close" style="padding:6px;z-index:60;">
+    <div class="previewmodal" data-act="noop" style="max-width:740px;max-height:96dvh;">
+      <div class="previewhead">
+        <span>${ico_('eyeIcon',16)} ورقة الطلب${(o && o.orderNo) ? ' #' + esc(o.orderNo) : ''}</span>
+        <button class="previewclose" data-act="arch-preview-close">✕</button>
+      </div>
+      <div class="previewbody" style="padding:6px;background:#fff;">${inner}</div>
+      <div class="previewfoot" style="display:flex;gap:8px;">
+        ${o ? `<button class="savebtn ghost" style="flex:1;min-height:46px;" data-act="arch-dl" data-kind="image">صورة</button>
+               <button class="savebtn ghost" style="flex:1;min-height:46px;" data-act="arch-dl" data-kind="pdf">PDF</button>` : ''}
+        <button class="savebtn" style="flex:1;min-height:46px;" data-act="arch-preview-close">قفل</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* v560: رسالة «الطلب ده مكرر» — السيرفر بيرفض المكرر من غير ما يسجّل صف جديد */
+function renderDupNotice_(){
+  const d = state.dupNotice;
+  if(!d) return '';
+  return `<div class="modalbg" data-act="dup-close">
+    <div class="modalcard" data-act="noop">
+      <div class="modalic" style="color:#B4690E;">${ico_('checkCircle',26)}</div>
+      <h3>الطلب ده مكرر</h3>
+      <p>نفس الأصناف والكميات اتبعتت من حسابك من دقايق، والطلب مسجّل بالفعل برقم <b style="white-space:nowrap;">#${esc(String(d.orderNo || ''))}</b>.<br>مفيش طلب جديد اتسجل. السلة سيبتها زي ما هي لو عايز تعدّلها قبل أي إرسال تاني.</p>
+      <div class="modalbtns"><button class="modalbtn primary" data-act="dup-close">تمام</button></div>
+    </div>
+  </div>`;
+}
+
 function renderAdminHub_(){
   if(!state.adminUnlocked) return renderAdminPinGate_('القرشي', 'أدخل الرقم السري — ومنها تفتح الطلبات والتقارير');
   return `<main class="hub fx-hub">${HUB_ROWS_.map(r=>`<div class="fx-row">${r.map(_hubFlatItem_).join('')}</div>`).join('')}</main>`;
@@ -14060,7 +14311,7 @@ function renderAdminOrdersColumn_(title, orders){
           <span class="omain">
             <span class="oline1"><span class="oname">${esc(o.distName)}</span><span class="oregion">${esc(o.distRegion||'بدون منطقة')}</span></span>
             ${orderSectorsHtml_(o)}
-            <span class="ometa">#${esc(orderNoDisplay_(o))} · ${nItems} صنف${o.editedFrom ? ' · معدّل' : ''}</span>
+            <span class="ometa">#${esc(orderNoDisplay_(o))} · ${nItems} صنف${o.editedFrom ? ' · معدّل من #' + esc(o.editedFrom) : ''}${o.dupOf ? ' · مكرر من #' + esc(o.dupOf) : ''}</span>
           </span>
           <span class="oend">
             <button class="statusbadge ${si.cls}" data-act="toggle-status" data-id="${esc(o.id)}" title="دوس عشان تتقدّم للمرحلة الجاية">
@@ -14539,7 +14790,7 @@ function render(){
     const banner = _showInst ? renderInstallBanner() : '';
     document.documentElement.setAttribute('data-view', state.view);   // للـCSS: عرض الشاشة حسب نوعها
     try{ state._repFrameKey = (state.view==='reports') ? reportsSrc_(state.reportsModule||'sales') : null; }catch(e){}
-    app.innerHTML = renderHeader() + banner + renderCartFab_() + view + renderBottomNav_() + renderDiagModal() + renderWarehouseModal() + renderStockModal() + renderCatalogUploadModal() + renderCartReviewModal() + renderOrderPreviewModal_() + renderAdminOrderPreview_() + renderMergeAskModal() + renderNewOrdersPopup() + renderPreviewModal() + renderSheetPicker_() + renderFilesPanel_() + renderPriceAskModal_() + renderReauthModal() + renderHideConfirmModal_() + renderAskModal_() + renderGlobalError();
+    app.innerHTML = renderHeader() + banner + renderCartFab_() + view + renderBottomNav_() + renderDiagModal() + renderWarehouseModal() + renderStockModal() + renderCatalogUploadModal() + renderCartReviewModal() + renderOrderPreviewModal_() + renderAdminOrderPreview_() + renderArchiveModal_() + renderArchivePreview_() + renderDupNotice_() + renderMergeAskModal() + renderNewOrdersPopup() + renderPreviewModal() + renderSheetPicker_() + renderFilesPanel_() + renderPriceAskModal_() + renderReauthModal() + renderHideConfirmModal_() + renderAskModal_() + renderGlobalError();
     if(state.view==='shortage'){ requestAnimationFrame(function(){ shqStickyTop_(); shqBottomOffset_(); }); if(!window.__shqScrollHook){ window.__shqScrollHook=true; window.addEventListener('scroll', function(){ if(state.view==='shortage') shqStickyTop_(); }, {passive:true}); window.addEventListener('resize', function(){ if(state.view==='shortage') shqBottomOffset_(); }); } }
     bindEvents();
     applyFixedHeaderSpacing_();
@@ -15930,6 +16181,31 @@ async function onActionInner(act, el){
       if(!ord) break;
       updateOrderStatus(id, nextStatus_(ord.status));
       break;
+    }
+    case 'dup-close':{
+      state.dupNotice = null; render(); break;
+    }
+    case 'arch-open':{
+      state.archOpen = true; state.archRows = null; state.archErr = ''; state.archLimit = 20; state.archPreview = null;
+      render(); loadArchive_(); break;
+    }
+    case 'arch-close':{
+      state.archOpen = false; state.archPreview = null; render(); break;
+    }
+    case 'arch-more':{
+      state.archLimit = (state.archLimit || 20) + 20; render(); break;
+    }
+    case 'arch-sheet':{
+      openArchiveSheet_(el.getAttribute('data-id')); break;
+    }
+    case 'arch-preview-close':{
+      state.archPreview = null; render(); break;
+    }
+    case 'arch-dl':{
+      archDownload_(el.getAttribute('data-kind')); break;
+    }
+    case 'arch-restore':{
+      restoreArchived_(el.getAttribute('data-id'), el.getAttribute('data-no')); break;
     }
     case 'delete-order':{
       const id = el.getAttribute('data-id');
