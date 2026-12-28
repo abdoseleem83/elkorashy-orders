@@ -2813,6 +2813,9 @@ html[data-theme="dark"] .cartfab{background:var(--surface2);color:var(--blue-50)
 .reploading .sp{width:30px;height:30px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--navy);animation:repspin .8s linear infinite;}
 @keyframes repspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.reploading .sp{animation:none}}
+/* v569: مضيف ورقة الصنف الأصلية */
+html body dialog.ovhost{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important;color:inherit!important}
+html body dialog.ovhost::backdrop{background:transparent!important}
 </style>
 
 </head>
@@ -3092,7 +3095,7 @@ async function ensurePdfFonts_(){
 }
 // بتحسب عدد الصفحات مقدمًا من ارتفاع الصورة، عشان نقدر نكتب "صفحة X من Y"
 // من غير ما نحتاج نلف على المستند مرتين.
-const APP_BUILD = 'v568';   // v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
+const APP_BUILD = 'v569';   // v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -14985,6 +14988,46 @@ function applyFixedHeaderSpacing_(){
 }
 
 window.addEventListener('resize', function(){ try{ applyFixedFooterSpacing_(); }catch(e){} });
+
+/* v569: ورقة الصنف السفلية بقت تفتح في عنصر <dialog> الأصلي (top layer).
+   نفس الـCSS ونفس الخلفية والحركة، وبتقفل بـ Escape وزر الرجوع في الأندرويد. */
+let _shHost=null,_shPushed=false,_shBackGuard=0,_shCancelFired=false;
+function ovSheetEl_(){return (_shHost&&_shHost.querySelector('.sh-wrap'))||document.querySelector('.sh-wrap');}
+function ovSheetCloser_(){
+  const sh=ovSheetEl_();
+  if(!sh)return;
+  const x=sh.querySelector('.sh-x')||sh.querySelector('.sh-back');
+  if(x){x.click();return;}
+  const k=sh.getAttribute('data-stagedkey');
+  if(k&&typeof cancelStaged==='function')cancelStaged(k);
+}
+function ovSheetSync_(){
+  try{
+    const sh=document.querySelector('#app .sh-wrap')||document.querySelector('.sh-wrap');
+    if(sh){
+      if(!_shHost||!_shHost.isConnected){_shHost=document.createElement('dialog');_shHost.className='ovhost';
+        _shHost.addEventListener('cancel',ev=>{ev.preventDefault();_shCancelFired=true;ovSheetCloser_();});
+        (document.getElementById('app')||document.body).appendChild(_shHost);}
+      if(_shHost.firstElementChild&&_shHost.firstElementChild!==sh)_shHost.innerHTML='';
+      if(sh.parentElement!==_shHost)_shHost.appendChild(sh);
+      if(!_shHost.open){
+        try{_shHost.showModal();}catch(e){}
+        _shHost.setAttribute('tabindex','-1');try{_shHost.focus({preventScroll:true});}catch(e){}
+        if(!_shPushed){_shPushed=true;try{history.pushState({ovsheet:1},'');}catch(e){_shPushed=false;}}
+      }
+    }else if(_shHost&&_shHost.open){
+      try{_shHost.close();}catch(e){}
+      if(_shPushed){_shPushed=false;if(history.state&&history.state.ovsheet){_shBackGuard++;try{history.back();}catch(e){_shBackGuard=Math.max(0,_shBackGuard-1);}}}
+    }
+  }catch(e){}
+}
+window.addEventListener('popstate',()=>{
+  if(_shBackGuard>0){_shBackGuard--;return;}
+  _shPushed=false;
+  if(_shHost&&_shHost.open)ovSheetCloser_();
+});
+const _renderBase_=render;
+render=function(){_renderBase_.apply(this,arguments);ovSheetSync_();};
 
 function render(){
   const app = $('#app');
