@@ -3108,7 +3108,7 @@ async function ensurePdfFonts_(){
 }
 // بتحسب عدد الصفحات مقدمًا من ارتفاع الصورة، عشان نقدر نكتب "صفحة X من Y"
 // من غير ما نحتاج نلف على المستند مرتين.
-const APP_BUILD = 'v577';   // v577: العجز والزيادة جنب بعض جوه كل مجموعة دايمًا + كل المجموعات ورا بعض من غير صفحة فاضية — v576: نتيجة الجرد ٤ أعمدة (شيلنا اللون) والعجز جنب الزيادة في نصين على ورقة التصدير لما العددين قريبين — v575: نتيجة الجرد من غير عمودَي «الوحدة» و«المجموعة» ومسافة صفوف أقل (ورقة A4 تشيل صفوف أكتر) — v574: سطر الإجمالي تحت زراير التصدير بقى سطر كامل لوحده بأجزاء معزولة (مايتفرقعش) — v573: الجرد بالوحدة الصغيرة بس — الكبيرة اتشالت من الشاشة والتصدير والإكسل والأرشيف والإجماليات، والفرق رقم واحد بإشارته ولونه — v572: المزامنة تبدأ لوحدها عند فتح الجرد/الرجوع للواجهة + شريط صادق + توحيد المخازن بالاسم — v570: الزيادة «+» أخضر والعجز «−» أحمر في نتيجة الجرد والتصدير — v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
+const APP_BUILD = 'v578';   // v578: خانات الكميات بتقبل العلامة العشرية (162.4 · ٤٫٥) في الجرد والنواقص — v577: العجز والزيادة جنب بعض جوه كل مجموعة دايمًا + كل المجموعات ورا بعض من غير صفحة فاضية — v576: نتيجة الجرد ٤ أعمدة (شيلنا اللون) والعجز جنب الزيادة في نصين على ورقة التصدير لما العددين قريبين — v575: نتيجة الجرد من غير عمودَي «الوحدة» و«المجموعة» ومسافة صفوف أقل (ورقة A4 تشيل صفوف أكتر) — v574: سطر الإجمالي تحت زراير التصدير بقى سطر كامل لوحده بأجزاء معزولة (مايتفرقعش) — v573: الجرد بالوحدة الصغيرة بس — الكبيرة اتشالت من الشاشة والتصدير والإكسل والأرشيف والإجماليات، والفرق رقم واحد بإشارته ولونه — v572: المزامنة تبدأ لوحدها عند فتح الجرد/الرجوع للواجهة + شريط صادق + توحيد المخازن بالاسم — v570: الزيادة «+» أخضر والعجز «−» أحمر في نتيجة الجرد والتصدير — v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -11185,7 +11185,7 @@ function renderShortageRow_(it){
   const line = (label, val, unitKey) => `<div class="shq-qline">
       <span class="shq-qlbl">${esc(label)}</span>
       <button type="button" data-act="shq-dec" data-row="${esc(id)}" data-unit="${unitKey}" aria-label="نقّص ${esc(label)}">−</button>
-      <input type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${val>0?shqFmt_(val):''}" data-act="shq-qty" data-row="${esc(id)}" data-unit="${unitKey}" data-key="${esc(id)}|${unitKey}" aria-label="الكمية ${esc(label)}">
+      <input type="text" inputmode="decimal" placeholder="0" value="${val>0?shqFmt_(val):''}" data-act="shq-qty" data-row="${esc(id)}" data-unit="${unitKey}" data-key="${esc(id)}|${unitKey}" aria-label="الكمية ${esc(label)}">
       <button type="button" data-act="shq-inc" data-row="${esc(id)}" data-unit="${unitKey}" aria-label="زوّد ${esc(label)}">+</button>
     </div>`;
   return `<div class="shq-row ${filled?'on':''}" data-row="${esc(id)}">
@@ -12921,7 +12921,8 @@ function invInputsHtml_(row, whId, disabled){
   const dis = disabled?' disabled':'';
   // v470: type=text + inputmode=numeric — «number» مع تحديد النص عند الوقوف كانوا
   // بيخلّوا أي رقم جديد يمسح اللي قبله (99 تبقى 9). وكمان بناخد العربي والإنجليزي.
-  const num = 'type="text" inputmode="numeric" autocomplete="off" maxlength="7"';
+  // v578: inputmode=decimal عشان كيبورد الموبايل يطلّع العلامة العشرية (numeric مابيعرضهاش)
+  const num = 'type="text" inputmode="decimal" autocomplete="off" maxlength="10"';
   if(rq>1){
     return `<div class="inv-in">
       <label><span>${u.big}</span><input ${num} value="${v.big!=null?esc(v.big):''}" data-act="inv-draft" data-name="${esc(it.name)}" data-kind="big"${dis}></label>
@@ -13851,6 +13852,20 @@ function latinDigits_(v){
   return String(v == null ? '' : v)
     .replace(/[٠-٩]/g, d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
     .replace(/[۰-۹]/g, d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+}
+/* v578: أرقام بعلامة عشرية — «162.4» و«٤٫٥» (الفاصلة العشرية العربية ٫) و«162,4».
+   بنحوّل العربي لإنجليزي، بنقبل علامة عشرية واحدة بس، وبنسمح بيها في الآخر عشان
+   المستخدم يقدر يكمل كتابة («162.» ← «162.4»). */
+function numDec_(v, maxInt, maxDec){
+  let s = latinDigits_(v).replace(/[\u066B\u060C,]/g, '.').replace(/[^0-9.]/g, '');
+  const i0 = s.indexOf('.');
+  if(i0 >= 0) s = s.slice(0, i0+1) + s.slice(i0+1).replace(/\./g, '');
+  if(s.charAt(0) === '.') s = '0' + s;
+  let parts = s.split('.');
+  let int = (parts[0]||'').slice(0, maxInt||7);
+  if(parts.length === 1) return int;
+  const dec = (parts[1]||'').slice(0, maxDec||2);
+  return int + '.' + dec;
 }
 // v374: أرقام الخانات الرقمية — بنحوّل العربي لإنجليزي، ونشيل أي حاجة مش رقم، وبحد أقصى للطول
 function numDigits_(v,maxLen){
@@ -15614,7 +15629,7 @@ function onInputChange(act, el, val){
       const dr = invDraftStore_(); const wd = dr[wh.id] || (dr[wh.id]={});
       const it = invItems_().find(x=>x.name===name); const rq = it? (Number(it.rollQty)||1) : 1;
       // v470: بناخد الرقم كامل (عربي أو إنجليزي)، بنمسح بمسح الخانة، وبنقبل اللصق.
-      const v = numDigits_(val, 7);
+      const v = numDec_(val, 7, 2);   // v578: بيقبل «162.4» و«٤٫٥»
       if(el && el.value !== v){ const atEnd = (el.selectionStart===el.value.length); el.value = v; if(atEnd){ try{ el.setSelectionRange(v.length,v.length); }catch(e){} } }
       if(kind==='q'){ if(v==='') delete wd[name]; else wd[name] = {actual:Number(v)}; }
       else {
@@ -15660,7 +15675,7 @@ function onInputChange(act, el, val){
       if(it){
         const info = shqInfo_(it);
         const onAlt = el.getAttribute('data-unit') === 'alt';
-        const digits = latinDigits_(val).replace(/[^0-9.]/g,'');
+        const digits = numDec_(val, 7, 2);   // v578: نفس قبول العلامة العشرية والعربي
         let v = parseFloat(digits); if(!isFinite(v)||v<0) v = 0;
         const cur = shqSticks_(it);
         const curRolls = info.content>1 ? Math.floor(cur/info.content + 1e-9) : cur;
