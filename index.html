@@ -3092,7 +3092,7 @@ async function ensurePdfFonts_(){
 }
 // بتحسب عدد الصفحات مقدمًا من ارتفاع الصورة، عشان نقدر نكتب "صفحة X من Y"
 // من غير ما نحتاج نلف على المستند مرتين.
-const APP_BUILD = 'v566';   // v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
+const APP_BUILD = 'v567';   // v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -3709,8 +3709,12 @@ function itemGroupKey_(main, product){
   const list = familyListFor_(main);
   if(!list) return '';
   const ov = ACC_DISPLAY_GROUPS_.get(accDisplayId_(main, product));
-  if(ov && list.some(f=>f.key===ov)) return ov;
-  return isAccMain_(main) ? accFamilyKey_(product) : sectorFamilyKey_(product, main);
+  const key = (ov && list.some(f=>f.key===ov)) ? ov : (isAccMain_(main) ? accFamilyKey_(product) : sectorFamilyKey_(product, main));
+  /* v567: ١٢ صنف مفصلة كانوا متثبتين يدويًا على «باقي الأصناف» فرجعوا «المفصالات»
+     (طلب القرشي 2026-12-28). التثبيت اليدوي على أي مجموعة تانية — زي «مفصلي قلاب» —
+     بيفضل زي ما هو. */
+  if(key === 'rest' && isAccMain_(main) && /^مفصل[ه ]/.test(arNorm_(product))) return 'hinges';
+  return key;
 }
 // تقسيم أي قايمة أصناف لمجموعات بترتيب التعريف — المجموعات الفاضية مش بتظهر
 function familyBuckets_(entries){
@@ -11385,7 +11389,7 @@ function invScreenSnapshot_(){
   try{
     if(!state || state.view !== 'inv') return null;
     const inv = state.inv || {};
-    return { at: Date.now(), tab: Number(inv.tab)||0,
+    return { v:2, at: Date.now(), tab: Number(inv.tab)||0,
       groups: Array.isArray(inv.groups)?inv.groups:[], subs: Array.isArray(inv.subs)?inv.subs:[],
       q: String(inv.q||''), dfilter: String(inv.dfilter||'all'), limit: Number(inv.limit)||0,
       hideZero: invHideZero_(), wh: (invWhSel_()||{}).name||'', scrollY: currentScroll_() };
@@ -11428,7 +11432,7 @@ function tryRestoreInvScreen_(){
       limit: Number(s.limit)||0,
       wh: s.wh || (state.inv&&state.inv.wh) || ''
     });
-    if(typeof s.hideZero === 'boolean') invSetHideZero_(s.hideZero);
+    if(Number(s.v)>=2 && typeof s.hideZero === 'boolean') invSetHideZero_(s.hideZero);   // v567: لقطة قديمة ما تغيّرش الافتراضي الجديد
     state.view = 'inv';
     const y = Number(s.scrollY)||0;
     window.__invRestoreY_ = y;   // v565: نحتفظ بالموضع عشان لو حاجب التثبيت كان مغطي الشاشة نرجّعه بعد ما يتشال
@@ -11659,13 +11663,15 @@ function invBook_(whName, it){
   if(c && c.stock!=null && isFinite(Number(c.stock))) return Number(c.stock);
   return null;
 }
-const INV_HIDEZERO_KEY_ = 'invHideZero_v1';
+const INV_HIDEZERO_KEY_ = 'invHideZero_v2';
 function invHideZero_(){
   try{
     const raw = localStorage.getItem(INV_HIDEZERO_KEY_);
-    if(raw===null) return true;              // الافتراضي: الصفرية متخفية
+    // v567: الافتراضي بقى إن الأصناف الصفرية ظاهرة في إدخال الجرد (طلب القرشي
+    // 2026-12-28) — الصنف اللي رصيده صفر هو اللي بيتجرد. الزرار لسه بيخفيها لو حب.
+    if(raw===null) return false;
     return raw==='1';
-  }catch(e){ return true; }
+  }catch(e){ return false; }
 }
 function invSetHideZero_(on){ try{ localStorage.setItem(INV_HIDEZERO_KEY_, on?'1':'0'); }catch(e){} }
 function invRows_(){
