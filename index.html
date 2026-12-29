@@ -2155,6 +2155,39 @@ html[data-theme="dark"] .inv-tbl-row .cellnum.pos,html[data-theme="dark"] .inv-s
 .inv-bigsec.pos{background:linear-gradient(135deg,#127A3E,#065F32);box-shadow:0 6px 16px -10px #065F32;}
 /* v529: قسم «بدون رصيد دفتري» — لون محايد (أزرق رمادي) عشان يبان إنه مش زيادة ولا عجز */
 .inv-bigsec.nb{background:linear-gradient(135deg,#4A6C8F,#33506E);box-shadow:0 6px 16px -10px #33506E;}
+.inv-bigsec.sw{background:linear-gradient(135deg,#4B3F9E,#33296E);box-shadow:0 6px 16px -10px #33296E;}
+.inv-swap-hint{font-size:11.4px;line-height:1.85;color:var(--muted);margin:0 0 9px;}
+.inv-swap-empty{border:1px dashed var(--line);border-radius:12px;padding:14px;text-align:center;font-size:12px;font-weight:800;color:var(--muted);margin:0 0 9px;}
+.inv-swap-card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:9px 10px;margin:0 0 9px;}
+.inv-swap-pair{display:grid;grid-template-columns:1fr 46px 1fr;gap:6px;align-items:stretch;}
+.inv-swap-side{border:1px solid var(--line);border-radius:10px;padding:7px 9px;display:flex;flex-direction:column;gap:2px;background:var(--surface2,#EEF3F9);min-width:0;}
+.inv-swap-side.d{border-color:rgba(179,32,23,.45);background:rgba(179,32,23,.10);}
+.inv-swap-side.e{border-color:rgba(14,107,51,.45);background:rgba(14,107,51,.10);}
+.inv-swap-side b{font-size:11.8px;font-weight:900;color:var(--ink);line-height:1.3;}
+.inv-swap-side i{font-style:normal;font-size:12.4px;font-weight:900;direction:ltr;unicode-bidi:isolate;}
+.inv-swap-side.d i{color:#B32017;}
+.inv-swap-side.e i{color:#0E6B33;}
+html[data-theme="dark"] .inv-swap-side.d i{color:#FF9E96;}
+html[data-theme="dark"] .inv-swap-side.e i{color:#74E6A2;}
+.inv-swap-lbl{font-size:9.6px;font-weight:900;color:var(--muted);}
+.inv-swap-mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:15px;font-weight:900;color:var(--blue-500,#7C6FD6);}
+.inv-swap-mid small{font-size:9.6px;font-weight:900;color:var(--muted);}
+.inv-swap-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;font-size:10.8px;font-weight:900;color:var(--muted);}
+.inv-sgn-amber{color:#8A5A00;}
+html[data-theme="dark"] .inv-sgn-amber{color:#F2C063;}
+.inv-swap-foot b{font-size:11.4px;font-weight:900;direction:ltr;unicode-bidi:isolate;}
+.inv-swap-x{border:1px solid var(--line);background:transparent;border-radius:9px;padding:4px 9px;font-family:inherit;font-size:10.8px;font-weight:900;color:#8A5A00;cursor:pointer;}
+.inv-pick-cols{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+.inv-pick-h{font-size:11px;font-weight:900;color:var(--navy);margin:0 0 5px;display:flex;justify-content:space-between;}
+.inv-pick-list{max-height:222px;overflow:auto;border:1px solid var(--line);border-radius:11px;background:var(--card);}
+.inv-pick-row{display:grid;grid-template-columns:1fr 54px;gap:6px;align-items:center;width:100%;text-align:right;background:transparent;border:0;border-bottom:1px solid var(--line);padding:5px 9px;font-family:inherit;font-size:11.2px;font-weight:800;color:var(--ink);line-height:1.3;cursor:pointer;}
+.inv-pick-row:last-child{border-bottom:0;}
+.inv-pick-row.on{background:rgba(75,63,158,.30);box-shadow:inset 0 0 0 1px rgba(124,111,214,.85);}
+.inv-pick-row b{font-size:12px;font-weight:900;direction:ltr;unicode-bidi:isolate;text-align:center;}
+.inv-pick-row.d b{color:#B32017;}
+.inv-pick-row.e b{color:#0E6B33;}
+html[data-theme="dark"] .inv-pick-row.d b{color:#FF9E96;}
+html[data-theme="dark"] .inv-pick-row.e b{color:#74E6A2;}
 .inv-bigsec b{font-size:12.6px;font-weight:900;background:rgba(255,255,255,.2);padding:3px 10px;border-radius:999px;white-space:nowrap;}
 /* v521: نفس فكرة لون المجموعة — على شرايط مجموعات النواقص والجرد كمان.
    العنوان الأعلى للقطاع (.shq-sec.main) بيفضل غامق عشان الترتيب يفضل باين. */
@@ -3144,7 +3177,7 @@ async function ensurePdfFonts_(){
 }
 // بتحسب عدد الصفحات مقدمًا من ارتفاع الصورة، عشان نقدر نكتب "صفحة X من Y"
 // من غير ما نحتاج نلف على المستند مرتين.
-const APP_BUILD = 'v587';   // v587: شريط بيانات الموزع في ورقة الطلب — اسم الموزع أكبر (١٩ بدل ١٢٫٥) وخانته أوسع (٣٢٪) فمايتقسمش على سطرين، وخلفية سنْدي بإطار ذهبي وراه زي كارت الموزع في الـPDF، وكل مقاسات الشريط على سلم الورقة (عناوين ١٢٫٥ · قيم ١٤ · الاسم ١٩)   // v584: زرار واحد «ضيف للسلة» تحت الشيت بيضيف كل الألوان اللي مكتوب لها كمية (شيلنا «ضيف» من كل سطر) + سطور مضغوطة سطرين وخط أكبر وشارة الحالة كاملة + إصلاح قطع السطر على ٣٦٠ — v582: سطر واحد مضغوط لكل لون متاح (لون · اسم · حالة · سعر · وحدة · − كمية + · «ضيف») من غير خطوة «اختار اللون» — v581: ورقة الصنف — الألوان غير المتوفرة بقت شريحة مضغوطة (علامة حمرا + سهم بيتقلب، فتح وقفل بحركة) بدل صفوف كبيرة، والكمية بتقبل كسر   // v580: التحديث بضغطة واحدة بيجيب آخر نسخة مهما كان عدد النسخ اللي نزلت — النسخة بتتأكد من GitHub API مش من كاش Pages اللي بيتجاهل «?_v=»، والسلة/الطلب المفتوح بيرجعوا لوحدهم بعد التحديث، والـSW مايرجّعش نسخة أقدم من اللي على الجهاز — v578: خانات الكميات بتقبل العلامة العشرية (162.4 · ٤٫٥) في الجرد والنواقص — v577: العجز والزيادة جنب بعض جوه كل مجموعة دايمًا + كل المجموعات ورا بعض من غير صفحة فاضية — v576: نتيجة الجرد ٤ أعمدة (شيلنا اللون) والعجز جنب الزيادة في نصين على ورقة التصدير لما العددين قريبين — v575: نتيجة الجرد من غير عمودَي «الوحدة» و«المجموعة» ومسافة صفوف أقل (ورقة A4 تشيل صفوف أكتر) — v574: سطر الإجمالي تحت زراير التصدير بقى سطر كامل لوحده بأجزاء معزولة (مايتفرقعش) — v573: الجرد بالوحدة الصغيرة بس — الكبيرة اتشالت من الشاشة والتصدير والإكسل والأرشيف والإجماليات، والفرق رقم واحد بإشارته ولونه — v572: المزامنة تبدأ لوحدها عند فتح الجرد/الرجوع للواجهة + شريط صادق + توحيد المخازن بالاسم — v570: الزيادة «+» أخضر والعجز «−» أحمر في نتيجة الجرد والتصدير — v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
+const APP_BUILD = 'v588';   // v587: شريط بيانات الموزع في ورقة الطلب — اسم الموزع أكبر (١٩ بدل ١٢٫٥) وخانته أوسع (٣٢٪) فمايتقسمش على سطرين، وخلفية سنْدي بإطار ذهبي وراه زي كارت الموزع في الـPDF، وكل مقاسات الشريط على سلم الورقة (عناوين ١٢٫٥ · قيم ١٤ · الاسم ١٩)   // v584: زرار واحد «ضيف للسلة» تحت الشيت بيضيف كل الألوان اللي مكتوب لها كمية (شيلنا «ضيف» من كل سطر) + سطور مضغوطة سطرين وخط أكبر وشارة الحالة كاملة + إصلاح قطع السطر على ٣٦٠ — v582: سطر واحد مضغوط لكل لون متاح (لون · اسم · حالة · سعر · وحدة · − كمية + · «ضيف») من غير خطوة «اختار اللون» — v581: ورقة الصنف — الألوان غير المتوفرة بقت شريحة مضغوطة (علامة حمرا + سهم بيتقلب، فتح وقفل بحركة) بدل صفوف كبيرة، والكمية بتقبل كسر   // v580: التحديث بضغطة واحدة بيجيب آخر نسخة مهما كان عدد النسخ اللي نزلت — النسخة بتتأكد من GitHub API مش من كاش Pages اللي بيتجاهل «?_v=»، والسلة/الطلب المفتوح بيرجعوا لوحدهم بعد التحديث، والـSW مايرجّعش نسخة أقدم من اللي على الجهاز — v578: خانات الكميات بتقبل العلامة العشرية (162.4 · ٤٫٥) في الجرد والنواقص — v577: العجز والزيادة جنب بعض جوه كل مجموعة دايمًا + كل المجموعات ورا بعض من غير صفحة فاضية — v576: نتيجة الجرد ٤ أعمدة (شيلنا اللون) والعجز جنب الزيادة في نصين على ورقة التصدير لما العددين قريبين — v575: نتيجة الجرد من غير عمودَي «الوحدة» و«المجموعة» ومسافة صفوف أقل (ورقة A4 تشيل صفوف أكتر) — v574: سطر الإجمالي تحت زراير التصدير بقى سطر كامل لوحده بأجزاء معزولة (مايتفرقعش) — v573: الجرد بالوحدة الصغيرة بس — الكبيرة اتشالت من الشاشة والتصدير والإكسل والأرشيف والإجماليات، والفرق رقم واحد بإشارته ولونه — v572: المزامنة تبدأ لوحدها عند فتح الجرد/الرجوع للواجهة + شريط صادق + توحيد المخازن بالاسم — v570: الزيادة «+» أخضر والعجز «−» أحمر في نتيجة الجرد والتصدير — v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -12295,7 +12328,28 @@ function invExportDocHTML_(model){
     h += '</div>';
     return h;
   }).join('');
-  return '<div style="padding:16px 24px;direction:rtl;">' + P.header(model) + blocks + '</div>';
+  // v588: بلوك «التبديلات» في آخر ورقة التصدير (PDF/صورة) — للمقارنة بس، من غير أي خصم
+  const swPairsX = invSwapPairs_((invWhSel_()||{}).id);
+  let swBlock = '';
+  if(swPairsX.length){
+    swBlock = '<div data-sec-block="1" style="margin:12px 0 0;">'
+      + '<div style="font-size:15px;font-weight:800;color:#002050;margin:4px 0 6px;padding-bottom:4px;border-bottom:2px solid #DCE4EC;">التبديلات — '+swPairsX.length+' ربط</div>'
+      + '<div style="font-size:11.5px;color:#6B7A8C;margin:0 0 6px;">للمقارنة بس — أرقام العجز والزيادة فوق زي ما هي، مفيش حاجة بتتشال من الحسبة.</div>'
+      + '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">'
+      + '<thead><tr>' + ['بند العجز','ناقص','بند الزيادة','زائد','الفرق'].map(function(t,i){ return '<th style="'+(i===0||i===2?'text-align:right;':'text-align:center;')+'font-size:11px;font-weight:800;color:#4A5A6E;border-bottom:1px solid #DCE4EC;padding:5px 6px;">'+t+'</th>'; }).join('') + '</tr></thead>'
+      + '<tbody>' + swPairsX.map(function(p){
+          const d = (Number(p.eq)||0) - (Number(p.dq)||0);
+          const ft = d ? ((d>0?'+':'−') + invFmt_(Math.abs(d))) : 'مطابق';
+          return '<tr>'
+            + '<td style="font-size:11.6px;font-weight:700;color:#0F1F38;padding:5px 6px;border-bottom:1px solid #EDF1F6;">'+esc(p.d)+'</td>'
+            + '<td style="text-align:center;font-weight:800;color:'+INV_DEF_COLOR_+';direction:ltr;unicode-bidi:isolate;padding:5px 6px;border-bottom:1px solid #EDF1F6;">−'+invFmt_(p.dq)+'</td>'
+            + '<td style="font-size:11.6px;font-weight:700;color:#0F1F38;padding:5px 6px;border-bottom:1px solid #EDF1F6;">'+esc(p.e)+'</td>'
+            + '<td style="text-align:center;font-weight:800;color:'+INV_EXC_COLOR_+';direction:ltr;unicode-bidi:isolate;padding:5px 6px;border-bottom:1px solid #EDF1F6;">+'+invFmt_(p.eq)+'</td>'
+            + '<td style="text-align:center;font-weight:800;direction:ltr;unicode-bidi:isolate;color:'+(d?'#8A5A00':'#0E6B33')+';padding:5px 6px;border-bottom:1px solid #EDF1F6;">'+ft+'</td>'
+            + '</tr>';
+        }).join('') + '</tbody></table></div>';
+  }
+  return '<div style="padding:16px 24px;direction:rtl;">' + P.header(model) + blocks + swBlock + '</div>';
 }
 
 async function buildInvExportDoc_(model){
@@ -12423,6 +12477,13 @@ async function invExportExcel_(){ try{ if(!invArchiveViewRec_()){ const _w = inv
         s2.noBooks.forEach(r=>{ ws.addRow([r.product||r.name, '—', r.act, '+'+invFmt_(Math.abs(r.act))]); });
       }
     });
+    const swX = invSwapPairs_((invWhSel_()||{}).id);
+    if(swX.length){
+      ws.addRow([]);
+      ws.addRow(['التبديلات — '+swX.length+' ربط']).font = { bold:true, size:12 };
+      ws.addRow(['بند العجز','ناقص','بند الزيادة','زائد','الفرق']).font = { bold:true };
+      swX.forEach(p=>{ const d=(Number(p.eq)||0)-(Number(p.dq)||0); ws.addRow([p.d, '−'+invFmt_(p.dq), p.e, '+'+invFmt_(p.eq), d ? ((d>0?'+':'−')+invFmt_(Math.abs(d))) : 'مطابق']); });
+    }
     const summary = wb.addWorksheet('ملخص', { views:[{ rightToLeft:true }] });
     summary.columns = [{width:26},{width:22},{width:22},{width:22}];
     summary.addRow(['القطاع','عجز','زيادة']).font = { bold:true };
@@ -12450,6 +12511,7 @@ function invExportBarHtml_(model){
     + '<button type="button" class="shq-img" data-act="inv-export-pdf" '+(b?'disabled':'')+'>'+ico_('fileIcon',14)+'<span>'+(b==='pdf'?'جارٍ التجهيز…':'PDF')+'</span></button>'
     + '<button type="button" class="shq-img" data-act="inv-export-image" '+(b?'disabled':'')+'>'+ico_('imageIcon',14)+'<span>'+(b==='image'?'جارٍ التجهيز…':'صورة')+'</span></button>'
     + '<button type="button" class="shq-img" data-act="inv-export-excel" '+(b?'disabled':'')+'>'+ico_('fileIcon',14)+'<span>'+(b==='excel'?'جارٍ التجهيز…':'Excel')+'</span></button>'
+    + (model.__archive ? '' : '<button type="button" class="shq-img" data-act="inv-swap-open" '+(b?'disabled':'')+'><span>تبديل</span></button>')
     + (model.__archive ? '' : '<button type="button" class="shq-img inv-archbtn" data-act="inv-archive" '+(b?'disabled':'')+'>'+ico_('archiveIcon',14)+'<span>أرشفة الجرد</span></button>')
     + '<span class="lbl inv-sumline">عجز <b class="inv-sgn-def">'+invSignedPartsHtml_(invUnitSumSigned_(model.deficits, null, -1))+'</b> · زيادة <b class="inv-sgn-exc">'+invSignedPartsHtml_(invUnitSumSigned_(invExcRows_(model), function(r){ return (r.diff==null)?(Number(r.act)||0):r.diff; }, 1))+'</b></span>'
     + '</div></div>';
@@ -12998,6 +13060,7 @@ function renderInventoryView(){
     ${tab===0?`<div class="shq-chipwrap"><div class="chips shq-chips">${groups||'<span class="lbl">مفيش مجموعات</span>'}</div></div>${subsHtml}`:''}
     <div class="shq-list">${body}</div>
     ${renderInvSyncSheet_()}
+    ${renderInvSwapSheet_()}
   </main>${invArchiveConfirmHtml_()}`;
 }
 
@@ -13196,6 +13259,107 @@ function renderInvDoneList_(){
   return chipHtml + archBtn + body + more;
 }
 
+
+/* ═══ v588 (مسودة شكل): تبويب «التبديلات» — بند عجز قصاد بند زيادة، بإيد القرشي ═══
+   الأرقام في العجز والزيادة مابتتغيرش خالص. التبديل تقرير تالت جنبهم للمقارنة بس.
+   التخزين: _invSwaps_ جوه جرد المخزن نفسه، فبيتزامن مع الجرد وبيتسجّل في الأرشيف. */
+const INV_SWAPS_ = '_invSwaps_';
+function invSwapsAll_(){ const a = invJson_(INV_SWAPS_, {}); return (a && typeof a==='object' && !Array.isArray(a)) ? a : {}; }
+function invSwapPairs_(whId){ const a = invSwapsAll_(); const l = a[String(whId||'')]; return Array.isArray(l) ? l : []; }
+function invSwapSet_(whId, list){ const a = invSwapsAll_(); a[String(whId||'')] = list; invSetJson_(INV_SWAPS_, a); }
+function invSwapName_(r){ return String((r && (r.name||r.product)) || ''); }
+function invSwapQty_(r){ return Math.abs(Number(r && r.diff) || 0); }
+function invSwapAdd_(whId, dRow, eRow){
+  const dq = invSwapQty_(dRow), eq = invSwapQty_(eRow);
+  if(!(dq>0) || !(eq>0)) return null;
+  const list = invSwapPairs_(whId).slice();
+  const p = { id:'sw'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+              d:invSwapName_(dRow), dq:dq, e:invSwapName_(eRow), eq:eq, ts:Date.now() };
+  list.push(p); invSwapSet_(whId, list); return p;
+}
+function invSwapRemove_(whId, id){ invSwapSet_(whId, invSwapPairs_(whId).filter(p=>p.id!==id)); }
+function invSwapDiffText_(p){
+  const d = (Number(p.eq)||0) - (Number(p.dq)||0);
+  if(!d) return {t:'مطابق', c:'inv-sgn-exc'};
+  return {t:(d>0?'+':'−')+invFmt_(Math.abs(d))+(d>0?' زيادة':' ناقص'), c:'inv-sgn-amber'};
+}
+function renderInvSwapSection_(model, whId){
+  const pairs = invSwapPairs_(whId);
+  const totD = pairs.reduce((a,p)=>a+(Number(p.dq)||0),0);
+  const totE = pairs.reduce((a,p)=>a+(Number(p.eq)||0),0);
+  const head = `<div class="inv-bigsec sw"><span>التبديلات</span><b>${pairs.length ? (pairs.length+' ربط · عجز '+invFmt_(totD)+' مقابل زيادة '+invFmt_(totE)) : 'مفيش تبديلات'}</b></div>`;
+  const hint = `<div class="inv-swap-hint">التبديل هنا للمقارنة بس — أرقام العجز والزيادة فوق زي ما هي، مفيش حاجة بتتشال من الحسبة. كل سطر: بند عجز قصاد بند زيادة، والفرق بينهم.</div>`;
+  const cards = pairs.map(p=>{
+    const f = invSwapDiffText_(p);
+    return `<div class="inv-swap-card">
+      <div class="inv-swap-pair">
+        <div class="inv-swap-side d"><span class="inv-swap-lbl">عجز</span><b>${esc(p.d)}</b><i>−${invFmt_(Number(p.dq)||0)}</i></div>
+        <div class="inv-swap-mid">⟷<small>مقابل</small></div>
+        <div class="inv-swap-side e"><span class="inv-swap-lbl">زيادة</span><b>${esc(p.e)}</b><i>+${invFmt_(Number(p.eq)||0)}</i></div>
+      </div>
+      <div class="inv-swap-foot"><span>الفرق: <b class="${f.c}">${f.t}</b></span>
+        <button type="button" class="inv-swap-x" data-act="inv-swap-unlink" data-id="${esc(p.id)}">فك الربط</button></div>
+    </div>`;
+  }).join('');
+  const empty = pairs.length ? '' : `<div class="inv-swap-empty">لسه مفيش تبديلات — دوس «اربط بندين» واختار بند من العجز وبند من الزيادة بإيدك.</div>`;
+  const btn = `<button type="button" class="shq-img" data-act="inv-swap-open" style="margin:2px 0 4px;">+ اربط بندين</button>`;
+  return head + hint + cards + empty + btn;
+}
+function invSwapLink_(){
+  const wh = invWhSel_(); const model = invExportModel_(); const pick = state.invSwapPick || {};
+  const d = (model.deficits||[]).find(r=>invSwapName_(r)===pick.d);
+  const e = (model.surpluses||[]).find(r=>invSwapName_(r)===pick.e);
+  if(!d || !e) return;
+  const p = invSwapAdd_(wh.id, d, e);
+  if(!p){ showToast('مش عارف أربطهم'); return; }
+  state.invSwapSheet = false; state.invSwapPick = {d:'',e:''};
+  render();
+  showToast('اتربطوا — التبديل اتسجّل في التبويب التالت');
+}
+function renderInvSwapSheet_(){
+  if(!state.invSwapSheet) return '';
+  const model = invExportModel_();
+  const pick = state.invSwapPick || {d:'', e:''};
+  const rowsOf = (list, side) => (list||[]).map(r=>{
+    const nm = invSwapName_(r); const on = pick[side]===nm;
+    return `<button type="button" class="inv-pick-row ${side} ${on?'on':''}" data-act="inv-swap-pick" data-side="${side}" data-name="${esc(nm)}">
+      <span>${esc(nm)}</span><b>${side==='d'?'−':'+'}${invFmt_(invSwapQty_(r))}</b></button>`;
+  }).join('');
+  const dRow = (model.deficits||[]).find(r=>invSwapName_(r)===pick.d);
+  const eRow = (model.surpluses||[]).find(r=>invSwapName_(r)===pick.e);
+  const both = !!(dRow && eRow);
+  const f = both ? invSwapDiffText_({dq:invSwapQty_(dRow), eq:invSwapQty_(eRow)}) : null;
+  const preview = both
+    ? `<div class="inv-swap-card" style="margin-top:10px;">
+         <div class="inv-swap-pair">
+           <div class="inv-swap-side d"><span class="inv-swap-lbl">عجز</span><b>${esc(invSwapName_(dRow))}</b><i>−${invFmt_(invSwapQty_(dRow))}</i></div>
+           <div class="inv-swap-mid">⟷<small>مقابل</small></div>
+           <div class="inv-swap-side e"><span class="inv-swap-lbl">زيادة</span><b>${esc(invSwapName_(eRow))}</b><i>+${invFmt_(invSwapQty_(eRow))}</i></div>
+         </div>
+         <div class="inv-swap-foot"><span>الفرق: <b class="${f.c}">${f.t}</b></span></div>
+       </div>`
+    : `<div class="inv-swap-empty" style="margin-top:10px;">اختار بند من العجز وبند من الزيادة</div>`;
+  return `<div class="modalbg" data-act="inv-swap-close">
+    <div class="previewmodal" data-act="noop" style="max-width:540px;">
+      <div class="previewhead"><span>التبديل — بند مقابل بند</span><button class="previewclose" data-act="inv-swap-close">✕</button></div>
+      <div class="previewbody">
+        <div class="inv-swap-hint">اختار بند واحد من العجز وبند واحد من الزيادة. الربط بإيدك انت، مفيش أي اختيار أوتوماتيك.</div>
+        <div class="inv-pick-cols">
+          <div><div class="inv-pick-h"><span>العجز</span><span>${(model.deficits||[]).length}</span></div>
+            <div class="inv-pick-list">${rowsOf(model.deficits,'d') || '<div class="inv-swap-empty" style="border:0;">مفيش عجز</div>'}</div></div>
+          <div><div class="inv-pick-h"><span>الزيادة</span><span>${(model.surpluses||[]).length}</span></div>
+            <div class="inv-pick-list">${rowsOf(model.surpluses,'e') || '<div class="inv-swap-empty" style="border:0;">مفيش زيادة</div>'}</div></div>
+        </div>
+        ${preview}
+      </div>
+      <div class="previewfoot" style="display:flex;gap:8px;">
+        <button type="button" class="savebtn" style="flex:1 1 0;width:auto;min-width:0;white-space:nowrap;min-height:46px;padding:0 10px;" ${both?'':'disabled'} onclick="invSwapLink_()">اربطهم</button>
+        <button type="button" class="savebtn" style="flex:0 0 auto;width:auto;white-space:nowrap;min-height:46px;padding:0 16px;background:transparent;border:1px solid var(--line);" onclick="state.invSwapSheet=false;render();">إغلاق</button>
+      </div>
+    </div>
+  </div>`;
+}
+
 function renderInvResult_(model){
   const wh = invWhSel_();
   const counts = invCountsOf_(wh.id).counts;
@@ -13238,6 +13402,7 @@ function renderInvResult_(model){
   const parts = [];
   if(model.deficits.length) parts.push(section('neg','العجز', model.deficits));
   if(model.surpluses.length) parts.push(section('pos','الزيادة', model.surpluses));
+  parts.push(renderInvSwapSection_(model, wh.id));
   // v529: قسم «بدون رصيد دفتري» — أي صنف اتجرد ومالوش رصيد في الدفتر يبان بعدد اللي اتجرد
   if(model.noBooks && model.noBooks.length){
     const NB_COLS = '1fr 52px 60px 52px';
@@ -13339,6 +13504,7 @@ function renderShortageView(){
     ${renderShqConfirm_()}
     ${renderShqImgMenu_()}
     ${renderInvSyncSheet_()}
+    ${renderInvSwapSheet_()}
   </main>`;
 }
 
@@ -16332,6 +16498,17 @@ async function onActionInner(act, el){
       state.inv.subs = arr; render(); break;
     }
     case 'inv-sync-open':{ state.invSyncSheet = true; state.invSyncKeyDraft = null; render(); break; }
+    case 'inv-swap-open':{ state.invSwapSheet = true; state.invSwapPick = {d:'', e:''}; render(); break; }
+    case 'inv-swap-close':{ state.invSwapSheet = false; state.invSwapPick = {d:'', e:''}; render(); break; }
+    case 'inv-swap-pick':{
+      const side = el.getAttribute('data-side')==='e' ? 'e' : 'd';
+      const nm = el.getAttribute('data-name') || '';
+      state.invSwapPick = state.invSwapPick || {d:'', e:''};
+      state.invSwapPick[side] = (state.invSwapPick[side]===nm) ? '' : nm;
+      render(); break;
+    }
+    case 'inv-swap-link':{ invSwapLink_(); break; }
+    case 'inv-swap-unlink':{ invSwapRemove_(invWhSel_().id, el.getAttribute('data-id')||''); render(); showToast('اتفك الربط'); break; }
     case 'inv-sync-close':{ state.invSyncSheet = false; state.invSyncKeyDraft = null; render(); break; }
     case 'inv-sync-now':{ invSyncNow(false); break; }
     case 'inv-sync-restore':{
