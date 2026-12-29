@@ -2183,6 +2183,11 @@ html[data-theme="dark"] .inv-sgn-amber{color:#F2C063;}
 .inv-pick-row{display:grid;grid-template-columns:1fr 54px;gap:6px;align-items:center;width:100%;text-align:right;background:transparent;border:0;border-bottom:1px solid var(--line);padding:5px 9px;font-family:inherit;font-size:11.2px;font-weight:800;color:var(--ink);line-height:1.3;cursor:pointer;}
 .inv-pick-row:last-child{border-bottom:0;}
 .inv-pick-row.on{background:rgba(75,63,158,.30);box-shadow:inset 0 0 0 1px rgba(124,111,214,.85);}
+.inv-pick-row.dis{opacity:.5;cursor:default;}
+.inv-sw-badge{display:inline-block;margin-inline-start:5px;font-style:normal;font-size:9.4px;font-weight:900;color:#8A5A00;background:rgba(138,90,0,.14);border:1px solid rgba(138,90,0,.35);border-radius:999px;padding:0 5px;vertical-align:middle;}
+html[data-theme="dark"] .inv-sw-badge{color:#F2C063;background:rgba(242,192,99,.14);border-color:rgba(242,192,99,.35);}
+.inv-swap-warn{font-size:11.2px;font-weight:900;color:#B32017;background:rgba(179,32,23,.10);border:1px solid rgba(179,23,23,.30);border-radius:10px;padding:7px 9px;margin:8px 0 0;}
+html[data-theme="dark"] .inv-swap-warn{color:#FF9E96;background:rgba(255,158,150,.10);border-color:rgba(255,158,150,.30);}
 .inv-pick-row b{font-size:12px;font-weight:900;direction:ltr;unicode-bidi:isolate;text-align:center;}
 .inv-pick-row.d b{color:#B32017;}
 .inv-pick-row.e b{color:#0E6B33;}
@@ -3177,7 +3182,7 @@ async function ensurePdfFonts_(){
 }
 // بتحسب عدد الصفحات مقدمًا من ارتفاع الصورة، عشان نقدر نكتب "صفحة X من Y"
 // من غير ما نحتاج نلف على المستند مرتين.
-const APP_BUILD = 'v588';   // v587: شريط بيانات الموزع في ورقة الطلب — اسم الموزع أكبر (١٩ بدل ١٢٫٥) وخانته أوسع (٣٢٪) فمايتقسمش على سطرين، وخلفية سنْدي بإطار ذهبي وراه زي كارت الموزع في الـPDF، وكل مقاسات الشريط على سلم الورقة (عناوين ١٢٫٥ · قيم ١٤ · الاسم ١٩)   // v584: زرار واحد «ضيف للسلة» تحت الشيت بيضيف كل الألوان اللي مكتوب لها كمية (شيلنا «ضيف» من كل سطر) + سطور مضغوطة سطرين وخط أكبر وشارة الحالة كاملة + إصلاح قطع السطر على ٣٦٠ — v582: سطر واحد مضغوط لكل لون متاح (لون · اسم · حالة · سعر · وحدة · − كمية + · «ضيف») من غير خطوة «اختار اللون» — v581: ورقة الصنف — الألوان غير المتوفرة بقت شريحة مضغوطة (علامة حمرا + سهم بيتقلب، فتح وقفل بحركة) بدل صفوف كبيرة، والكمية بتقبل كسر   // v580: التحديث بضغطة واحدة بيجيب آخر نسخة مهما كان عدد النسخ اللي نزلت — النسخة بتتأكد من GitHub API مش من كاش Pages اللي بيتجاهل «?_v=»، والسلة/الطلب المفتوح بيرجعوا لوحدهم بعد التحديث، والـSW مايرجّعش نسخة أقدم من اللي على الجهاز — v578: خانات الكميات بتقبل العلامة العشرية (162.4 · ٤٫٥) في الجرد والنواقص — v577: العجز والزيادة جنب بعض جوه كل مجموعة دايمًا + كل المجموعات ورا بعض من غير صفحة فاضية — v576: نتيجة الجرد ٤ أعمدة (شيلنا اللون) والعجز جنب الزيادة في نصين على ورقة التصدير لما العددين قريبين — v575: نتيجة الجرد من غير عمودَي «الوحدة» و«المجموعة» ومسافة صفوف أقل (ورقة A4 تشيل صفوف أكتر) — v574: سطر الإجمالي تحت زراير التصدير بقى سطر كامل لوحده بأجزاء معزولة (مايتفرقعش) — v573: الجرد بالوحدة الصغيرة بس — الكبيرة اتشالت من الشاشة والتصدير والإكسل والأرشيف والإجماليات، والفرق رقم واحد بإشارته ولونه — v572: المزامنة تبدأ لوحدها عند فتح الجرد/الرجوع للواجهة + شريط صادق + توحيد المخازن بالاسم — v570: الزيادة «+» أخضر والعجز «−» أحمر في نتيجة الجرد والتصدير — v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
+const APP_BUILD = 'v589';   // v587: شريط بيانات الموزع في ورقة الطلب — اسم الموزع أكبر (١٩ بدل ١٢٫٥) وخانته أوسع (٣٢٪) فمايتقسمش على سطرين، وخلفية سنْدي بإطار ذهبي وراه زي كارت الموزع في الـPDF، وكل مقاسات الشريط على سلم الورقة (عناوين ١٢٫٥ · قيم ١٤ · الاسم ١٩)   // v584: زرار واحد «ضيف للسلة» تحت الشيت بيضيف كل الألوان اللي مكتوب لها كمية (شيلنا «ضيف» من كل سطر) + سطور مضغوطة سطرين وخط أكبر وشارة الحالة كاملة + إصلاح قطع السطر على ٣٦٠ — v582: سطر واحد مضغوط لكل لون متاح (لون · اسم · حالة · سعر · وحدة · − كمية + · «ضيف») من غير خطوة «اختار اللون» — v581: ورقة الصنف — الألوان غير المتوفرة بقت شريحة مضغوطة (علامة حمرا + سهم بيتقلب، فتح وقفل بحركة) بدل صفوف كبيرة، والكمية بتقبل كسر   // v580: التحديث بضغطة واحدة بيجيب آخر نسخة مهما كان عدد النسخ اللي نزلت — النسخة بتتأكد من GitHub API مش من كاش Pages اللي بيتجاهل «?_v=»، والسلة/الطلب المفتوح بيرجعوا لوحدهم بعد التحديث، والـSW مايرجّعش نسخة أقدم من اللي على الجهاز — v578: خانات الكميات بتقبل العلامة العشرية (162.4 · ٤٫٥) في الجرد والنواقص — v577: العجز والزيادة جنب بعض جوه كل مجموعة دايمًا + كل المجموعات ورا بعض من غير صفحة فاضية — v576: نتيجة الجرد ٤ أعمدة (شيلنا اللون) والعجز جنب الزيادة في نصين على ورقة التصدير لما العددين قريبين — v575: نتيجة الجرد من غير عمودَي «الوحدة» و«المجموعة» ومسافة صفوف أقل (ورقة A4 تشيل صفوف أكتر) — v574: سطر الإجمالي تحت زراير التصدير بقى سطر كامل لوحده بأجزاء معزولة (مايتفرقعش) — v573: الجرد بالوحدة الصغيرة بس — الكبيرة اتشالت من الشاشة والتصدير والإكسل والأرشيف والإجماليات، والفرق رقم واحد بإشارته ولونه — v572: المزامنة تبدأ لوحدها عند فتح الجرد/الرجوع للواجهة + شريط صادق + توحيد المخازن بالاسم — v570: الزيادة «+» أخضر والعجز «−» أحمر في نتيجة الجرد والتصدير — v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -11706,8 +11711,9 @@ function invArchiveSave_(whId, force){
     const byName = new Map(invItems_().map(i=>[i.name,i]));
     const rows = Object.keys(w.counts).map(n=>{
       const it = byName.get(n) || {name:n};
-      const bk = invBook_(wh.name, it);
-      return [n, (bk==null?null:Number(bk)), (Number((w.counts[n]||{}).actual)||0)];
+      const cRec = w.counts[n] || {};
+      const bk = (cRec.book !== undefined) ? (cRec.book===null ? null : Number(cRec.book)) : invBook_(wh.name, it);
+      return [n, (bk==null?null:Number(bk)), (Number(cRec.actual)||0)];
     });
     const store = invArchiveStore_();
     const ts = Date.now();
@@ -11715,11 +11721,72 @@ function invArchiveSave_(whId, force){
     const recent = Object.keys(store).map(k=>store[k]).filter(r=>r && r.whId===whId).sort((a,b)=>(b.ts||0)-(a.ts||0))[0];
     // v531: الأرشفة اليدوية بتعمل سجل جديد دايمًا (force) — عشان ما تدوبش في سجل قديم
     const id = (!force && recent && (ts - (recent.ts||0)) < 30*60*1000) ? recent.id : ('arc-' + ts);
-    store[id] = { id:id, whId:whId, wh:wh.name, date:new Date(ts).toISOString().slice(0,10), ts:ts, rows:rows };
+    store[id] = { id:id, whId:whId, wh:wh.name, date:new Date(ts).toISOString().slice(0,10), ts:ts, rows:rows, swaps:(invSwapPairs_(whId)||[]).slice() };
     invArchiveWrite_(store);
     return id;
   }catch(e){ return null; }
 }
+/* v589: تعبئة اللقطات الناقصة (جرد اتجرد قبل التحديث) من آخر سجل أرشيف لنفس المخزن.
+   مش بتشتغل لوحدها — بتتنادى بأمر صريح، وبترجع كام صف اتغيّر قبل ما تكتب. */
+function invBookSnapPreview_(whId){
+  const st = invArchiveStore_();
+  const rec = Object.keys(st).map(k=>st[k]).filter(r=>r && r.whId===whId && r.rows && r.rows.length)
+                .sort((a,b)=>(b.ts||0)-(a.ts||0))[0] || null;
+  if(!rec) return {rec:null, rows:[]};
+  const all = invCountsStore_(); const w = all[whId];
+  if(!w || !w.counts) return {rec:rec, rows:[]};
+  const map = {}; (rec.rows||[]).forEach(x=>{ map[String(x[0])] = (x[1]==null?null:Number(x[1])); });
+  const rows = [];
+  Object.keys(w.counts).forEach(function(n){
+    const c = w.counts[n] || {};
+    if(c.book !== undefined) return;
+    if(!(n in map)) return;
+    let cur = null;
+    try{ cur = invBook_(((invWhList_().find(x=>x.id===whId)||{}).name)||'', {name:n}); }catch(e){ cur = null; }
+    if(cur === undefined) cur = null;
+    if(map[n] !== (cur==null?null:Number(cur))) rows.push({name:n, fromBook:(cur==null?null:Number(cur)), toBook:map[n], actual:Number(c.actual)||0});
+  });
+  return {rec:rec, rows:rows};
+}
+function invBookSnapApply_(whId){
+  const p = invBookSnapPreview_(whId);
+  if(!p.rows.length) return {applied:0};
+  const all = invCountsStore_(); const w = all[whId] || (all[whId]={date:'',counts:{}});
+  w.counts = w.counts || {};
+  p.rows.forEach(function(r){
+    const c = Object.assign({}, w.counts[r.name]||{});
+    c.book = r.toBook; w.counts[r.name] = c;
+  });
+  localStorage.setItem(INV_COUNTS_KEY_, JSON.stringify(all));
+  try{ invSyncTouch_([INV_COUNTS_KEY_]); }catch(e){}
+  return {applied:p.rows.length, rows:p.rows};
+}
+/* v589: ترحيل مرة واحدة — أي جرد اتجرد قبل التحديث مالوش لقطة «دفتري»،
+   فبناخدها من آخر سجل أرشيف لنفس المخزن (أرقام الورقة المطبوعة).
+   لو مفيش أرشيف لسه (جهاز جديد لسه ماسحبش) بنسيب العلامة مفتوحة ونجرب تاني بعد المزامنة. */
+const INV_BOOKSNAP_FLAG_ = '_bookSnap589_';
+function invBookSnapMigrate_(){
+  try{
+    if(localStorage.getItem(INV_BOOKSNAP_FLAG_) === '1') return 0;
+    let total = 0, pending = 0;
+    const all = invCountsStore_();
+    Object.keys(all).forEach(function(whId){
+      const w = all[whId]; if(!w || !w.counts) return;
+      const names = Object.keys(w.counts);
+      if(!names.length) return;
+      const has = names.some(function(n){ return w.counts[n] && w.counts[n].book !== undefined; });
+      if(has) return;
+      const p = invBookSnapPreview_(whId);
+      if(!p.rows.length){ if(p.rec) {} else { pending++; } return; }
+      const r = invBookSnapApply_(whId);
+      total += (r.applied || 0);
+    });
+    if(!pending) localStorage.setItem(INV_BOOKSNAP_FLAG_, '1');
+    if(total){ try{ showToast('اتظبطت أرقام '+total+' صنف على لقطة الجرد المطبوعة'); }catch(e){} }
+    return total;
+  }catch(e){ return 0; }
+}
+try{ invBookSnapMigrate_(); }catch(e){}
 function invArchiveViewRec_(){
   const id = String(((state.inv||{}).archiveView)||'');
   if(!id) return null;
@@ -11924,8 +11991,9 @@ function invTotals_(){
   const byName = new Map(items.map(i=>[i.name,i]));
   names.forEach(n=>{
     const it = byName.get(n) || {name:n, mainGroup:'غير مصنف', rollQty:1};
-    const book = invBook_(wh.name, it);
-    const act = Number((counts[n]||{}).actual)||0;
+    const cRec = counts[n] || {};
+    const book = (cRec.book !== undefined) ? (cRec.book===null ? null : Number(cRec.book)) : invBook_(wh.name, it);
+    const act = Number(cRec.actual)||0;
     // v530: صنف مالوش رصيد دفتري بيتحسب زيادة بعدد اللي اتجرد (مش بيتشال بره)
     if(book==null){ if(act>0) diffExc += act; return; }
     const d = act - book;
@@ -12145,7 +12213,8 @@ function invPatchRowDiff_(name){
     const counts = invCountsOf_(wh.id).counts, draft = invDraftOf_(wh.id);
     const it = invItems_().find(x=>x.name===name);
     if(!it) return;
-    const book = invBook_(wh.name, it);
+    const _c0 = counts[name] || {};
+    const book = (_c0.book !== undefined) ? (_c0.book===null ? null : Number(_c0.book)) : invBook_(wh.name, it);
     const actual = invActualOf_(counts[name] || draft[name]);
     const box = Array.from(document.querySelectorAll('[data-diffname]')).find(x=>x.getAttribute('data-diffname')===name);
     if(box) box.innerHTML = invDiffHtml_(book, actual, it);
@@ -12167,8 +12236,10 @@ function invExportRows_(){
   const byName = new Map(items.map(i=>[i.name,i]));
   return Object.keys(counts).map(n=>{
     const it = byName.get(n) || { name:n, mainGroup:'غير مصنف', color:'' };
-    const book = invBook_(wh.name, it);
-    const act = Number((counts[n]||{}).actual)||0;
+    const cRec = counts[n] || {};
+    // v589: لقطة «دفتري» المحفوظة مع الجرد هي الأصل — الرصيد اللايف بس لو مفيش لقطة
+    const book = (cRec.book !== undefined) ? (cRec.book===null ? null : Number(cRec.book)) : invBook_(wh.name, it);
+    const act = Number(cRec.actual)||0;
     const diff = (book==null) ? null : Math.round((act-book)*100)/100;
     const col = String(it.color||'').trim();
     const product = invBaseProduct_(n, col);   // v484: نفس مفتاح المطابقة بالحرف
@@ -13214,8 +13285,9 @@ function renderInvDoneList_(){
   // v526: فلتر النتيجة (الكل · مطابق · عجز · زيادة) + تعديل كمية الصنف
   const all = names.map(n=>{
     const it = byName.get(n) || {name:n, mainGroup:'غير مصنف', rollQty:1};
-    const book = invBook_(wh.name, it);
-    const act = Number((counts[n]||{}).actual)||0;
+    const cRec = counts[n] || {};
+    const book = (cRec.book !== undefined) ? (cRec.book===null ? null : Number(cRec.book)) : invBook_(wh.name, it);
+    const act = Number(cRec.actual)||0;
     const diff = (book==null) ? null : Math.round((act-book)*100)/100;
     const kind = (diff==null) ? (act>0 ? 'exc' : 'none') : (diff===0 ? 'eq' : (diff<0?'def':'exc'));
     return { n:n, it:it, book:book, act:act, diff:diff, kind:kind };
@@ -13269,14 +13341,41 @@ function invSwapPairs_(whId){ const a = invSwapsAll_(); const l = a[String(whId|
 function invSwapSet_(whId, list){ const a = invSwapsAll_(); a[String(whId||'')] = list; invSetJson_(INV_SWAPS_, a); }
 function invSwapName_(r){ return String((r && (r.name||r.product)) || ''); }
 function invSwapQty_(r){ return Math.abs(Number(r && r.diff) || 0); }
+/* v589: قواعد الربط — نفس البندين مايتربطوش مرتين، وكل بند زيادة بيتربط مرة واحدة بس.
+   بند العجز ممكن يتربط بأكتر من بند زيادة (لو الكمية متقسمة). */
+function invSwapFind_(whId, dName, eName){ return invSwapPairs_(whId).find(function(p){ return p.d===dName && p.e===eName; }) || null; }
+function invSwapEPairs_(whId, eName){ return invSwapPairs_(whId).filter(function(p){ return p.e===eName; }); }
+function invSwapDCount_(whId, dName){ return invSwapPairs_(whId).filter(function(p){ return p.d===dName; }).length; }
+function invSwapECount_(whId, eName){ return invSwapEPairs_(whId, eName).length; }
 function invSwapAdd_(whId, dRow, eRow){
   const dq = invSwapQty_(dRow), eq = invSwapQty_(eRow);
-  if(!(dq>0) || !(eq>0)) return null;
+  const dN = invSwapName_(dRow), eN = invSwapName_(eRow);
+  if(!(dq>0) || !(eq>0)) return { ok:false, err:'qty' };
+  if(invSwapFind_(whId, dN, eN)) return { ok:false, err:'dup' };        // نفس البندين
+  if(invSwapECount_(whId, eN)) return { ok:false, err:'etaken' };       // بند الزيادة مربوط خلاص
   const list = invSwapPairs_(whId).slice();
   const p = { id:'sw'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
-              d:invSwapName_(dRow), dq:dq, e:invSwapName_(eRow), eq:eq, ts:Date.now() };
-  list.push(p); invSwapSet_(whId, list); return p;
+              d:dN, dq:dq, e:eN, eq:eq, ts:Date.now() };
+  list.push(p); invSwapSet_(whId, list); return { ok:true, p:p };
 }
+/* v589: تنضيف أي تكرار محفوظ قبل كده — نسيب أول ربط لكل بند زيادة، ونشيل أي تكرار لنفس البندين */
+function invSwapClean_(whId){
+  const all = invSwapsAll_(); let removed = 0;
+  Object.keys(all).forEach(function(id){
+    if(whId && String(id) !== String(whId)) return;
+    const list = Array.isArray(all[id]) ? all[id] : [];
+    const seenPair = {}, seenE = {}, keep = [];
+    list.forEach(function(p){
+      const pk = String(p.d)+'\u0000'+String(p.e), ek = 'E\u0000'+String(p.e);
+      if(seenPair[pk] || seenE[ek]){ removed++; return; }
+      seenPair[pk] = 1; seenE[ek] = 1; keep.push(p);
+    });
+    if(keep.length !== list.length) all[id] = keep;
+  });
+  if(removed) invSetJson_(INV_SWAPS_, all);
+  return removed;
+}
+try{ invSwapClean_(); }catch(e){}
 function invSwapRemove_(whId, id){ invSwapSet_(whId, invSwapPairs_(whId).filter(p=>p.id!==id)); }
 function invSwapDiffText_(p){
   const d = (Number(p.eq)||0) - (Number(p.dq)||0);
@@ -13284,7 +13383,8 @@ function invSwapDiffText_(p){
   return {t:(d>0?'+':'−')+invFmt_(Math.abs(d))+(d>0?' زيادة':' ناقص'), c:'inv-sgn-amber'};
 }
 function renderInvSwapSection_(model, whId){
-  const pairs = invSwapPairs_(whId);
+  const isArc = !!(model && model.__archive);
+  const pairs = isArc ? ((invArchiveViewRec_()||{}).swaps || []) : invSwapPairs_(whId);
   const totD = pairs.reduce((a,p)=>a+(Number(p.dq)||0),0);
   const totE = pairs.reduce((a,p)=>a+(Number(p.eq)||0),0);
   const head = `<div class="inv-bigsec sw"><span>التبديلات</span><b>${pairs.length ? (pairs.length+' ربط · عجز '+invFmt_(totD)+' مقابل زيادة '+invFmt_(totE)) : 'مفيش تبديلات'}</b></div>`;
@@ -13298,11 +13398,11 @@ function renderInvSwapSection_(model, whId){
         <div class="inv-swap-side e"><span class="inv-swap-lbl">زيادة</span><b>${esc(p.e)}</b><i>+${invFmt_(Number(p.eq)||0)}</i></div>
       </div>
       <div class="inv-swap-foot"><span>الفرق: <b class="${f.c}">${f.t}</b></span>
-        <button type="button" class="inv-swap-x" data-act="inv-swap-unlink" data-id="${esc(p.id)}">فك الربط</button></div>
+        ${isArc ? '' : `<button type="button" class="inv-swap-x" data-act="inv-swap-unlink" data-id="${esc(p.id)}">فك الربط</button>`}</div>
     </div>`;
   }).join('');
-  const empty = pairs.length ? '' : `<div class="inv-swap-empty">لسه مفيش تبديلات — دوس «اربط بندين» واختار بند من العجز وبند من الزيادة بإيدك.</div>`;
-  const btn = `<button type="button" class="shq-img" data-act="inv-swap-open" style="margin:2px 0 4px;">+ اربط بندين</button>`;
+  const empty = pairs.length ? '' : `<div class="inv-swap-empty">${isArc ? 'الجرد ده اتأرشف من غير تبديلات.' : 'لسه مفيش تبديلات — دوس «اربط بندين» واختار بند من العجز وبند من الزيادة بإيدك.'}</div>`;
+  const btn = isArc ? '' : `<button type="button" class="shq-img" data-act="inv-swap-open" style="margin:2px 0 4px;">+ اربط بندين</button>`;
   return head + hint + cards + empty + btn;
 }
 function invSwapLink_(){
@@ -13310,8 +13410,13 @@ function invSwapLink_(){
   const d = (model.deficits||[]).find(r=>invSwapName_(r)===pick.d);
   const e = (model.surpluses||[]).find(r=>invSwapName_(r)===pick.e);
   if(!d || !e) return;
-  const p = invSwapAdd_(wh.id, d, e);
-  if(!p){ showToast('مش عارف أربطهم'); return; }
+  const res = invSwapAdd_(wh.id, d, e);
+  if(!res || !res.ok){
+    const msg = (res && res.err==='dup') ? 'البندين دول مربوطين بالفعل'
+              : (res && res.err==='etaken') ? 'بند الزيادة ده مربوط ببند عجز تاني — كل بند زيادة بيتربط مرة واحدة'
+              : 'مش عارف أربطهم';
+    showToast(msg); render(); return;
+  }
   state.invSwapSheet = false; state.invSwapPick = {d:'',e:''};
   render();
   showToast('اتربطوا — التبديل اتسجّل في التبويب التالت');
@@ -13320,14 +13425,23 @@ function renderInvSwapSheet_(){
   if(!state.invSwapSheet) return '';
   const model = invExportModel_();
   const pick = state.invSwapPick || {d:'', e:''};
+  const whId = (invWhSel_()||{}).id;
   const rowsOf = (list, side) => (list||[]).map(r=>{
-    const nm = invSwapName_(r); const on = pick[side]===nm;
-    return `<button type="button" class="inv-pick-row ${side} ${on?'on':''}" data-act="inv-swap-pick" data-side="${side}" data-name="${esc(nm)}">
-      <span>${esc(nm)}</span><b>${side==='d'?'−':'+'}${invFmt_(invSwapQty_(r))}</b></button>`;
+    const nm = invSwapName_(r);
+    const cnt = side==='e' ? invSwapECount_(whId, nm) : invSwapDCount_(whId, nm);
+    const dis = (side==='e' && cnt>0);                      // بند الزيادة بيتربط مرة واحدة
+    const on = (pick[side]===nm) && !dis;
+    const badge = cnt ? `<i class="inv-sw-badge">${side==='e'?'مربوط':'مربوط بـ'+cnt}</i>` : '';
+    return `<button type="button" class="inv-pick-row ${side} ${on?'on':''} ${dis?'dis':''}" ${dis?'disabled':''} data-act="inv-swap-pick" data-side="${side}" data-name="${esc(nm)}">
+      <span>${esc(nm)}${badge}</span><b>${side==='d'?'−':'+'}${invFmt_(invSwapQty_(r))}</b></button>`;
   }).join('');
   const dRow = (model.deficits||[]).find(r=>invSwapName_(r)===pick.d);
   const eRow = (model.surpluses||[]).find(r=>invSwapName_(r)===pick.e);
   const both = !!(dRow && eRow);
+  const dupPair = both ? !!invSwapFind_(whId, invSwapName_(dRow), invSwapName_(eRow)) : false;
+  const eTaken = both ? (invSwapECount_(whId, invSwapName_(eRow)) > 0) : false;
+  const badMsg = dupPair ? 'البندين دول مربوطين بالفعل' : (eTaken ? 'بند الزيادة ده مربوط ببند عجز تاني — كل بند زيادة بيتربط مرة واحدة' : '');
+  const canLink = both && !dupPair && !eTaken;
   const f = both ? invSwapDiffText_({dq:invSwapQty_(dRow), eq:invSwapQty_(eRow)}) : null;
   const preview = both
     ? `<div class="inv-swap-card" style="margin-top:10px;">
@@ -13339,6 +13453,7 @@ function renderInvSwapSheet_(){
          <div class="inv-swap-foot"><span>الفرق: <b class="${f.c}">${f.t}</b></span></div>
        </div>`
     : `<div class="inv-swap-empty" style="margin-top:10px;">اختار بند من العجز وبند من الزيادة</div>`;
+  const warn = badMsg ? `<div class="inv-swap-warn">${badMsg}</div>` : '';
   return `<div class="modalbg" data-act="inv-swap-close">
     <div class="previewmodal" data-act="noop" style="max-width:540px;">
       <div class="previewhead"><span>التبديل — بند مقابل بند</span><button class="previewclose" data-act="inv-swap-close">✕</button></div>
@@ -13351,9 +13466,10 @@ function renderInvSwapSheet_(){
             <div class="inv-pick-list">${rowsOf(model.surpluses,'e') || '<div class="inv-swap-empty" style="border:0;">مفيش زيادة</div>'}</div></div>
         </div>
         ${preview}
+        ${warn}
       </div>
       <div class="previewfoot" style="display:flex;gap:8px;">
-        <button type="button" class="savebtn" style="flex:1 1 0;width:auto;min-width:0;white-space:nowrap;min-height:46px;padding:0 10px;" ${both?'':'disabled'} onclick="invSwapLink_()">اربطهم</button>
+        <button type="button" class="savebtn" style="flex:1 1 0;width:auto;min-width:0;white-space:nowrap;min-height:46px;padding:0 10px;" ${canLink?'':'disabled'} onclick="invSwapLink_()">اربطهم</button>
         <button type="button" class="savebtn" style="flex:0 0 auto;width:auto;white-space:nowrap;min-height:46px;padding:0 16px;background:transparent;border:1px solid var(--line);" onclick="state.invSwapSheet=false;render();">إغلاق</button>
       </div>
     </div>
@@ -15937,9 +16053,15 @@ function onInputChange(act, el, val){
       // v470: بناخد الرقم كامل (عربي أو إنجليزي)، بنمسح بمسح الخانة، وبنقبل اللصق.
       const v = numDec_(val, 7, 2);   // v578: بيقبل «162.4» و«٤٫٥»
       if(el && el.value !== v){ const atEnd = (el.selectionStart===el.value.length); el.value = v; if(atEnd){ try{ el.setSelectionRange(v.length,v.length); }catch(e){} } }
-      if(kind==='q'){ if(v==='') delete wd[name]; else wd[name] = {actual:Number(v)}; }
+      // v589: أول ما الصنف يتدخل، بناخد لقطة من «دفتري» — الجرد بيتقفل على أرقامه
+      const snapBook_ = function(prev){
+        const c = Object.assign({}, prev||{});
+        if(c.book === undefined){ const bk = invBook_(wh.name, it || {name:name}); c.book = (bk==null? null : Number(bk)); }
+        return c;
+      };
+      if(kind==='q'){ if(v==='') delete wd[name]; else { const c = snapBook_(wd[name]); c.actual = Number(v); wd[name] = c; } }
       else {
-        const c = wd[name] || {};
+        const c = snapBook_(wd[name]);
         if(v==='') delete c[kind]; else c[kind] = Number(v);
         if(c.big===undefined && c.small===undefined) delete wd[name];
         else { c.actual = (Number(c.big)||0)*rq + (Number(c.small)||0); wd[name]=c; }
