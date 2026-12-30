@@ -887,6 +887,26 @@ html[data-theme="dark"] .shq-img{background:var(--navy-950);border-color:var(--b
 .inv-archbtn:hover{background:#E1EFFC;}
 html[data-theme="dark"] .inv-archbtn{background:#12304F;border-color:#2E5C8A;color:#CFE6FF;}
 html[data-theme="dark"] .inv-archbtn:hover{background:#173C63;}
+/* v599: رقم الجرد + شريط «تم جرد القطاع — مطابق» بلوجو القطاع (بطلب القرصي 2026-12-30) */
+.inv-mhead{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:2px 0 8px;font-size:12.6px;font-weight:800;color:#0B4E86;}
+.inv-mhead .inv-no{background:#0B4E86;color:#fff;border-radius:8px;padding:3px 9px;font-weight:900;font-size:12.6px;}
+.inv-mstrip{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;}
+.inv-mchip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid #C9D8E6;background:#F7FAFD;border-radius:999px;padding:4px 11px 4px 7px;font-size:12.2px;font-weight:800;color:#0F1F38;}
+.inv-mchip img{width:26px;height:16px;object-fit:contain;}
+.inv-mchip b{font-weight:900;}
+.inv-mchip.ok{border-color:#9BD3AE;background:#EAF8EF;color:#146C34;}
+.inv-mchip.def{border-color:#F0B4B0;background:#FDECEB;color:#B21F17;}
+.inv-mchip.exc{border-color:#9FC4EE;background:#EAF3FD;color:#0B4E86;}
+html[data-theme="dark"] .inv-mhead{color:#9FC4EE;}
+html[data-theme="dark"] .inv-mhead .inv-no{background:#2E5C8A;}
+html[data-theme="dark"] .inv-mchip{background:#12283F;border-color:#2E5C8A;color:#DCE9F6;}
+html[data-theme="dark"] .inv-mchip.ok{background:#10331F;border-color:#2F7A4B;color:#9FE3B8;}
+html[data-theme="dark"] .inv-mchip.def{background:#3A1714;border-color:#8E3B34;color:#F7B7B1;}
+html[data-theme="dark"] .inv-mchip.exc{background:#122C4A;border-color:#2E5C8A;color:#CFE6FF;}
+/* v600: أيقونة حذف جرد من الأرشيف */
+.inv-arcdel{display:inline-flex;align-items:center;justify-content:center;border:1.5px solid #F0B4B0;background:#FDECEB;color:#B21F17;border-radius:10px;padding:7px 9px;cursor:pointer;flex:0 0 auto;}
+.inv-arcdel:active{transform:scale(.96);}
+html[data-theme="dark"] .inv-arcdel{background:#3A1714;border-color:#8E3B34;color:#F7B7B1;}
 .shq-imgsend{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:12px 13px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);font-family:inherit;font-size:13.6px;font-weight:900;color:var(--navy);cursor:pointer;}
 .shq-imgsend b{font-size:11.6px;font-weight:900;color:var(--muted);}
 html[data-theme="dark"] .shq-imgsend{background:var(--navy-950);border-color:var(--blue-slate);color:var(--blue-50);}
@@ -3194,7 +3214,7 @@ async function ensurePdfFonts_(){
 }
 // بتحسب عدد الصفحات مقدمًا من ارتفاع الصورة، عشان نقدر نكتب "صفحة X من Y"
 // من غير ما نحتاج نلف على المستند مرتين.
-const APP_BUILD = 'v599';   // v599 (دفعة ٥ وختام مزامنة كل حاجة 2026-12-30، فوق v598): تفريغ المرتبات بقى بيتزامن — شاهد حذف صريح payDel_v1 (شهر/نصف/موظف/خانة بوقت) بيتطبق على أي نسخة جاية من السيرفر وقبل أي رفع، فالمفرّغ على جهاز مايرجعش من جهاز تاني، وأي تعديل بعد المسح بيحمي الصف. + قائمة الموزعين المخفيين في شاشة توزيع القطاعات (distBlkHide_v1) دخلت المزامنة + التقارير 16.81   // v598 (دفعة ٤ من مزامنة كل حاجة 2026-12-30، فوق v597): المرتبات — حذف الموظف بقى قرار صريح بيتزامن (شاهد empDel_v1) فمايرجعش من جهاز تاني، وحذف آخر موظف بقى يترفع فعلًا (كان بيتوقف كـ«قيمة فاضية» فيرجّع القايمة)، واستيراد شيت موظفين بيسجّل شواهد حذف للي اتشال + سطر «حجم الأرشيف» في أرشيف الجرد وفي ورقة المزامنة + التقارير 16.80. تفريغ المرتبات بين الأجهزة **مش** في الدفعة دي (اتأجل بقرار)   // v597 (بطلب القرشي 2026-12-30): ورقة الطلب بقت ورقة واحدة بدون أسعار — ١٥ صنف في العمود × عمودين = ٣٠ في صفحة A4، وتحتهم سطر الحمولة (إجمالي كرافت لاين / نيو لاين / كومبن) وإجمالي القيمة بدون الأصناف غير المتوفرة؛ اتشال اختيار «بسعر / بدون سعر» من شاشة النجاح ومودال بعد الحفظ، وزرار «تنزيل» بقى يطلّع نفس الورقة (صورة + PDF) بدون أسعار؛ غير المتوفر بيفضل أحمر ومستبعد من الإجمالي. الأسعار فضلت على الشاشة جوه التطبيق بس   // v596 (بطلب القرشي 2026-12-30): شريط «فيه تحديث جديد» بقى يتشال لحظة ما التطبيق يبقى على آخر إصدار — كان بيظهر لمجرد إن نسخة service worker اتثبتت من غير ما نقارنها بالنسخة اللي إحنا عليها، فكان بيفضل ظاهر بعد التحديث جنب رسالة «التحديث خلص»؛ دلوقتي بنقرا CACHE_VERSION من sw.js نفسه ولو مش أحدث من APP_BUILD الشريط بيتشال (hideUpdateBar360_ / verifyUpdBar580_)، وفينيش التحديث بيشيله فورًا   // v595 (دفعة ٣ من مزامنة كل حاجة 2026-12-30): أرشيف الجرد بقى ليه قاعدة دمج خاصة — سجل بالسجل، والأحدث بالتاريخ يكسب (قبل كده الدمج العام كان ممكن يكرر صفوف نفس السجل لو اتحدّث على جهازين) + علامة «النواقص اتبعتت» elk_shortageSent_<المخزن> دخلت المزامنة، فشارة «مستنية الإرسال» في الشاشة الرئيسية بقت واحدة على كل الأجهزة   // v594 (بطلب القرشي 2026-12-30): اسم الموزّع في كارت الطلب بيبان كامل — كان سطر واحد بـnowrap وmax-width 72% فكان بيتقطع بـ«...»؛ بقى بيلفّ سطرين كاملين، ولو الاسم أطول من كده بنصغّر خطه بالتدريج (لحد 11.5px) واسم المنطقة ينزل تحته عشان الاسم ياخد العرض كله (fitOrderNames_) — مفيش أي تغيير في باقي الشاشة (الكروت والأزرار والشريط السفلي والزرار العائم زي ما هما)   // v593 (بطلب القرشي 2026-12-30): المزامنة على مستوى التطبيق — محرك الجرد بقى شغّال من أي شاشة أدمن (مش شاشة الجرد بس)، ومحرك التقارير (٤١ مفتاح) بيتشغّل لوحده عند الحاجة (قراية فهرس السيرفر كل ٩٠ ثانية + إطار مزامنة مخفي بيفتح لو فيه جديد ويقفل لوحده) — والتبديلات _invSwaps_ دخلت المزامنة بقاعدة دمج بالـid وشاهد فك ربط (__del) عشان فك الربط يوصل كل الأجهزة ومايرجعش   // v592 (بطلب القرشي 2026-12-29): خلفية البند «غير متوفر» بقت حمرا فاتحة (#FBD9D9) في ورقة الطلب (صورة/PDF/معاينة) وفي قايمة الطلب على الشاشة، وفي ورقة الصنف للألوان غير المتوفرة — والكتابة سودة والشارة زي ما هي، وتناوب ألوان باقي الصفوف ماتغيّرش   // v591: تصفير كمية بند في «طلب النواقص» بقى حذف حقيقي معلَّم (shqTomb_) زي زر × — قبل كده حارس الرفع v538 كان بيرجّع البند للسيرفر وأي مزامنة ترجّع الرقم القديم للشاشة؛ + «تصفير» بقى بيسجل العلامات (كان الترتيب مقلوب فماكانش بيسجل حاجة)؛ + «تم» بعد الإرسال بيفضّي القايمة بعلامات حقيقية و clearedAt؛ + shqSave_ بيدمج مع نسخة القرص قبل الحفظ (نسخة الذاكرة القديمة كانت بتمسح اللي نزل من السيرفر)؛ + قاعدة «٥+ حذف» مابتحميش ضد حذف الجهاز نفسه   // v587: شريط بيانات الموزع في ورقة الطلب — اسم الموزع أكبر (١٩ بدل ١٢٫٥) وخانته أوسع (٣٢٪) فمايتقسمش على سطرين، وخلفية سنْدي بإطار ذهبي وراه زي كارت الموزع في الـPDF، وكل مقاسات الشريط على سلم الورقة (عناوين ١٢٫٥ · قيم ١٤ · الاسم ١٩)   // v584: زرار واحد «ضيف للسلة» تحت الشيت بيضيف كل الألوان اللي مكتوب لها كمية (شيلنا «ضيف» من كل سطر) + سطور مضغوطة سطرين وخط أكبر وشارة الحالة كاملة + إصلاح قطع السطر على ٣٦٠ — v582: سطر واحد مضغوط لكل لون متاح (لون · اسم · حالة · سعر · وحدة · − كمية + · «ضيف») من غير خطوة «اختار اللون» — v581: ورقة الصنف — الألوان غير المتوفرة بقت شريحة مضغوطة (علامة حمرا + سهم بيتقلب، فتح وقفل بحركة) بدل صفوف كبيرة، والكمية بتقبل كسر   // v580: التحديث بضغطة واحدة بيجيب آخر نسخة مهما كان عدد النسخ اللي نزلت — النسخة بتتأكد من GitHub API مش من كاش Pages اللي بيتجاهل «?_v=»، والسلة/الطلب المفتوح بيرجعوا لوحدهم بعد التحديث، والـSW مايرجّعش نسخة أقدم من اللي على الجهاز — v578: خانات الكميات بتقبل العلامة العشرية (162.4 · ٤٫٥) في الجرد والنواقص — v577: العجز والزيادة جنب بعض جوه كل مجموعة دايمًا + كل المجموعات ورا بعض من غير صفحة فاضية — v576: نتيجة الجرد ٤ أعمدة (شيلنا اللون) والعجز جنب الزيادة في نصين على ورقة التصدير لما العددين قريبين — v575: نتيجة الجرد من غير عمودَي «الوحدة» و«المجموعة» ومسافة صفوف أقل (ورقة A4 تشيل صفوف أكتر) — v574: سطر الإجمالي تحت زراير التصدير بقى سطر كامل لوحده بأجزاء معزولة (مايتفرقعش) — v573: الجرد بالوحدة الصغيرة بس — الكبيرة اتشالت من الشاشة والتصدير والإكسل والأرشيف والإجماليات، والفرق رقم واحد بإشارته ولونه — v572: المزامنة تبدأ لوحدها عند فتح الجرد/الرجوع للواجهة + شريط صادق + توحيد المخازن بالاسم — v570: الزيادة «+» أخضر والعجز «−» أحمر في نتيجة الجرد والتصدير — v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
+const APP_BUILD = 'v600';   // v600 (بطلب القرشي 2026-12-30): الجرد بقى ليه رقم مسلسل وتاريخ — الرقم بيتاخد أول ما أول صنف يترحّل (أكبر رقم + ١، فمايتكررش بين الأجهزة) وبيفضل مع الجرد في شاشة النتيجة وقايمة الأرشيف وتفاصيل السجل ورأس ورقة التصدير (صورة/PDF/إكسل)، والجرد اللي لسه ماترحّلش بيقول «جرد جديد»؛ وتحت سطر الرقم شارة لكل قطاع بلوجوه: «تم جرد كرافت لاين — مطابق» أخضر، «عجز ٣ عود» أحمر، «زيادة ٢ عود» أزرق   // v599 (دفعة ٥ وختام مزامنة كل حاجة 2026-12-30، فوق v598): تفريغ المرتبات بقى بيتزامن — شاهد حذف صريح payDel_v1 (شهر/نصف/موظف/خانة بوقت) بيتطبق على أي نسخة جاية من السيرفر وقبل أي رفع، فالمفرّغ على جهاز مايرجعش من جهاز تاني، وأي تعديل بعد المسح بيحمي الصف. + قائمة الموزعين المخفيين في شاشة توزيع القطاعات (distBlkHide_v1) دخلت المزامنة + التقارير 16.81   // v598 (دفعة ٤ من مزامنة كل حاجة 2026-12-30، فوق v597): المرتبات — حذف الموظف بقى قرار صريح بيتزامن (شاهد empDel_v1) فمايرجعش من جهاز تاني، وحذف آخر موظف بقى يترفع فعلًا (كان بيتوقف كـ«قيمة فاضية» فيرجّع القايمة)، واستيراد شيت موظفين بيسجّل شواهد حذف للي اتشال + سطر «حجم الأرشيف» في أرشيف الجرد وفي ورقة المزامنة + التقارير 16.80. تفريغ المرتبات بين الأجهزة **مش** في الدفعة دي (اتأجل بقرار)   // v597 (بطلب القرشي 2026-12-30): ورقة الطلب بقت ورقة واحدة بدون أسعار — ١٥ صنف في العمود × عمودين = ٣٠ في صفحة A4، وتحتهم سطر الحمولة (إجمالي كرافت لاين / نيو لاين / كومبن) وإجمالي القيمة بدون الأصناف غير المتوفرة؛ اتشال اختيار «بسعر / بدون سعر» من شاشة النجاح ومودال بعد الحفظ، وزرار «تنزيل» بقى يطلّع نفس الورقة (صورة + PDF) بدون أسعار؛ غير المتوفر بيفضل أحمر ومستبعد من الإجمالي. الأسعار فضلت على الشاشة جوه التطبيق بس   // v596 (بطلب القرشي 2026-12-30): شريط «فيه تحديث جديد» بقى يتشال لحظة ما التطبيق يبقى على آخر إصدار — كان بيظهر لمجرد إن نسخة service worker اتثبتت من غير ما نقارنها بالنسخة اللي إحنا عليها، فكان بيفضل ظاهر بعد التحديث جنب رسالة «التحديث خلص»؛ دلوقتي بنقرا CACHE_VERSION من sw.js نفسه ولو مش أحدث من APP_BUILD الشريط بيتشال (hideUpdateBar360_ / verifyUpdBar580_)، وفينيش التحديث بيشيله فورًا   // v595 (دفعة ٣ من مزامنة كل حاجة 2026-12-30): أرشيف الجرد بقى ليه قاعدة دمج خاصة — سجل بالسجل، والأحدث بالتاريخ يكسب (قبل كده الدمج العام كان ممكن يكرر صفوف نفس السجل لو اتحدّث على جهازين) + علامة «النواقص اتبعتت» elk_shortageSent_<المخزن> دخلت المزامنة، فشارة «مستنية الإرسال» في الشاشة الرئيسية بقت واحدة على كل الأجهزة   // v594 (بطلب القرشي 2026-12-30): اسم الموزّع في كارت الطلب بيبان كامل — كان سطر واحد بـnowrap وmax-width 72% فكان بيتقطع بـ«...»؛ بقى بيلفّ سطرين كاملين، ولو الاسم أطول من كده بنصغّر خطه بالتدريج (لحد 11.5px) واسم المنطقة ينزل تحته عشان الاسم ياخد العرض كله (fitOrderNames_) — مفيش أي تغيير في باقي الشاشة (الكروت والأزرار والشريط السفلي والزرار العائم زي ما هما)   // v593 (بطلب القرشي 2026-12-30): المزامنة على مستوى التطبيق — محرك الجرد بقى شغّال من أي شاشة أدمن (مش شاشة الجرد بس)، ومحرك التقارير (٤١ مفتاح) بيتشغّل لوحده عند الحاجة (قراية فهرس السيرفر كل ٩٠ ثانية + إطار مزامنة مخفي بيفتح لو فيه جديد ويقفل لوحده) — والتبديلات _invSwaps_ دخلت المزامنة بقاعدة دمج بالـid وشاهد فك ربط (__del) عشان فك الربط يوصل كل الأجهزة ومايرجعش   // v592 (بطلب القرشي 2026-12-29): خلفية البند «غير متوفر» بقت حمرا فاتحة (#FBD9D9) في ورقة الطلب (صورة/PDF/معاينة) وفي قايمة الطلب على الشاشة، وفي ورقة الصنف للألوان غير المتوفرة — والكتابة سودة والشارة زي ما هي، وتناوب ألوان باقي الصفوف ماتغيّرش   // v591: تصفير كمية بند في «طلب النواقص» بقى حذف حقيقي معلَّم (shqTomb_) زي زر × — قبل كده حارس الرفع v538 كان بيرجّع البند للسيرفر وأي مزامنة ترجّع الرقم القديم للشاشة؛ + «تصفير» بقى بيسجل العلامات (كان الترتيب مقلوب فماكانش بيسجل حاجة)؛ + «تم» بعد الإرسال بيفضّي القايمة بعلامات حقيقية و clearedAt؛ + shqSave_ بيدمج مع نسخة القرص قبل الحفظ (نسخة الذاكرة القديمة كانت بتمسح اللي نزل من السيرفر)؛ + قاعدة «٥+ حذف» مابتحميش ضد حذف الجهاز نفسه   // v587: شريط بيانات الموزع في ورقة الطلب — اسم الموزع أكبر (١٩ بدل ١٢٫٥) وخانته أوسع (٣٢٪) فمايتقسمش على سطرين، وخلفية سنْدي بإطار ذهبي وراه زي كارت الموزع في الـPDF، وكل مقاسات الشريط على سلم الورقة (عناوين ١٢٫٥ · قيم ١٤ · الاسم ١٩)   // v584: زرار واحد «ضيف للسلة» تحت الشيت بيضيف كل الألوان اللي مكتوب لها كمية (شيلنا «ضيف» من كل سطر) + سطور مضغوطة سطرين وخط أكبر وشارة الحالة كاملة + إصلاح قطع السطر على ٣٦٠ — v582: سطر واحد مضغوط لكل لون متاح (لون · اسم · حالة · سعر · وحدة · − كمية + · «ضيف») من غير خطوة «اختار اللون» — v581: ورقة الصنف — الألوان غير المتوفرة بقت شريحة مضغوطة (علامة حمرا + سهم بيتقلب، فتح وقفل بحركة) بدل صفوف كبيرة، والكمية بتقبل كسر   // v580: التحديث بضغطة واحدة بيجيب آخر نسخة مهما كان عدد النسخ اللي نزلت — النسخة بتتأكد من GitHub API مش من كاش Pages اللي بيتجاهل «?_v=»، والسلة/الطلب المفتوح بيرجعوا لوحدهم بعد التحديث، والـSW مايرجّعش نسخة أقدم من اللي على الجهاز — v578: خانات الكميات بتقبل العلامة العشرية (162.4 · ٤٫٥) في الجرد والنواقص — v577: العجز والزيادة جنب بعض جوه كل مجموعة دايمًا + كل المجموعات ورا بعض من غير صفحة فاضية — v576: نتيجة الجرد ٤ أعمدة (شيلنا اللون) والعجز جنب الزيادة في نصين على ورقة التصدير لما العددين قريبين — v575: نتيجة الجرد من غير عمودَي «الوحدة» و«المجموعة» ومسافة صفوف أقل (ورقة A4 تشيل صفوف أكتر) — v574: سطر الإجمالي تحت زراير التصدير بقى سطر كامل لوحده بأجزاء معزولة (مايتفرقعش) — v573: الجرد بالوحدة الصغيرة بس — الكبيرة اتشالت من الشاشة والتصدير والإكسل والأرشيف والإجماليات، والفرق رقم واحد بإشارته ولونه — v572: المزامنة تبدأ لوحدها عند فتح الجرد/الرجوع للواجهة + شريط صادق + توحيد المخازن بالاسم — v570: الزيادة «+» أخضر والعجز «−» أحمر في نتيجة الجرد والتصدير — v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -11978,7 +11998,7 @@ const INV_ARCHIVE_KEY_ = 'invArchive_v1';
 function invArchiveSizeInfo_(){
   try{
     const raw = localStorage.getItem(INV_ARCHIVE_KEY_) || '';
-    const n = Object.keys(invArchiveStore_()).length;
+    const n = invArcLive_().length;
     let bytes = 0;
     try{ bytes = new Blob([raw]).size; }catch(e){ bytes = raw.length * 2; }
     return { n: n, kb: Math.round(bytes / 1024) };
@@ -11988,6 +12008,54 @@ function invArchiveStore_(){ try{ return JSON.parse(localStorage.getItem(INV_ARC
 function invArchiveWrite_(store){
   try{ localStorage.setItem(INV_ARCHIVE_KEY_, JSON.stringify(store)); }catch(e){}
   try{ invSyncTouch_([INV_ARCHIVE_KEY_]); }catch(e){}
+}
+/* v600: السجلات الحيّة في الأرشيف — المحذوف بيتعلّم بـ__del (شاهد) مش بيتمسح،
+   عشان المزامنة ماترجّعهوش من جهاز تاني. كل القوايم والإحصاءات بتقرا من هنا. */
+function invArcLive_(store){
+  const st = store || invArchiveStore_();
+  const out = [];
+  Object.keys(st).forEach(function(k){ const r = st[k]; if(r && !r.__del) out.push(r); });
+  return out;
+}
+function invArcRowsSig_(rows){ try{ return JSON.stringify(rows||[]); }catch(e){ return ''; } }
+/* ═══ v599 (بطلب القرصي 2026-12-30): كل جرد ليه رقم مسلسل وتاريخ ═══
+   الرقم بيتاخد أول ما أول صنف يترحّل، ويفضل مع الجرد في الشاشة والأرشيف وأي تصدير.
+   الرقم = أكبر رقم موجود (أرشيف + جرد حالي) + ١ — فمفيش تكرار حتى مع المزامنة. */
+const INV_SEQ_KEY_ = 'invSeq_v1';
+function invSeqPeek_(){
+  let mx = 0;
+  /* v600: الرقم بيفضل تصاعدي حتى لو السجل اتحذف — بنقرا كل السجلات (شواهد الحذف كمان) */
+  try{ const _st = invArchiveStore_(); Object.keys(_st).forEach(function(k){ const n = Number((_st[k]||{}).no); if(n>mx) mx=n; }); }catch(e){}
+  try{ const all = invCountsStore_(); Object.keys(all).forEach(function(k){ const n = Number((all[k]||{}).no); if(n>mx) mx=n; }); }catch(e){}
+  try{ const v = Number(localStorage.getItem(INV_SEQ_KEY_)||0); if(v>mx) mx=v; }catch(e){}
+  return mx;
+}
+function invSeqNext_(){
+  const n = invSeqPeek_() + 1;
+  try{ localStorage.setItem(INV_SEQ_KEY_, String(n)); }catch(e){}
+  return n;
+}
+function invCountMeta_(whId, assign){
+  try{
+    const all = invCountsStore_();
+    const w = all[whId];
+    if(!w) return { no:0, date:'' };
+    if(!Number(w.no) && assign){
+      w.no = invSeqNext_();
+      if(!w.date) w.date = new Date().toISOString().slice(0,10);
+      try{ localStorage.setItem(INV_COUNTS_KEY_, JSON.stringify(all)); }catch(e){}
+      try{ invSyncTouch_([INV_COUNTS_KEY_]); }catch(e){}
+    }
+    return { no: Number(w.no)||0, date: String(w.date||'') };
+  }catch(e){ return { no:0, date:'' }; }
+}
+function invDateAr_(d){
+  const t = String(d==null ? '' : d).trim();
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
+  if(m) return m[3]+'/'+m[2]+'/'+m[1];
+  const n = Number(t)||0;
+  if(n > 1e11){ try{ return new Date(n).toLocaleDateString('ar-EG'); }catch(e){} }
+  return t;
 }
 // بنسجّل صورة الجرد الحالي للمخزن: الاسم + الرصيد الدفتري وقتها + العدد الفعلي
 function invArchiveSave_(whId, force){
@@ -12006,20 +12074,30 @@ function invArchiveSave_(whId, force){
     });
     const store = invArchiveStore_();
     const ts = Date.now();
-    // نفس المخزن واتسجل في آخر ٣٠ دقيقة → بنحدّث نفس السجل بدل ما نكرر
-    const recent = Object.keys(store).map(k=>store[k]).filter(r=>r && r.whId===whId).sort((a,b)=>(b.ts||0)-(a.ts||0))[0];
-    // v531: الأرشفة اليدوية بتعمل سجل جديد دايمًا (force) — عشان ما تدوبش في سجل قديم
-    const id = (!force && recent && (ts - (recent.ts||0)) < 30*60*1000) ? recent.id : ('arc-' + ts);
-    store[id] = { id:id, whId:whId, wh:wh.name, date:new Date(ts).toISOString().slice(0,10), ts:ts, rows:rows, swaps:(invSwapPairs_(whId)||[]).slice() };
+    /* v600 (بطلب القرشي): الجرد الواحد = سجل واحد في الأرشيف. الهوية بقت جلسة الجرد (cid)
+       مش لحظة الضغط — كان كل ضغط «أرشف الجرد» بيعمل سطر جديد لنفس الجرد فيتكرر في القايمة. */
+    if(!w.cid){ w.cid = 'c' + ts; try{ localStorage.setItem(INV_COUNTS_KEY_, JSON.stringify(all)); }catch(e){} }
+    const cid = String(w.cid);
+    const live = invArcLive_(store).filter(r=>r && r.whId===whId);
+    const id = 'arc-' + whId + '-' + cid;
+    const day = String(w.date || new Date(ts).toISOString().slice(0,10));
+    // سجل قديم (قبل v600) لنفس الجرد — نفس اليوم ونفس الأرقام بالحرف: نحدّثه بدل التكرار
+    const same = live.filter(r=>!String(r.cid||'') && String(r.date||'')===day && invArcRowsSig_(r.rows)===invArcRowsSig_(rows))
+                     .sort((a,b)=>(b.ts||0)-(a.ts||0))[0] || null;
+    const useId = (store[id] || !same) ? id : same.id;
+    // v599: رقم الجرد — نفس رقم الجرد الحالي، ولو مالوش رقم بنديله واحد جديد
+    const prevRec = store[useId] || null;
+    const recNo = Number(prevRec && prevRec.no) || Number(w.no) || invSeqNext_();
+    store[useId] = { id:useId, whId:whId, wh:wh.name, no:recNo, date:(prevRec && prevRec.date) || day, cid:cid, ts:ts, rows:rows, swaps:(invSwapPairs_(whId)||[]).slice() };
     invArchiveWrite_(store);
-    return id;
+    return useId;
   }catch(e){ return null; }
 }
 /* v589: تعبئة اللقطات الناقصة (جرد اتجرد قبل التحديث) من آخر سجل أرشيف لنفس المخزن.
    مش بتشتغل لوحدها — بتتنادى بأمر صريح، وبترجع كام صف اتغيّر قبل ما تكتب. */
 function invBookSnapPreview_(whId){
   const st = invArchiveStore_();
-  const rec = Object.keys(st).map(k=>st[k]).filter(r=>r && r.whId===whId && r.rows && r.rows.length)
+  const rec = invArcLive_(st).filter(r=>r && r.whId===whId && r.rows && r.rows.length)
                 .sort((a,b)=>(b.ts||0)-(a.ts||0))[0] || null;
   if(!rec) return {rec:null, rows:[]};
   const all = invCountsStore_(); const w = all[whId];
@@ -12080,11 +12158,12 @@ function invArchiveViewRec_(){
   const id = String(((state.inv||{}).archiveView)||'');
   if(!id) return null;
   const st = invArchiveStore_();
-  return st[id] || null;
+  const r = st[id];
+  return (r && !r.__del) ? r : null;
 }
 function invArchiveModel_(rec){
   const byName = new Map(invItems_().map(i=>[i.name,i]));
-  const rows = (rec.rows||[]).map(x=>{
+  const allRows = (rec.rows||[]).map(x=>{
     const n = String(x[0]||'');
     const bk = (x[1]==null) ? null : Number(x[1]);
     const ac = Number(x[2])||0;
@@ -12092,10 +12171,13 @@ function invArchiveModel_(rec){
     const col = String(it.color||'').trim();
     const diff = (bk==null) ? null : Math.round((ac-bk)*100)/100;
     return { name:n, mg: it.mainGroup||'غير مصنف', color: col, product: invBaseProduct_(n, col), book:bk, act:ac, diff:diff, unit:(invUnitWords_(it).small||'قطعة') };
-  }).filter(r=> (r.diff==null) ? (Number(r.act)>0) : (r.diff!==0));   /* v529: اللي مالوش رصيد دفتري بيفضل في النتيجة */
+  });
+  const rows = allRows.filter(r=> (r.diff==null) ? (Number(r.act)>0) : (r.diff!==0));   /* v529: اللي مالوش رصيد دفتري بيفضل في النتيجة */
   const m = invModelFromRows_(rec.wh||'', rows);
   m.__archive = true;
   m.arcDate = rec.date||'';
+  m.arcNo = Number(rec.no)||0;                       // v599: رقم الجرد في الأرشيف
+  m.badges = invSectorBadges_(allRows);              // v599: شارات القطاعات
   try{ invSwapApply_(m, rec.swaps || []); }catch(e){}
   return m;
 }
@@ -12522,7 +12604,7 @@ function invPatchRowDiff_(name){
 // عجز، والموجب = زيادة. ولو نفس الصنف (من غير اللون) عنده لون زيادة ولون تاني
 // عجز، بنحطهم قصاد بعض في سطر واحد مكتوب عليه «تبديل لون» — بالمقدار المشترك
 // بس، وأي باقي بيفضل في قسمه (زيادة أو عجز).
-function invExportRows_(){
+function invExportRows_(keepAll){
   const wh = invWhSel_();
   const counts = invCountsOf_(wh.id).counts;
   const items = invItems_();
@@ -12539,7 +12621,7 @@ function invExportRows_(){
     // v485: وحدة الصنف (عود/لفة للقطاعات، قطعة/كرتونة للباقي) — بتتكتب جنب كل رقم
     const unit = invUnitWords_(it).small || 'قطعة';
     return { name:n, it:it, mg:it.mainGroup||'غير مصنف', color:col, product, book, act, diff, unit };
-  }).filter(r=> (r.diff==null) ? (Number(r.act)>0) : (r.diff!==0));   /* v529: اللي مالوش رصيد دفتري بيفضل في النتيجة */
+  }).filter(r=> keepAll ? true : ((r.diff==null) ? (Number(r.act)>0) : (r.diff!==0)));   /* v529: اللي مالوش رصيد دفتري بيفضل في النتيجة */
 }
 
 // v484: مفتاح التبديل = اسم الصنف من غير كلمة اللون — يعني نفس الصنف بنفس المقاس.
@@ -12584,6 +12666,59 @@ const INV_SECTOR_ORDER_ = ['قطاعات كرافت لاين','نيو لاين',
 function invSectorRank_(mg){ const i = INV_SECTOR_ORDER_.indexOf(String(mg||'').trim()); return i<0 ? 99 : i; }
 function invSectorTitle_(mg){ return 'جرد ' + (String(mg||'').trim() || 'غير مصنف'); }
 
+/* v599: حالة كل قطاع في الجرد — مطابق / عجز / زيادة — عشان تظهر شارة بلوجو القطاع */
+function invSectorBadges_(rows){
+  const map = new Map();
+  (rows||[]).forEach(function(r){
+    if(!r) return;
+    const k = String(r.mg||'').trim() || 'غير مصنف';
+    let s = map.get(k);
+    if(!s){ s = { sector:k, counted:0, def:0, exc:0, nb:0, defRows:[], excRows:[], nbRows:[] }; map.set(k, s); }
+    s.counted++;
+    if(r.diff==null){ const a = Number(r.act)||0; if(a>0){ s.nb += a; s.nbRows.push(r); } }
+    else if(r.diff<0){ s.def += -Number(r.diff); s.defRows.push(r); }
+    else if(r.diff>0){ s.exc += Number(r.diff); s.excRows.push(r); }
+  });
+  const out = [];
+  map.forEach(function(s){ s.match = (!s.def && !s.exc && !s.nb); out.push(s); });
+  out.sort(function(a,b){ return invSectorRank_(a.sector)-invSectorRank_(b.sector) || String(a.sector).localeCompare(String(b.sector)); });
+  return out;
+}
+function invSectorBadgesHtml_(model){
+  const list = (model && model.badges) || [];
+  if(!list.length) return '';
+  return '<div class="inv-mstrip">' + list.map(function(s){
+    let logo = ''; try{ logo = sectorLogo_(s.sector) || ''; }catch(e){}
+    const cls = s.match ? 'ok' : (s.def > 0 ? 'def' : 'exc');
+    let tail;
+    if(s.match){ tail = '<b>مطابق</b>'; }
+    else{
+      const bits = [];
+      if(s.def > 0) bits.push('عجز ' + invUnitSum_(s.defRows));
+      if(s.exc > 0) bits.push('زيادة ' + invUnitSum_(s.excRows));
+      if(s.nb > 0) bits.push('بدون رصيد ' + invUnitSum_(s.nbRows, function(r){ return Number(r.act)||0; }));
+      tail = '<b>' + esc(bits.join(' · ')) + '</b>';
+    }
+    return '<span class="inv-mchip '+cls+'">' + (logo ? '<img src="'+logo+'" alt="">' : '') + '<span>تم جرد '+esc(s.sector)+'</span>' + tail + '</span>';
+  }).join('') + '</div>';
+}
+/* v599: سطر رقم الجرد وتاريخه فوق نتيجة الجرد */
+function invResultHeadHtml_(model){
+  try{
+    const isArc = !!(model && model.__archive);
+    const wh = invWhSel_();
+    const meta = isArc ? { no: Number(model.arcNo)||0, date: String(model.arcDate||'') } : invCountMeta_(wh.id, false);
+    const wname = isArc ? String(model.wh||'') : String((wh||{}).name||'');
+    const dstr = meta.date ? invDateAr_(meta.date) : '';
+    const label = meta.no ? ('جرد رقم ' + meta.no) : 'جرد جديد';
+    return '<div class="inv-mhead"><span class="inv-no">' + esc(label) + '</span>'
+      + (dstr ? '<span>' + esc(dstr) + '</span>' : '')
+      + (wname ? '<span>· مخزن ' + esc(wname) + '</span>' : '')
+      + (meta.no ? '' : '<span style="font-weight:700;color:#6B7A8C;">— لسه ماترقّمش</span>')
+      + '</div>' + invSectorBadgesHtml_(model);
+  }catch(e){ return ''; }
+}
+
 // مطابقة التبديل جوه قطاع واحد: نفس الصنف بنفس المقاس، اللون بس مختلف
 function invSectorModel_(rows){
   // v522: مفيش «تبديل ألوان» خلاص (طلب القرشي 2026-12-26) — كل صنف فرقه يا عجز
@@ -12624,8 +12759,13 @@ function invModelFromRows_(whName, rows){
 }
 
 function invExportModel_(){
-  const m = invModelFromRows_((invWhSel_()||{}).name||'', invExportRows_());
-  try{ return invSwapApply_(m, invSwapPairs_((invWhSel_()||{}).id)); }catch(e){ return m; }
+  const whS = invWhSel_() || {};
+  let allRows = [];
+  try{ allRows = invExportRows_(true); }catch(e){ allRows = []; }   // v599: كل اللي اتجرد (بما فيه المطابق)
+  const m = invModelFromRows_(whS.name||'', invExportRows_());
+  m.badges = invSectorBadges_(allRows);                             // v599: شارات القطاعات (مطابق/عجز/زيادة)
+  m.countNo = (invCountMeta_(whS.id, false)||{}).no || 0;            // v599: رقم الجرد الحالي
+  try{ return invSwapApply_(m, invSwapPairs_(whS.id)); }catch(e){ return m; }
 }
 
 // v525: التصدير مستند واحد متصل — كل مجموعة جدول بعنوانه، والمجموعات تحت بعض في نفس الصفحة.
@@ -12662,7 +12802,15 @@ function invExportSheetParts_(){
   const header = (model) => '<div style="display:flex;align-items:center;gap:12px;border-bottom:3px solid #1080C0;padding-bottom:10px;margin-bottom:8px;">'
     +   '<img src="'+logoSrc_()+'" style="width:46px;height:46px;border-radius:9px;object-fit:contain;background:#fff;border:1px solid #DCE4EC;padding:3px;">'
     +   '<div style="flex:1;"><div style="font-size:19px;font-weight:800;color:#002050;">نتيجة الجرد</div>'
-    +   '<div style="font-size:12.2px;color:#6B7A8C;margin-top:2px;">مخزن '+esc2(model.wh||'')+' · '+esc2(new Date().toLocaleDateString('ar-EG'))+' · عجز <b style="color:'+INV_DEF_COLOR_+';">'+invSignedPartsHtml_(invUnitSumSigned_(model.deficits, null, -1))+'</b> · زيادة <b style="color:'+INV_EXC_COLOR_+';">'+invSignedPartsHtml_(invUnitSumSigned_(invExcRows_(model), function(r){ return (r.diff==null)?(Number(r.act)||0):r.diff; }, 1))+'</b>'+'</div></div>'
+    +   '<div style="font-size:12.2px;color:#6B7A8C;margin-top:2px;">'+((model.arcNo||model.countNo)?('جرد رقم <b style="color:#002050;">'+esc2(model.arcNo||model.countNo)+'</b> · '):'')+'مخزن '+esc2(model.wh||'')+' · '+esc2(new Date().toLocaleDateString('ar-EG'))+' · عجز <b style="color:'+INV_DEF_COLOR_+';">'+invSignedPartsHtml_(invUnitSumSigned_(model.deficits, null, -1))+'</b> · زيادة <b style="color:'+INV_EXC_COLOR_+';">'+invSignedPartsHtml_(invUnitSumSigned_(invExcRows_(model), function(r){ return (r.diff==null)?(Number(r.act)||0):r.diff; }, 1))+'</b>'+'</div>'
+    +   ((model.badges && model.badges.length) ? ('<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;">'+model.badges.map(function(s){
+          let lg=''; try{ lg = sectorLogo_(s.sector)||''; }catch(e){}
+          const ok = !!s.match;
+          const tail = ok ? 'مطابق' : ((s.def>0?'عجز '+invUnitSum_(s.defRows):'') + (s.exc>0?(s.def>0?' · ':'')+'زيادة '+invUnitSum_(s.excRows):''));
+          return '<span style="display:inline-flex;align-items:center;gap:5px;border:1px solid '+(ok?'#9BD3AE':'#F0B4B0')+';background:'+(ok?'#EAF8EF':'#FDECEB')+';color:'+(ok?'#146C34':'#B21F17')+';border-radius:999px;padding:2px 9px;font-size:11.4px;font-weight:800;">'
+            + (lg?('<img src="'+lg+'" style="height:13px;width:auto;">'):'') + 'تم جرد '+esc2(s.sector)+' <b>'+esc2(tail)+'</b></span>';
+        }).join('')+'</div>') : '')
+    + '</div>'
     + '</div>';
   return { th:th, td:td, rowOne:rowOne, table:table, header:header };
 }
@@ -12943,6 +13091,14 @@ const invIsEmpty_ = v=>{
    ده اللي كان بيخلي جهاز خربان (0 صنف + 52 علامة حذف) يرفع فوق بيانات موجودة. */
 function invIsEmptyData_(k, v){
   try{
+    /* v600: جرد اتنضّف بعد الأرشفة (علامة clearedAt) مش «فاضي» — لازم يترفع عشان التصفير
+       يوصل السيرفر، وإلا السيرفر يرجّع الجرد المؤرشف تاني على كل الأجهزة. */
+    if(k === INV_COUNTS_KEY_ && invIsObj_(v)){
+      const ids = Object.keys(v);
+      const anyRows = ids.some(function(id){ const d = v[id]||{}; return d.counts && Object.keys(d.counts).length; });
+      const anyClear = ids.some(function(id){ return Number((v[id]||{}).clearedAt); });
+      if(!anyRows && anyClear) return false;
+    }
     if(/^elk_shortage2_/.test(String(k||'')) && invIsObj_(v) && invIsObj_(v.qty)){
       // v591: فاضي بس لو مفيش بنود ومفيش علامة تصفير من المستخدم. علامة clearedAt بتتكتب
       // بس من زرار «تصفير»/«تم» بضغطة منه، فجهاز خربان (٠ بند + علامات حذف قديمة) لسه ممنوع يرفع.
@@ -13109,6 +13265,11 @@ function invCountsPullMerge_(localDoc, serverDoc){
   Object.keys(loc).forEach(function(id){
     const lb = loc[id] || {};
     if(!out[id]){ out[id] = lb; return; }                                 // مخزن مش على السيرفر — يفضل زي ما هو
+    /* v600: الجرد اللي اتنضّف بعد الأرشفة (clearedAt) بيكسب على صفوف أقدم منه —
+       وإلا السحب بيرجّع الجرد المؤرشف تاني. الأحدث في التصفير هو اللي بيكسب. */
+    const lcl = Number(lb.clearedAt) || 0, scl = Number((out[id]||{}).clearedAt) || 0;
+    if(lcl > scl){ out[id] = Object.assign({}, out[id], lb, { counts: Object.assign({}, lb.counts||{}) }); return; }
+    if(scl > lcl){ out[id] = Object.assign({}, out[id], { counts: Object.assign({}, (out[id]||{}).counts||{}) }); return; }
     const lc = lb.counts || {}, sc = (out[id] || {}).counts || {};
     const counts = Object.assign({}, sc);                                 // قيمة السيرفر تكسب للصفوف المشتركة
     Object.keys(lc).forEach(function(n){ if(!(n in counts)) counts[n] = lc[n]; });  // وبنضم صفوفه اللي مش عند السيرفر
@@ -13142,7 +13303,8 @@ async function invSyncNow(quiet){
       if(k === INV_COUNTS_KEY_ && theirs > 0){
         let whId = '';
         try{ whId = String((invWhSel_()||{}).id || ''); }catch(e){}
-        if(whId && invCountsRows_(local, whId) === 0) forcePull = true;
+        const _clr = Number((((local||{})[whId])||{}).clearedAt) || 0;   // v600: جرد اتنضّف بعد الأرشفة — مايتسحبش تاني
+        if(whId && !_clr && invCountsRows_(local, whId) === 0) forcePull = true;
       }
       if(!forcePull && mine <= base && theirs <= base) continue;
       const iChanged = (mine > base) && !forcePull, theyChanged = (theirs > base) || forcePull;
@@ -13483,11 +13645,11 @@ function renderInvArchive_(){
     const model = invArchiveModel_(rec);
     const when = new Date(rec.ts||0).toLocaleString('ar-EG');
     return `<button type="button" class="inv-editbtn" data-act="inv-arc-back" style="margin:2px 0 8px;">‹ رجوع للأرشيف</button>`
-      + `<div class="inv-note2" style="margin:0 0 6px;">جرد مؤرشف — مخزن ${esc(rec.wh)} · ${esc(when)}</div>`
+      + `<div class="inv-note2" style="margin:0 0 6px;">جرد مؤرشف${(Number(rec.no)?'':' · مخزن '+esc(rec.wh)+' · '+esc(when))}</div>`
       + invExportBarHtml_(model)
       + renderInvResult_(model);
   }
-  const list = Object.keys(store).map(k=>store[k]).filter(r=>r && r.rows).sort((a,b)=>(b.ts||0)-(a.ts||0));
+  const list = invArcLive_(store).filter(r=>r.rows).sort((a,b)=>(b.ts||0)-(a.ts||0));
   if(!list.length) return `<div class="shq-empty">مفيش جرد مؤرشف لسه — أول ما تصدّر نتيجة جرد (PDF/صورة/إكسل) أو تبدأ «جرد جديد» بيتسجل هنا أوتوماتيك.</div>`;
   const _sz = invArchiveSizeInfo_();
   return `<div class="inv-note2" style="margin:0 0 8px;">${list.length} جرد مؤرشف · بيتزامن مع السيرفر أوتوماتيك ومش بيتحذف · حجم الأرشيف ${_sz.kb} كيلو</div>`
@@ -13496,9 +13658,10 @@ function renderInvArchive_(){
         const n = (r.rows||[]).length;
         return `<div class="shq-row inv-row" style="align-items:center;">
           <div class="inv-main">
-            <div class="inv-name">مخزن ${esc(r.wh)} — ${esc(r.date||'')}</div>
+            <div class="inv-name">${Number(r.no)?('جرد رقم '+esc(r.no)+' — '):''}مخزن ${esc(r.wh)} — ${esc(invDateAr_(r.date||''))}</div>
             <div class="inv-bal">${n} صنف · عجز ${invSignedTag_(-1, invUnitSum_(m.deficits), '', 'b', 'inv-sgn-def')} · زيادة ${invSignedTag_(1, invExcSum_(m), '', 'b', 'inv-sgn-exc')}</div>
           </div>
+          <button type="button" class="inv-arcdel" data-act="inv-arc-del" data-val="${esc(r.id)}" aria-label="حذف الجرد من الأرشيف" title="حذف الجرد من الأرشيف">${ico_('trashIcon',15)}</button>
           <button type="button" class="inv-editbtn" data-act="inv-arc-open" data-val="${esc(r.id)}">فتح</button>
         </div>`;
       }).join('');
@@ -13560,7 +13723,7 @@ function renderInventoryView(){
     <div class="shq-list">${body}</div>
     ${renderInvSyncSheet_()}
     ${renderInvSwapSheet_()}
-  </main>${invArchiveConfirmHtml_()}`;
+  </main>${invArchiveConfirmHtml_()}${invArchiveDelConfirmHtml_()}`;
 }
 
 /* ═══ v542: تأكيد جوه التطبيق بدل نافذة المتصفح ═══
@@ -13611,6 +13774,26 @@ function invArchiveConfirmHtml_(){
       <div class="modalbtns">
         <button class="modalbtn primary" data-act="inv-archive-yes">أرشف الجرد</button>
         <button class="modalbtn" data-act="inv-archive-no" style="color:var(--muted);">إلغاء</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// v600: تأكيد حذف جرد من الأرشيف — مودال جوه التطبيق
+function invArchiveDelConfirmHtml_(){
+  const id = String(((state.inv||{}).confirmArcDel)||'');
+  if(!id) return '';
+  const rec = (invArchiveStore_()||{})[id] || null;
+  const lbl = rec ? ((Number(rec.no)?('جرد رقم '+esc(rec.no)+' — '):'')+'مخزن '+esc(rec.wh||'')+' — '+esc(invDateAr_(rec.date||''))) : 'الجرد ده';
+  return `
+  <div class="modalbg" data-act="inv-arc-del-no">
+    <div class="modalcard" data-act="noop">
+      <div class="modalic" style="color:#B21F17;">${ico_('trashIcon',26)}</div>
+      <h3>تحذف الجرد ده من الأرشيف؟</h3>
+      <p>${lbl}<br><small style="font-weight:800;color:#4A6C8F;">هيتشال من الأرشيف على كل الأجهزة ومش هينفع ترجّعه.</small></p>
+      <div class="modalbtns">
+        <button class="modalbtn" data-act="inv-arc-del-yes" style="background:#B21F17;color:#fff;">احذف</button>
+        <button class="modalbtn" data-act="inv-arc-del-no" style="color:var(--muted);">إلغاء</button>
       </div>
     </div>
   </div>`;
@@ -13970,12 +14153,13 @@ function renderInvResult_(model){
   // v484: الشاشة بقت بنفس تقسيم التصدير بالحرف — قطاع، وجواه تبديل / عجز / زيادة،
   // والأرقام بعد التبديل عشان اللي فوق يطابق الصفوف اللي تحت.
   model = model || invExportModel_();
+  const __head = invResultHeadHtml_(model);          // v599: جرد رقم … + شارات القطاعات
   const noBook = isArc ? 0 : Object.keys(counts).filter(n=>{
     const it = invItems_().find(x=>x.name===n);
     return !it || invBook_(wh.name, it)==null;
   }).length;
   const noteNoBook = '';   /* v529: بقى ليه قسم لوحده في النتيجة */
-  if(!model.sectors.length) return noteNoBook + `<div class="inv-note">كل الأصناف المجرودة مطابقة ✔</div>`;
+  if(!model.sectors.length) return noteNoBook + __head + `<div class="inv-note">كل الأصناف المجرودة مطابقة ✔</div>`;
   // v522: نتيجة الجرد جدول بأعمدة — الصنف · اللون · دفتري · فعلي · الفرق —
   // وقسمين واضحين: العجز لوحده والزيادة لوحدها، من غير «تبديل ألوان» خالص.
   // v564: كل رقم (دفتري · فعلي · الفرق) مقسوم لخانتين — كرتونة/لفة + قطعة/عود
@@ -14024,7 +14208,7 @@ function renderInvResult_(model){
     h += '</div>';
     parts.push(h);
   }
-  return noteNoBook + parts.join('');
+  return noteNoBook + __head + parts.join('');
 }
 
 // v503: قايمة النواقص مقسومة مجموعات بعناوين — نفس تعريف مجموعات الكتالوج.
@@ -17224,6 +17408,7 @@ async function onActionInner(act, el){
       all[wh.id].counts = all[wh.id].counts || {};
       names.forEach(n=>{ all[wh.id].counts[n] = d[n]; delete d[n]; });
       invSaveStores_(all, dr);
+      try{ invCountMeta_(wh.id, true); }catch(e){}   // v599: أول ترحيل بيدي الجرد رقمه وتاريخه
       showToast('اترحّل '+names.length+' صنف ✅');
       if(!invPendingDrafts_().all.length) state.inv.pendingOnly = false;
       render(); break;
@@ -17232,7 +17417,8 @@ async function onActionInner(act, el){
       const wh = invWhSel_();
       if(!(await askConfirm_({ title:'بدء جرد جديد؟', body:'الجرد الحالي لمخزن «' + esc(wh.name) + '» هيتحفظ في الأرشيف الأول، وبعدها يبدأ جرد جديد فاضي.', ok:'ابدأ جرد جديد', danger:true }))) break;
       try{ invArchiveSave_(wh.id); }catch(e){}   // v527: الجرد الحالي بيتحفظ في الأرشيف قبل ما يتمسح
-      const all = invCountsStore_(); all[wh.id] = {date:new Date().toISOString().slice(0,10), counts:{}};
+      const _nowN = Date.now();
+      const all = invCountsStore_(); all[wh.id] = {date:new Date(_nowN).toISOString().slice(0,10), counts:{}, clearedAt:_nowN, cid:('c'+_nowN)};
       const dr = invDraftStore_(); dr[wh.id] = {};
       invSaveStores_(all, dr); render(); break;
     }
@@ -17247,6 +17433,7 @@ async function onActionInner(act, el){
       all[wh.id].counts[name] = d;
       delete (dr[wh.id]||{})[name];
       invSaveStores_(all, dr);
+      try{ invCountMeta_(wh.id, true); }catch(e){}   // v599: أول صنف محفوظ بيدي الجرد رقمه وتاريخه
       showToast('اتحفظ ✅ — في «تم الجرد»');
       render(); break;
     }
@@ -17267,7 +17454,11 @@ async function onActionInner(act, el){
       if(!curA || !curA.counts || !Object.keys(curA.counts).length){ showToast('مفيش جرد يتأرشف'); render(); break; }
       const idA = invArchiveSave_(whA.id, true);
       if(!idA){ showToast('مش قادر أأرشف دلوقتي — الجرد زي ما هو'); render(); break; }
-      const allA = invCountsStore_(); allA[whA.id] = {date:new Date().toISOString().slice(0,10), counts:{}};
+      /* v600: بعد الأرشفة الجرد بيتقفل نهائيًا — علامة clearedAt بتمنع السيرفر إنه يرجّعه
+         في المزامنة (كان بيرجع تاني، وكل مرة يتأرشف من جديد فيتكرر في الأرشيف). */
+      const _nowA = Date.now();
+      const allA = invCountsStore_(); allA[whA.id] = {date: new Date(_nowA).toISOString().slice(0,10), counts:{}, clearedAt:_nowA, cid:('c'+_nowA)};
+      invSaveStores_(allA, null);   // المسودات (لسه ما اترحلش) ما بتتمسحش
       invSaveStores_(allA, null);   // المسودات (لسه ما اترحلش) ما بتتمسحش
       state.inv.archiveView = ''; state.inv.tab = 3; state.inv.dfilter='all'; state.inv.editName=''; state.inv.pendingOnly=false;
       showToast('اتأرشف — الجرد اتفضى وجاهز لجرد جديد');
@@ -17275,6 +17466,19 @@ async function onActionInner(act, el){
     }
     case 'inv-arc-open':{ state.inv = state.inv||{}; state.inv.archiveView = el.getAttribute('data-val')||''; state.inv.tab = 3; render(); break; }
     case 'inv-arc-back':{ state.inv = state.inv||{}; state.inv.archiveView=''; render(); break; }
+    case 'inv-arc-del':{ state.inv = state.inv||{}; state.inv.confirmArcDel = el.getAttribute('data-val')||''; render(); break; }
+    case 'inv-arc-del-no':{ state.inv = state.inv||{}; state.inv.confirmArcDel = ''; render(); break; }
+    case 'inv-arc-del-yes':{
+      const idD = String(((state.inv||{}).confirmArcDel)||'');
+      state.inv = state.inv||{}; state.inv.confirmArcDel = '';
+      if(!idD){ render(); break; }
+      /* v600: الحذف بعلامة __del (شاهد) مش بمسح المفتاح — عشان المزامنة ماترجّعوش من جهاز تاني */
+      const stD = invArchiveStore_();
+      if(stD[idD]){ stD[idD].__del = true; stD[idD].ts = Date.now(); invArchiveWrite_(stD); }
+      if(String((state.inv.archiveView)||'') === idD) state.inv.archiveView = '';
+      try{ showToast('اتحذف من الأرشيف'); }catch(e){}
+      render(); break;
+    }
     case 'inv-pending':{ state.inv = state.inv||{}; state.inv.pendingOnly = true; state.inv.limit = 80; render(); break; }
     case 'inv-pending-off':{ state.inv = state.inv||{}; state.inv.pendingOnly = false; render(); break; }
     case 'inv-dfilter':{ state.inv = state.inv||{}; state.inv.dfilter = el.getAttribute('data-val')||'all'; state.inv.limit=80; state.inv.editName=''; render(); break; }
