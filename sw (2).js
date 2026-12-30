@@ -1,8 +1,15 @@
 // ⚠️ مهم: غيّر رقم النسخة دي في كل مرة ترفع تحديث جديد.
 // ده اللي بيخلي المتصفح يرمي الكاش القديم ويجيب الملفات الجديدة.
 // 🔑 الرقم ده لازم يطابق APP_BUILD في index.html و APP_VERSION في apps_script.gs.
-const CACHE_VERSION = 'v567';
+const CACHE_VERSION = 'v593';
 const CACHE_NAME = 'elkorashy-' + CACHE_VERSION;
+// v580: رقم النسخة اللي جوه ملف index.html — بنستخدمه عشان نضمن إن الصفحة
+// ماترجعش لنسخة أقدم من اللي الجهاز شايفها (كاش Pages بيعطّل ١٠ دقايق).
+function buildNum580_(txt){
+  const m = /APP_BUILD\s*=\s*'v(\d+)'/.exec(txt || '');
+  return m ? parseInt(m[1], 10) : 0;
+}
+
 
 // الملفات اللي بتتحمّل إجباري وقت تثبيت النسخة — خليها **أقل حاجة ممكنة**.
 //
@@ -151,6 +158,7 @@ self.addEventListener('fetch', (event) => {
     // ✅ Network-first للـ HTML: ده اللي يضمن إن أي تحديث بترفعه يوصل للناس فورًا
     // (بدل ما الكاش يرجّع نسخة index.html قديمة).
     event.respondWith((async () => {
+      const cached = await caches.match(req);   // آخر نسخة خدمناها للصفحة دي
       try {
         // 🔑 طبقتين لازم نتخطاهم مع بعض عشان التحديث يوصل:
         //  ١) كاش المتصفح المحلي  → بنتخطاه بـ cache:'no-store'
@@ -166,7 +174,23 @@ self.addEventListener('fetch', (event) => {
         } catch (e1) {
           fresh = await fetch(req, { cache: 'no-store' });   // احتياطي
         }
+        /* v580: كاش Pages ممكن يرجّع نسخة أقدم من اللي على الجهاز (بيتعطّل ١٠ دقايق
+           بعد كل رفع). بنقارن رقم النسخة في الاتنين وبنخدم الأحدث، فالتطبيق
+           مايرجعش لورا بعد ما حدّث. */
+        let txt = '';
+        try { txt = await fresh.clone().text(); } catch (e) {}
+        if (cached) {
+          let oldTxt = '';
+          try { oldTxt = await cached.clone().text(); } catch (e) {}
+          const freshB = buildNum580_(txt), cachedB = buildNum580_(oldTxt);
+          if (cachedB && freshB && freshB < cachedB) return cached;
+        }
         const cache = await caches.open(CACHE_NAME);
+        if (txt) {
+          const res = new Response(txt, { status: 200, statusText: 'OK', headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+          cache.put(req, res.clone()).catch(() => {});
+          return res;
+        }
         cache.put(req, fresh.clone()).catch(() => {});
         return fresh;
       } catch (e) {
