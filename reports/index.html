@@ -2118,8 +2118,8 @@ let shortMain=new Set(), shortSub=new Set();
    البيانات كلها صغيرة (كيلوبايتات) فكل مفتاح بيترفع رفعة واحدة — مفيش تقطيع
    ولا نص بيانات. ولو الشبكة وقعت، المزامنة بتفضل «مستنية» وبتتعاد لوحدها. */
 const SYNC_KEYS = ['items_v1','gvcodes_v1','units_v1','warehouses_v1','whStock_v1','whShortage_v1','ordMap_v1','gvMap_v1',
-  'whOrderDate_v1','whStockAt_v1','customers_v1','monthlySales_v1','monthlySector_v1','monthlyDoors_v1','employees_v1','payData_v1','empDel_v1',
-  'paySendCols_v1','payFullCols_v1','invCounts_v1','invDraft_v1','gvOrders_v1','monthlyItems_v1','monthlyWh_v1','salesArchive_v1','custAlias_v1','secCfg_v1','secMove_v1','secMerge_v1','doorCodeMap_v1','doorHide_v1','trialBal_v1','finSeg_v1','finAdj_v1','bonusAksa_v1','distBonus_v1','bonusArchive_v1','distBonusArchive_v1','whTrash_v1','bktMove_v1','gvShip_v1','unkMoves_v1'];
+  'whOrderDate_v1','whStockAt_v1','customers_v1','monthlySales_v1','monthlySector_v1','monthlyDoors_v1','employees_v1','payData_v1','empDel_v1','payDel_v1',
+  'paySendCols_v1','payFullCols_v1','invCounts_v1','invDraft_v1','gvOrders_v1','monthlyItems_v1','monthlyWh_v1','salesArchive_v1','custAlias_v1','secCfg_v1','secMove_v1','secMerge_v1','doorCodeMap_v1','doorHide_v1','trialBal_v1','finSeg_v1','finAdj_v1','bonusAksa_v1','distBonus_v1','bonusArchive_v1','distBonusArchive_v1','whTrash_v1','bktMove_v1','gvShip_v1','unkMoves_v1','distBlkHide_v1'];
 /* v16.61 — مفاتيح بتتزامن كملف واحد: الأحدث يكسب والنسخة القديمة تتحفظ، من غير
    دمج بند ببند. gvShip_v1 (خطة الحاويتين) صفوفها مالهاش id، فدمجها بند ببند
    كان ممكن يكرر نفس الصف مرتين لو الجهازين عدّلوا نفس السطر. */
@@ -2401,7 +2401,8 @@ const SYNC_VARS = {
   distBonus_v1: v=>{ distBonus = v; }, bonusArchive_v1: v=>{ bonusArchive = v; }, distBonusArchive_v1: v=>{ distBonusArchive = v; }, whTrash_v1: v=>{ whTrash = v; },
   employees_v1: v=>{ employees = (v||[]).filter(e=> e && !empDel[e.id]); },   // v16.80: المحذوف بقرار صريح مايرجعش
   empDel_v1: v=>{ empDel = v || {}; empDropDeleted_(); },
-  payData_v1: v=>{ payData = v; },
+  payDel_v1: v=>{ payDel = payDelMerge_(payDel, v || {}); payApplyDel_(); },   // v16.81: التفريغ بيتزامن
+  payData_v1: v=>{ payData = payDelClean_(v || {}); },
   gvShip_v1: v=>{ gvShip = null; try{ gvShipRefresh(); }catch(e){} },
   unkMoves_v1: v=>{ unkMoves = Array.isArray(v)? v : []; },
   invCounts_v1: v=>{ invCounts = v; }, ordMap_v1: v=>{ ordMap = v; }, gvMap_v1: v=>{ gvMap = v; },
@@ -2517,7 +2518,7 @@ const SYNC_LABEL_ = {
   items_v1:'الأصناف', warehouses_v1:'المخازن', whStock_v1:'رصيد المخازن', whShortage_v1:'النواقص',
   customers_v1:'العملاء', custAlias_v1:'أسماء العملاء', monthlySales_v1:'مبيعات الشهور', monthlySector_v1:'مبيعات القطاعات',
   monthlyDoors_v1:'مبيعات الأبواب', monthlyItems_v1:'مبيعات الأصناف', monthlyWh_v1:'مبيعات المخازن', salesArchive_v1:'أرشيف المبيعات',
-  gvcodes_v1:'أكواد جيفز', units_v1:'الوحدات', employees_v1:'الموظفين', payData_v1:'المرتبات', empDel_v1:'الموظفين المحذوفين',
+  gvcodes_v1:'أكواد جيفز', units_v1:'الوحدات', employees_v1:'الموظفين', payData_v1:'المرتبات', empDel_v1:'الموظفين المحذوفين', payDel_v1:'تفريغ المرتبات', distBlkHide_v1:'الموزعين المخفيين',
   trialBal_v1:'ميزان المراجعة', finSeg_v1:'توزيع القطاعات', finAdj_v1:'تسويات مالية',
   bonusAksa_v1:'بونص اكسا', distBonus_v1:'بونص الموزعين', bonusArchive_v1:'أرشيف بونص اكسا', distBonusArchive_v1:'أرشيف بونص الموزعين',
   whTrash_v1:'سلة المخازن', invCounts_v1:'الجرد', ordMap_v1:'ربط الأوردرات', gvMap_v1:'ربط جيفز', gvOrders_v1:'أوردرات جيفز',
@@ -2729,6 +2730,7 @@ async function syncNow(quiet){
       };
       const pushVal = async (val, rev)=>{
         if(k==='employees_v1'){ val = (val||[]).filter(e=> e && !empDel[e.id]); }   // v16.80: المحذوف مايترفعش تاني
+        if(k==='payData_v1'){ val = payDelClean_(val); }                            // v16.81: الخانات المفرّغة ما ترجعش للسيرفر
         const clean=recoverPreviewValue(k,val);
         if(clean!==val) previewRecoveryBackup(k,val);
         val=clean;
@@ -8342,6 +8344,85 @@ function empDropDeleted_(){
   try{ const n = (employees||[]).length; employees = (employees||[]).filter(e=> e && !empDel[e.id]); return n - employees.length; }catch(e){ return 0; }
 }
 empDropDeleted_();
+/* ═══ v16.81 — تفريغ المرتبات بيتزامن (بقرار صريح) ═══
+   كان التفريغ محلي: تفضّي خانة على جهاز، والتاني لسه شايف الرقم القديم، وأول ما يرفع
+   ترجع الخانة للأول. الدمج بند ببند بيعرف الحذف من «نسخة الأساس» بس لو الجهاز التاني
+   ما لمسش البند، فبقى للحذف شاهد صريح: payDel_v1.
+   الشكل: {شهر: {h1/h2: {موظف: {خانة: وقت المسح, __all: وقت مسح الصف كله}}}}
+   وكل خانة مكتوبة بيتسجل وقتها في e._tf، فالمسح بيتطبق بس على خانة اتمسحت بعد آخر
+   كتابة عليها — يعني لو جهاز تاني كتب رقم جديد في نفس الخانة بعد المسح، الرقم الجديد
+   بيكسب (الأمان أولى من الحذف). الشاهد بيتطبق على أي نسخة جاية من السيرفر وقبل أي رفع،
+   فالمفرّغ مايرجعش تاني. الحارس القديم «السيرفر فيه بيانات والجهاز فاضي → ما نمسحش» زي ما هو. */
+let payDel = load('payDel_v1', {}) || {};
+function payDelMerge_(a, b){
+  if(a===undefined || a===null) return (b===undefined||b===null)? {} : b;
+  if(b===undefined || b===null) return a;
+  if(typeof a === 'number' || typeof b === 'number') return Math.max(Number(a)||0, Number(b)||0);
+  if(typeof a !== 'object' || typeof b !== 'object') return b;
+  const out = Object.assign({}, a);
+  Object.keys(b).forEach(k=>{ out[k] = (k in out) ? payDelMerge_(out[k], b[k]) : b[k]; });
+  return out;
+}
+function payDelMark_(m, h, id, field, ts){
+  try{
+    payDel[m] = payDel[m] || {}; payDel[m][h] = payDel[m][h] || {}; payDel[m][h][id] = payDel[m][h][id] || {};
+    const cur = Number(payDel[m][h][id][field]) || 0;
+    payDel[m][h][id][field] = Math.max(cur, Number(ts) || Date.now());
+  }catch(e){}
+}
+function payDelShaped_(v){
+  try{
+    if(!v || typeof v !== 'object' || Array.isArray(v)) return false;
+    const ms = Object.keys(v);
+    if(!ms.length) return true;
+    if(!ms.every(m=> /^\d{4}-\d{2}$/.test(m))) return false;
+    return ms.every(m=>{
+      const mon = v[m];
+      if(!mon || typeof mon !== 'object' || Array.isArray(mon)) return false;
+      return Object.keys(mon).every(h=> /^h[12m]$/.test(h) && mon[h] && typeof mon[h] === 'object' && !Array.isArray(mon[h]));
+    });
+  }catch(e){ return false; }
+}
+function payDelClean_(v){
+  try{
+    if(!v || typeof v !== 'object') return v;
+    /* v16.81: نضيف بس لو الشكل فعلاً خريطة مرتبات (شهر → نصف → موظف → خانات).
+       أي شكل تاني (بيانات تجربة، نسخة قديمة) بنسيبه زي ما هو — التنضيف ما يخرّبش حاجة. */
+    if(!payDelShaped_(v)) return v;
+    const out = {};
+    Object.keys(v).forEach(m=>{
+      const mon = v[m]; if(!mon || typeof mon !== 'object'){ out[m] = mon; return; }
+      const md = payDel[m] || {}, mo = {};
+      Object.keys(mon).forEach(h=>{
+        const half = mon[h]; if(!half || typeof half !== 'object'){ mo[h] = half; return; }
+        const hd = md[h] || {}, ho = {};
+        Object.keys(half).forEach(id=>{
+          const e = half[id] || {}, td = hd[id] || {}, t0 = Number(e._t) || 0;
+          if(Number(td.__all) > t0) return;
+          const tf = (e._tf && typeof e._tf === 'object') ? e._tf : {};
+          const ne = {};
+          Object.keys(e).forEach(f=>{
+            if(f === '_t' || f === '_tf'){ ne[f] = e[f]; return; }
+            const ts = Number(td[f]) || 0;
+            if(ts && ts >= (Number(tf[f]) || 0)) return;
+            ne[f] = e[f];
+          });
+          if(Object.keys(ne).filter(k=> k !== '_t' && k !== '_tf').length) ho[id] = ne;
+        });
+        if(Object.keys(ho).length) mo[h] = ho;
+      });
+      if(Object.keys(mo).length) out[m] = mo;
+    });
+    return out;
+  }catch(e){ return v; }
+}
+function payApplyDel_(){
+  try{
+    const clean = payDelClean_(payData);
+    if(JSON.stringify(clean) !== JSON.stringify(payData)){ payData = clean; save('payData_v1', payData); }
+  }catch(e){}
+}
+payApplyDel_();
 let payMonth=load('_payMonth_', todayStr().slice(0,7));
 let payHalf=load('_payHalf_',1);
 let payKind=load('_payKind_','send');
@@ -9025,9 +9106,20 @@ function payHint(label){ const el = $('#payHint'); if(el) el.textContent = label
 function payUpdate(id,field,val){
   const h='h'+payHalf;
   payData[payMonth]=payData[payMonth]||{}; const per=payData[payMonth][h]=payData[payMonth][h]||{}; const e=per[id]=per[id]||{};
-  if(val===''||val==null) delete e[field]; else e[field]=(field==='note')? val : Number(val);
-  if(!Object.keys(e).length) delete per[id];
-  save('payData_v1',payData);
+  const now=Date.now();
+  const had=Object.prototype.hasOwnProperty.call(e,field) && e[field]!=='' && e[field]!=null;
+  if(val===''||val==null){
+    delete e[field];
+    if(had) payDelMark_(payMonth,h,id,field,now);              // v16.81: التفريغ بيوصل باقي الأجهزة
+  } else {
+    e[field]=(field==='note')? val : Number(val);
+    e._tf=Object.assign({}, e._tf||{}); e._tf[field]=now;      // وقت آخر كتابة على الخانة
+  }
+  const rest=Object.keys(e).filter(k=> k!=='_t' && k!=='_tf');
+  if(!rest.length){ delete per[id]; if(had) payDelMark_(payMonth,h,id,'__all',now); }
+  else e._t=now;
+  markClearedIfEmpty_('payData_v1', payData);
+  save('payData_v1',payData); save('payDel_v1',payDel);
   const emp=employees.find(x=>x.id===id); if(!emp) return;
   const r=calcPay(emp,payHalf,payEntry(payMonth,payHalf,id)), el=document.getElementById('pn_'+id); if(el) el.textContent=fmtN(r.net);
   const t=document.getElementById('payTot'); if(t) t.textContent=fmtN(payRows(payMonth,payHalf).reduce((a,x)=>a+x.net,0));
@@ -12887,7 +12979,7 @@ html[data-embed="1"] body{padding-bottom:0!important}
   }
 })();
 /* v16.74 — رقم النسخة في الهيدر بيتكتب من مكان واحد، مش بالإيد */
-const REPORTS_VER_TXT_ = '16.80';
+const REPORTS_VER_TXT_ = '16.81';
 (function(){ try{ var el=document.getElementById('verNum'); if(el) el.textContent = 'v' + REPORTS_VER_TXT_; }catch(e){} })();
 </script>
 <!-- ===== نهاية v446 ===== -->
