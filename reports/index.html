@@ -2118,7 +2118,7 @@ let shortMain=new Set(), shortSub=new Set();
    البيانات كلها صغيرة (كيلوبايتات) فكل مفتاح بيترفع رفعة واحدة — مفيش تقطيع
    ولا نص بيانات. ولو الشبكة وقعت، المزامنة بتفضل «مستنية» وبتتعاد لوحدها. */
 const SYNC_KEYS = ['items_v1','gvcodes_v1','units_v1','warehouses_v1','whStock_v1','whShortage_v1','ordMap_v1','gvMap_v1',
-  'whOrderDate_v1','whStockAt_v1','customers_v1','monthlySales_v1','monthlySector_v1','monthlyDoors_v1','employees_v1','payData_v1',
+  'whOrderDate_v1','whStockAt_v1','customers_v1','monthlySales_v1','monthlySector_v1','monthlyDoors_v1','employees_v1','payData_v1','empDel_v1',
   'paySendCols_v1','payFullCols_v1','invCounts_v1','invDraft_v1','gvOrders_v1','monthlyItems_v1','monthlyWh_v1','salesArchive_v1','custAlias_v1','secCfg_v1','secMove_v1','secMerge_v1','doorCodeMap_v1','doorHide_v1','trialBal_v1','finSeg_v1','finAdj_v1','bonusAksa_v1','distBonus_v1','bonusArchive_v1','distBonusArchive_v1','whTrash_v1','bktMove_v1','gvShip_v1','unkMoves_v1'];
 /* v16.61 — مفاتيح بتتزامن كملف واحد: الأحدث يكسب والنسخة القديمة تتحفظ، من غير
    دمج بند ببند. gvShip_v1 (خطة الحاويتين) صفوفها مالهاش id، فدمجها بند ببند
@@ -2399,7 +2399,9 @@ const SYNC_VARS = {
   trialBal_v1: v=>{ trialBal = v; }, finSeg_v1: v=>{ finSeg = v; }, finAdj_v1: v=>{ finAdj = v; },
   bonusAksa_v1: v=>{ bonusData = v; },
   distBonus_v1: v=>{ distBonus = v; }, bonusArchive_v1: v=>{ bonusArchive = v; }, distBonusArchive_v1: v=>{ distBonusArchive = v; }, whTrash_v1: v=>{ whTrash = v; },
-  employees_v1: v=>{ employees = v; }, payData_v1: v=>{ payData = v; },
+  employees_v1: v=>{ employees = (v||[]).filter(e=> e && !empDel[e.id]); },   // v16.80: المحذوف بقرار صريح مايرجعش
+  empDel_v1: v=>{ empDel = v || {}; empDropDeleted_(); },
+  payData_v1: v=>{ payData = v; },
   gvShip_v1: v=>{ gvShip = null; try{ gvShipRefresh(); }catch(e){} },
   unkMoves_v1: v=>{ unkMoves = Array.isArray(v)? v : []; },
   invCounts_v1: v=>{ invCounts = v; }, ordMap_v1: v=>{ ordMap = v; }, gvMap_v1: v=>{ gvMap = v; },
@@ -2515,7 +2517,7 @@ const SYNC_LABEL_ = {
   items_v1:'الأصناف', warehouses_v1:'المخازن', whStock_v1:'رصيد المخازن', whShortage_v1:'النواقص',
   customers_v1:'العملاء', custAlias_v1:'أسماء العملاء', monthlySales_v1:'مبيعات الشهور', monthlySector_v1:'مبيعات القطاعات',
   monthlyDoors_v1:'مبيعات الأبواب', monthlyItems_v1:'مبيعات الأصناف', monthlyWh_v1:'مبيعات المخازن', salesArchive_v1:'أرشيف المبيعات',
-  gvcodes_v1:'أكواد جيفز', units_v1:'الوحدات', employees_v1:'الموظفين', payData_v1:'المرتبات',
+  gvcodes_v1:'أكواد جيفز', units_v1:'الوحدات', employees_v1:'الموظفين', payData_v1:'المرتبات', empDel_v1:'الموظفين المحذوفين',
   trialBal_v1:'ميزان المراجعة', finSeg_v1:'توزيع القطاعات', finAdj_v1:'تسويات مالية',
   bonusAksa_v1:'بونص اكسا', distBonus_v1:'بونص الموزعين', bonusArchive_v1:'أرشيف بونص اكسا', distBonusArchive_v1:'أرشيف بونص الموزعين',
   whTrash_v1:'سلة المخازن', invCounts_v1:'الجرد', ordMap_v1:'ربط الأوردرات', gvMap_v1:'ربط جيفز', gvOrders_v1:'أوردرات جيفز',
@@ -2726,6 +2728,7 @@ async function syncNow(quiet){
         return true;
       };
       const pushVal = async (val, rev)=>{
+        if(k==='employees_v1'){ val = (val||[]).filter(e=> e && !empDel[e.id]); }   // v16.80: المحذوف مايترفعش تاني
         const clean=recoverPreviewValue(k,val);
         if(clean!==val) previewRecoveryBackup(k,val);
         val=clean;
@@ -6181,10 +6184,17 @@ function commitImport(){
       <button class="btn-save" onclick="closeSheet()">تم</button></div>`);
     return; }
   else if(pendingImport.type==='employees'){
+    const before=employees.slice();
     const byName={}; employees.forEach(e=> byName[ordNorm(e.name)]=e);
     employees=pendingImport.list.map(e=>{ const old=byName[ordNorm(e.name)];
       if(old && e.job===undefined && old.job) e.job=old.job;          // الشيت من غير عمود وظيفة: وظيفة الموظف المتسجّلة بتفضل
       return old? Object.assign(e,{id:old.id}) : e; });
+    /* v16.80: أي موظف كان موجود ومش في الملف الجديد = اتحذف بقرار صريح (شاهد حذف)
+       عشان المزامنة ما ترجّعهوش من جهاز تاني. */
+    const keep={}; employees.forEach(e=>{ if(e && e.id) keep[e.id]=1; });
+    let gone=0; before.forEach(e=>{ if(e && e.id && !keep[e.id]){ empDel[e.id]=Date.now(); gone++; } });
+    if(gone) save('empDel_v1', empDel);
+    markClearedIfEmpty_('employees_v1', employees);
     save('employees_v1',employees); }
   else if(pendingImport.type==='gvrows'){ const o=gvGet(); if(o){ o.rows=pendingImport.rows; gvSave(); } }
   else if(pendingImport.type==='stock'){
@@ -8323,6 +8333,15 @@ function saveAoaXlsx(aoa, sheetName, fileName, widths, opt){
 // ===================== المرتبات =====================
 let employees=load('employees_v1',[]);
 let payData=load('payData_v1',{});
+/* ═══ v16.80 — حذف الموظف بقرار صريح ═══
+   الدمج بند ببند بيرجّع الموظف لو الجهاز التاني عدّله في نفس الوقت اللي حذفناه فيه.
+   عشان كده الحذف بيتسجل في empDel_v1 (id → وقت)، والقراية والرفع بيستبعدوه،
+   والعلامة نفسها بتتزامن زي أي بيانات تانية. نفس فكرة شواهد الحذف في النواقص. */
+let empDel = load('empDel_v1', {}) || {};
+function empDropDeleted_(){
+  try{ const n = (employees||[]).length; employees = (employees||[]).filter(e=> e && !empDel[e.id]); return n - employees.length; }catch(e){ return 0; }
+}
+empDropDeleted_();
 let payMonth=load('_payMonth_', todayStr().slice(0,7));
 let payHalf=load('_payHalf_',1);
 let payKind=load('_payKind_','send');
@@ -8956,7 +8975,13 @@ function saveEmployee(id){
   const i=id? employees.findIndex(x=>x.id===id) : -1; if(i>=0) employees[i]=o; else employees.push(o);
   save('employees_v1',employees); closeSheet(); render(); toast('تم الحفظ');
 }
-function delEmployee(id){ if(!confirm('حذف الموظف؟ (بياناته في الشهور السابقة هتفضل محفوظة بس مش هتظهر)')) return; employees=employees.filter(x=>x.id!==id); save('employees_v1',employees); render(); }
+function delEmployee(id){
+  if(!confirm('حذف الموظف؟ (بياناته في الشهور السابقة هتفضل محفوظة بس مش هتظهر)')) return;
+  empDel[id]=Date.now(); save('empDel_v1', empDel);          // v16.80: الحذف قرار صريح وبيتزامن
+  employees=employees.filter(x=>x.id!==id);
+  markClearedIfEmpty_('employees_v1', employees);            // v16.80: حذف آخر موظف بيترفع فعلًا (كان بيترفض كـ«قيمة فاضية»)
+  save('employees_v1',employees); render();
+}
 function importEmployees(file){
   const r=new FileReader();
   r.onload=e=>{
@@ -12862,7 +12887,7 @@ html[data-embed="1"] body{padding-bottom:0!important}
   }
 })();
 /* v16.74 — رقم النسخة في الهيدر بيتكتب من مكان واحد، مش بالإيد */
-const REPORTS_VER_TXT_ = '16.79';
+const REPORTS_VER_TXT_ = '16.80';
 (function(){ try{ var el=document.getElementById('verNum'); if(el) el.textContent = 'v' + REPORTS_VER_TXT_; }catch(e){} })();
 </script>
 <!-- ===== نهاية v446 ===== -->
