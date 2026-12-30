@@ -3194,7 +3194,7 @@ async function ensurePdfFonts_(){
 }
 // بتحسب عدد الصفحات مقدمًا من ارتفاع الصورة، عشان نقدر نكتب "صفحة X من Y"
 // من غير ما نحتاج نلف على المستند مرتين.
-const APP_BUILD = 'v596';   // v596 (بطلب القرشي 2026-12-30): شريط «فيه تحديث جديد» بقى يتشال لحظة ما التطبيق يبقى على آخر إصدار — كان بيظهر لمجرد إن نسخة service worker اتثبتت من غير ما نقارنها بالنسخة اللي إحنا عليها، فكان بيفضل ظاهر بعد التحديث جنب رسالة «التحديث خلص»؛ دلوقتي بنقرا CACHE_VERSION من sw.js نفسه ولو مش أحدث من APP_BUILD الشريط بيتشال (hideUpdateBar360_ / verifyUpdBar580_)، وفينيش التحديث بيشيله فورًا   // v595 (دفعة ٣ من مزامنة كل حاجة 2026-12-30): أرشيف الجرد بقى ليه قاعدة دمج خاصة — سجل بالسجل، والأحدث بالتاريخ يكسب (قبل كده الدمج العام كان ممكن يكرر صفوف نفس السجل لو اتحدّث على جهازين) + علامة «النواقص اتبعتت» elk_shortageSent_<المخزن> دخلت المزامنة، فشارة «مستنية الإرسال» في الشاشة الرئيسية بقت واحدة على كل الأجهزة   // v594 (بطلب القرشي 2026-12-30): اسم الموزّع في كارت الطلب بيبان كامل — كان سطر واحد بـnowrap وmax-width 72% فكان بيتقطع بـ«...»؛ بقى بيلفّ سطرين كاملين، ولو الاسم أطول من كده بنصغّر خطه بالتدريج (لحد 11.5px) واسم المنطقة ينزل تحته عشان الاسم ياخد العرض كله (fitOrderNames_) — مفيش أي تغيير في باقي الشاشة (الكروت والأزرار والشريط السفلي والزرار العائم زي ما هما)   // v593 (بطلب القرشي 2026-12-30): المزامنة على مستوى التطبيق — محرك الجرد بقى شغّال من أي شاشة أدمن (مش شاشة الجرد بس)، ومحرك التقارير (٤١ مفتاح) بيتشغّل لوحده عند الحاجة (قراية فهرس السيرفر كل ٩٠ ثانية + إطار مزامنة مخفي بيفتح لو فيه جديد ويقفل لوحده) — والتبديلات _invSwaps_ دخلت المزامنة بقاعدة دمج بالـid وشاهد فك ربط (__del) عشان فك الربط يوصل كل الأجهزة ومايرجعش   // v592 (بطلب القرشي 2026-12-29): خلفية البند «غير متوفر» بقت حمرا فاتحة (#FBD9D9) في ورقة الطلب (صورة/PDF/معاينة) وفي قايمة الطلب على الشاشة، وفي ورقة الصنف للألوان غير المتوفرة — والكتابة سودة والشارة زي ما هي، وتناوب ألوان باقي الصفوف ماتغيّرش   // v591: تصفير كمية بند في «طلب النواقص» بقى حذف حقيقي معلَّم (shqTomb_) زي زر × — قبل كده حارس الرفع v538 كان بيرجّع البند للسيرفر وأي مزامنة ترجّع الرقم القديم للشاشة؛ + «تصفير» بقى بيسجل العلامات (كان الترتيب مقلوب فماكانش بيسجل حاجة)؛ + «تم» بعد الإرسال بيفضّي القايمة بعلامات حقيقية و clearedAt؛ + shqSave_ بيدمج مع نسخة القرص قبل الحفظ (نسخة الذاكرة القديمة كانت بتمسح اللي نزل من السيرفر)؛ + قاعدة «٥+ حذف» مابتحميش ضد حذف الجهاز نفسه   // v587: شريط بيانات الموزع في ورقة الطلب — اسم الموزع أكبر (١٩ بدل ١٢٫٥) وخانته أوسع (٣٢٪) فمايتقسمش على سطرين، وخلفية سنْدي بإطار ذهبي وراه زي كارت الموزع في الـPDF، وكل مقاسات الشريط على سلم الورقة (عناوين ١٢٫٥ · قيم ١٤ · الاسم ١٩)   // v584: زرار واحد «ضيف للسلة» تحت الشيت بيضيف كل الألوان اللي مكتوب لها كمية (شيلنا «ضيف» من كل سطر) + سطور مضغوطة سطرين وخط أكبر وشارة الحالة كاملة + إصلاح قطع السطر على ٣٦٠ — v582: سطر واحد مضغوط لكل لون متاح (لون · اسم · حالة · سعر · وحدة · − كمية + · «ضيف») من غير خطوة «اختار اللون» — v581: ورقة الصنف — الألوان غير المتوفرة بقت شريحة مضغوطة (علامة حمرا + سهم بيتقلب، فتح وقفل بحركة) بدل صفوف كبيرة، والكمية بتقبل كسر   // v580: التحديث بضغطة واحدة بيجيب آخر نسخة مهما كان عدد النسخ اللي نزلت — النسخة بتتأكد من GitHub API مش من كاش Pages اللي بيتجاهل «?_v=»، والسلة/الطلب المفتوح بيرجعوا لوحدهم بعد التحديث، والـSW مايرجّعش نسخة أقدم من اللي على الجهاز — v578: خانات الكميات بتقبل العلامة العشرية (162.4 · ٤٫٥) في الجرد والنواقص — v577: العجز والزيادة جنب بعض جوه كل مجموعة دايمًا + كل المجموعات ورا بعض من غير صفحة فاضية — v576: نتيجة الجرد ٤ أعمدة (شيلنا اللون) والعجز جنب الزيادة في نصين على ورقة التصدير لما العددين قريبين — v575: نتيجة الجرد من غير عمودَي «الوحدة» و«المجموعة» ومسافة صفوف أقل (ورقة A4 تشيل صفوف أكتر) — v574: سطر الإجمالي تحت زراير التصدير بقى سطر كامل لوحده بأجزاء معزولة (مايتفرقعش) — v573: الجرد بالوحدة الصغيرة بس — الكبيرة اتشالت من الشاشة والتصدير والإكسل والأرشيف والإجماليات، والفرق رقم واحد بإشارته ولونه — v572: المزامنة تبدأ لوحدها عند فتح الجرد/الرجوع للواجهة + شريط صادق + توحيد المخازن بالاسم — v570: الزيادة «+» أخضر والعجز «−» أحمر في نتيجة الجرد والتصدير — v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
+const APP_BUILD = 'v597';   // v597 (بطلب القرشي 2026-12-30): ورقة الطلب بقت ورقة واحدة بدون أسعار — ١٥ صنف في العمود × عمودين = ٣٠ في صفحة A4، وتحتهم سطر الحمولة (إجمالي كرافت لاين / نيو لاين / كومبن) وإجمالي القيمة بدون الأصناف غير المتوفرة؛ اتشال اختيار «بسعر / بدون سعر» من شاشة النجاح ومودال بعد الحفظ، وزرار «تنزيل» بقى يطلّع نفس الورقة (صورة + PDF) بدون أسعار؛ غير المتوفر بيفضل أحمر ومستبعد من الإجمالي. الأسعار فضلت على الشاشة جوه التطبيق بس   // v596 (بطلب القرشي 2026-12-30): شريط «فيه تحديث جديد» بقى يتشال لحظة ما التطبيق يبقى على آخر إصدار — كان بيظهر لمجرد إن نسخة service worker اتثبتت من غير ما نقارنها بالنسخة اللي إحنا عليها، فكان بيفضل ظاهر بعد التحديث جنب رسالة «التحديث خلص»؛ دلوقتي بنقرا CACHE_VERSION من sw.js نفسه ولو مش أحدث من APP_BUILD الشريط بيتشال (hideUpdateBar360_ / verifyUpdBar580_)، وفينيش التحديث بيشيله فورًا   // v595 (دفعة ٣ من مزامنة كل حاجة 2026-12-30): أرشيف الجرد بقى ليه قاعدة دمج خاصة — سجل بالسجل، والأحدث بالتاريخ يكسب (قبل كده الدمج العام كان ممكن يكرر صفوف نفس السجل لو اتحدّث على جهازين) + علامة «النواقص اتبعتت» elk_shortageSent_<المخزن> دخلت المزامنة، فشارة «مستنية الإرسال» في الشاشة الرئيسية بقت واحدة على كل الأجهزة   // v594 (بطلب القرشي 2026-12-30): اسم الموزّع في كارت الطلب بيبان كامل — كان سطر واحد بـnowrap وmax-width 72% فكان بيتقطع بـ«...»؛ بقى بيلفّ سطرين كاملين، ولو الاسم أطول من كده بنصغّر خطه بالتدريج (لحد 11.5px) واسم المنطقة ينزل تحته عشان الاسم ياخد العرض كله (fitOrderNames_) — مفيش أي تغيير في باقي الشاشة (الكروت والأزرار والشريط السفلي والزرار العائم زي ما هما)   // v593 (بطلب القرشي 2026-12-30): المزامنة على مستوى التطبيق — محرك الجرد بقى شغّال من أي شاشة أدمن (مش شاشة الجرد بس)، ومحرك التقارير (٤١ مفتاح) بيتشغّل لوحده عند الحاجة (قراية فهرس السيرفر كل ٩٠ ثانية + إطار مزامنة مخفي بيفتح لو فيه جديد ويقفل لوحده) — والتبديلات _invSwaps_ دخلت المزامنة بقاعدة دمج بالـid وشاهد فك ربط (__del) عشان فك الربط يوصل كل الأجهزة ومايرجعش   // v592 (بطلب القرشي 2026-12-29): خلفية البند «غير متوفر» بقت حمرا فاتحة (#FBD9D9) في ورقة الطلب (صورة/PDF/معاينة) وفي قايمة الطلب على الشاشة، وفي ورقة الصنف للألوان غير المتوفرة — والكتابة سودة والشارة زي ما هي، وتناوب ألوان باقي الصفوف ماتغيّرش   // v591: تصفير كمية بند في «طلب النواقص» بقى حذف حقيقي معلَّم (shqTomb_) زي زر × — قبل كده حارس الرفع v538 كان بيرجّع البند للسيرفر وأي مزامنة ترجّع الرقم القديم للشاشة؛ + «تصفير» بقى بيسجل العلامات (كان الترتيب مقلوب فماكانش بيسجل حاجة)؛ + «تم» بعد الإرسال بيفضّي القايمة بعلامات حقيقية و clearedAt؛ + shqSave_ بيدمج مع نسخة القرص قبل الحفظ (نسخة الذاكرة القديمة كانت بتمسح اللي نزل من السيرفر)؛ + قاعدة «٥+ حذف» مابتحميش ضد حذف الجهاز نفسه   // v587: شريط بيانات الموزع في ورقة الطلب — اسم الموزع أكبر (١٩ بدل ١٢٫٥) وخانته أوسع (٣٢٪) فمايتقسمش على سطرين، وخلفية سنْدي بإطار ذهبي وراه زي كارت الموزع في الـPDF، وكل مقاسات الشريط على سلم الورقة (عناوين ١٢٫٥ · قيم ١٤ · الاسم ١٩)   // v584: زرار واحد «ضيف للسلة» تحت الشيت بيضيف كل الألوان اللي مكتوب لها كمية (شيلنا «ضيف» من كل سطر) + سطور مضغوطة سطرين وخط أكبر وشارة الحالة كاملة + إصلاح قطع السطر على ٣٦٠ — v582: سطر واحد مضغوط لكل لون متاح (لون · اسم · حالة · سعر · وحدة · − كمية + · «ضيف») من غير خطوة «اختار اللون» — v581: ورقة الصنف — الألوان غير المتوفرة بقت شريحة مضغوطة (علامة حمرا + سهم بيتقلب، فتح وقفل بحركة) بدل صفوف كبيرة، والكمية بتقبل كسر   // v580: التحديث بضغطة واحدة بيجيب آخر نسخة مهما كان عدد النسخ اللي نزلت — النسخة بتتأكد من GitHub API مش من كاش Pages اللي بيتجاهل «?_v=»، والسلة/الطلب المفتوح بيرجعوا لوحدهم بعد التحديث، والـSW مايرجّعش نسخة أقدم من اللي على الجهاز — v578: خانات الكميات بتقبل العلامة العشرية (162.4 · ٤٫٥) في الجرد والنواقص — v577: العجز والزيادة جنب بعض جوه كل مجموعة دايمًا + كل المجموعات ورا بعض من غير صفحة فاضية — v576: نتيجة الجرد ٤ أعمدة (شيلنا اللون) والعجز جنب الزيادة في نصين على ورقة التصدير لما العددين قريبين — v575: نتيجة الجرد من غير عمودَي «الوحدة» و«المجموعة» ومسافة صفوف أقل (ورقة A4 تشيل صفوف أكتر) — v574: سطر الإجمالي تحت زراير التصدير بقى سطر كامل لوحده بأجزاء معزولة (مايتفرقعش) — v573: الجرد بالوحدة الصغيرة بس — الكبيرة اتشالت من الشاشة والتصدير والإكسل والأرشيف والإجماليات، والفرق رقم واحد بإشارته ولونه — v572: المزامنة تبدأ لوحدها عند فتح الجرد/الرجوع للواجهة + شريط صادق + توحيد المخازن بالاسم — v570: الزيادة «+» أخضر والعجز «−» أحمر في نتيجة الجرد والتصدير — v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -6902,11 +6902,10 @@ function renderPriceAskModal_(){
   <div class="modalbg" data-act="price-ask-close">
     <div class="modalcard" data-act="noop">
       <div class="modalic" style="color:#0B4E86;">${ico_('shareIcon',26)}</div>
-      <h3>تحب تشارك الطلب إزاي؟</h3>
-      <p>الطلب اتسجّل خلاص ومش هيتغيّر. الفرق بس في الملفات اللي هتتبعت: فيها الأسعار ولا لأ.</p>
+      <h3>تبعت ورقة الطلب؟</h3>
+      <p>ورقة واحدة بدون أسعار — أصناف وكميات وإجمالي القيمة. الطلب اتسجّل خلاص ومش هيتغيّر.</p>
       <div class="modalbtns">
-        <button class="modalbtn primary" data-act="share-choice" data-mode="price" ${state.shareShortageBusy?'disabled':''}>💰 طلب بسعر</button>
-        <button class="modalbtn" data-act="share-choice" data-mode="noprice" ${state.shareShortageBusy?'disabled':''}>📄 طلب بدون سعر</button>
+        <button class="modalbtn primary" data-act="share-choice" data-mode="noprice" ${state.shareShortageBusy?'disabled':''}>ابعت ورقة الطلب</button>
         <button class="modalbtn" data-act="price-ask-close" style="color:var(--muted);">مش دلوقتي</button>
       </div>
     </div>
@@ -7082,49 +7081,20 @@ async function downloadSuccessOrderFiles_(){
     const base = 'طلب_' + orderNo + (namePart ? '_' + namePart : '');
     const files = [];
 
-    // صور الطلب: صورة لكل مجموعة إرسال (كرافت ونيو / كومبن واكسسوارات / أخرى)
-    const groups = sheetSendGroups_(order);
-    const IMG_ROWS_PER_PAGE_ = 8;
-    for(const g of groups){
-      const pages = [];
-      for(let i0 = 0; i0 < g.items.length; i0 += IMG_ROWS_PER_PAGE_) pages.push(g.items.slice(i0, i0 + IMG_ROWS_PER_PAGE_));
-      let rowStart = 0;
-      for(let pi = 0; pi < pages.length; pi++){
-        const pg = pages[pi];
-        const label = g.label + (pages.length > 1 ? ' - صفحة ' + (pi+1) + ' من ' + pages.length : '');
-        const canvas = await buildOrderSheetCanvas_(order, {
-          items: pg, groupLabel: label, rowStart: rowStart,
-          scale: 2, fontScale: 1.3, width: 680
-        });
-        rowStart += pg.length;
-        if(!canvas) continue;
-        const blob = await canvasToPngBlob_(canvas);
-        if(!blob) continue;
-        files.push(new File([blob], base + '_' + g.label.replace(/\s+/g,'_') + (pages.length > 1 ? '_' + (pi+1) : '') + '.png', {type:'image/png'}));
-      }
+    // v597 (بطلب القرشي): الورقة بقت واحدة بدون أسعار — نفس الورقة اللي بتتبعت،
+    // صورة + PDF، ومفيش أي نسخة بالأسعار ولا صور نواقص زيادة.
+    const blobs = await buildOrderReviewBlobs_(order);
+    if(blobs && blobs.length){
+      blobs.forEach(function(b,i){
+        files.push(new File([b.blob], base + (blobs.length>1 ? '_'+(i+1) : '') + '.png', {type:'image/png'}));
+      });
+      const pdfBlob = orderReviewPdfBlob_(blobs.map(function(b){ return b.canvas; }));
+      if(pdfBlob) files.push(new File([pdfBlob], base + '.pdf', {type:'application/pdf'}));
     }
-
-    // PDF واحد بكل الأصناف على A4 — نفس مسار الأدمن بالظبط
-    const pdfCanvas = await buildOrderSheetCanvas_(order, { fillPage: true });
-    if(pdfCanvas){
-      files.push(new File([orderSheetPdf_(pdfCanvas).blob], base + '.pdf', {type:'application/pdf'}));
-    }
-
-    // صور النواقص كمان — عشان على الكمبيوتر يبقى عنده كل ملفات الطلب في مكان واحد
-    try{
-      {
-        const group = SHORTAGE_IMG_GROUPS_.all;
-        const blobs = await buildShortageImageGroup(order, 'all', { withPrice: true });
-        if(!blobs || !blobs.length) throw new Error('NO_SHORTAGE_FILES');
-        const sbase = 'نواقص_' + group.label.replace(/\s+/g,'_') + '_' + orderNo;
-        blobs.forEach((b,i)=> files.push(new File([b], sbase + (blobs.length>1 ? '_'+(i+1) : '') + '.png', {type:'image/png'})));
-      }
-    }catch(e){ logErr_('shortage images in success download failed:', e); }
-
     if(!files.length){ showToast('مش قادر أجهّز ملف الطلب. جرّب تاني.'); return; }
     openFilesPanel_(files, {
-      title: 'ملفات الطلب #' + orderNo,
-      note: 'صورة الطلب + الـPDF + صور النواقص. الملفات بتتنزّل على جهازك تلقائيًا — لو كروم منع واحدة، دوس «تنزيل» جنبها.'
+      title: 'ورقة الطلب #' + orderNo,
+      note: 'ورقة الطلب (صورة + PDF) بدون أسعار. الملفات بتتنزّل على جهازك تلقائيًا — لو كروم منع واحدة، دوس «تنزيل» جنبها.'
     });
   }catch(e){
     logErr_('downloadSuccessOrderFiles_ failed:', e);
@@ -7743,10 +7713,269 @@ function renderPreviewModal(){
 // في الـ fallback لو المشاركة الأصلية مش مدعومة (سطح المكتب مثلًا).
 // 🔑 ضغطة واحدة بس تفتح شاشة المشاركة. لو المتصفح رفض نادرًا، بنخزّن الملفات
 // الجاهزة (state.shortageReady) ونسيب الزرار يبعتها تاني من غير إعادة بناء.
+/* ═══ v597 (بطلب القرشي 2026-12-30): ورقة الطلب الوحيدة — بدون أسعار ═══
+   ورقة واحدة بس: ١٥ صنف في العمود × عمودين = ٣٠ صنف في صفحة A4، وتحتهم سطر
+   الحمولة (إجمالي كرافت لاين / نيو لاين / كومبن) وإجمالي القيمة بدون الأصناف
+   غير المتوفرة. الأصناف غير المتوفرة بتفضل متعلّمة بالأحمر (v592) ومش داخلة
+   في الإجمالي. الأسعار مابتظهرش على الورق خالص — بتفضل على الشاشة بس. */
+const REVIEW_COLS_ = 2, REVIEW_ROWS_ = 15, REVIEW_PER_PAGE_ = REVIEW_COLS_ * REVIEW_ROWS_;
+// v597: مقياس خطوط واحد للورقة كلها — ٤ أحجام بس
+const REVIEW_FS_ = { title: 20, text: 13, total: 22, small: 11 };
+
+function orderReviewRows_(order){
+  const unTracked_ = STOCK_TRACKED_WAREHOUSES_.indexOf(asText((order && order.warehouse) || '').trim()) >= 0;
+  return ((order && order.items) || []).map(function(it){
+    const norm = normalizeItemToSmallUnit(it);
+    let qtyDisp = '', unitDisp = '', rolls = 0;
+    if(ROLL_GROUPS_.includes(it.main)){
+      const cat = findCatalogItem(it.main, it.product, it.color);
+      const content = Number(cat && cat.unit) || 1;
+      const split = splitRollsAndRods_(norm.qty, content);
+      const q = [], u = [];
+      if(split.rolls > 0){ q.push(split.rolls); u.push('لفة'); }
+      if(split.rods > 0 || split.rolls === 0){ q.push(split.rods); u.push('عود'); }
+      qtyDisp = q.join(' + '); unitDisp = u.join(' + ');
+      rolls = Number(split.rolls) || 0;
+    } else {
+      qtyDisp = norm.qty; unitDisp = norm.unitLabel;
+    }
+    return Object.assign({}, it, {
+      _qtyDisp: qtyDisp, _unitDisp: unitDisp, _rolls: rolls,
+      _un: unTracked_ ? isItemUnavailableForOrder_(it, order) : false
+    });
+  });
+}
+/* v597: تفقيط المبلغ بالحروف العربية — «أحد عشر ألفًا وخمسمائة وأحد عشر جنيهًا مصريًا»
+   القواعد: التنوين في ألف/مليون بيتشال لو الكلمة هي الأخيرة قبل العملة،
+   وكلمة العملة بتطابق آخر عدد (واحد/اثنان/3-10/11+). */
+function arWords597_(n){
+  const ones = ['','واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة'];
+  const teens = ['عشرة','أحد عشر','اثنا عشر','ثلاثة عشر','أربعة عشر','خمسة عشر','ستة عشر','سبعة عشر','ثمانية عشر','تسعة عشر'];
+  const tens = ['','عشرة','عشرون','ثلاثون','أربعون','خمسون','ستون','سبعون','ثمانون','تسعون'];
+  const hund = ['','مائة','مائتان','ثلاثمائة','أربعمائة','خمسمائة','ستمائة','سبعمائة','ثمانمائة','تسعمائة'];
+  function under1000(x){
+    const parts = [];
+    const h = Math.floor(x/100), r = x%100;
+    if(h) parts.push(hund[h]);
+    if(r){
+      if(r < 10) parts.push(ones[r]);
+      else if(r < 20) parts.push(teens[r-10]);
+      else {
+        const t = Math.floor(r/10), u = r%10;
+        parts.push(u ? (ones[u] + ' و' + tens[t]) : tens[t]);
+      }
+    }
+    return parts.join(' و');
+  }
+  n = Math.floor(Math.abs(Number(n) || 0));
+  if(n === 0) return 'صفر';
+  const millions = Math.floor(n/1000000);
+  const thousands = Math.floor((n%1000000)/1000);
+  const rest = n%1000;
+  const parts = [];
+  const tail = function(){ return parts.length > 0; };   // فيه كلام قبله = مش آخر مجموعة
+  if(millions){
+    let w;
+    if(millions === 1) w = 'مليون';
+    else if(millions === 2) w = tail() ? 'مليونان' : 'مليونان';
+    else if(millions <= 10) w = arWords597_(millions) + ' ملايين';
+    else w = arWords597_(millions) + ' مليونًا';
+    parts.push(w);
+  }
+  if(thousands){
+    let w;
+    if(thousands === 1) w = 'ألف';
+    else if(thousands === 2) w = (rest ? 'ألفا' : 'ألفان');
+    else if(thousands <= 10) w = arWords597_(thousands) + (rest ? ' آلاف' : ' آلاف');
+    else w = arWords597_(thousands) + (rest ? ' ألفًا' : ' ألف');
+    parts.push(w);
+  }
+  if(rest) parts.push(under1000(rest));
+  return parts.join(' و');
+}
+function egpInWords597_(amount){
+  const v = Number(amount);
+  if(!isFinite(v) || v < 0) return '';
+  const pounds = Math.floor(v + 1e-9);
+  const piasters = Math.round((v - pounds) * 100);
+  let out;
+  if(pounds === 0) out = 'صفر جنيه';
+  else if(pounds === 1) out = 'جنيه واحد';
+  else if(pounds === 2) out = 'جنيهان';
+  else {
+    const last = pounds % 100;
+    if(last === 0) out = arWords597_(pounds) + ' جنيه مصري';           // مائة جنيه · ألف جنيه · أحد عشر ألف جنيه
+    else if(last >= 3 && last <= 10) out = arWords597_(pounds) + ' جنيهات مصرية';
+    else out = arWords597_(pounds) + ' جنيهًا مصريًا';
+  }
+  if(piasters > 0){
+    const pw = piasters === 1 ? 'قرش واحد' : piasters === 2 ? 'قرشان' : (piasters >= 3 && piasters <= 10 ? arWords597_(piasters) + ' قروش' : arWords597_(piasters) + ' قرشًا');
+    out += ' و' + pw;
+  }
+  return out;
+}
+function orderReviewTotals_(rows){
+  const o = { kraft:0, newline:0, combin:0, value:0, count:(rows||[]).length, unCount:0 };
+  (rows||[]).forEach(function(r){
+    const rl = Number(r._rolls) || 0;
+    const m = String(r.main || '');
+    if(m.indexOf('نيو') >= 0) o.newline += rl;
+    else if(m.indexOf('كرافت') >= 0) o.kraft += rl;
+    else if(m.indexOf('كومبن') >= 0) o.combin += rl;
+    if(r._un) o.unCount++;
+    else o.value += (storedLineTotal_(r) || 0);      // غير المتوفر مش داخل في الإجمالي
+  });
+  o.kraft = Math.round(o.kraft*10)/10; o.newline = Math.round(o.newline*10)/10; o.combin = Math.round(o.combin*10)/10;
+  o.value = roundMoney_(o.value);
+  return o;
+}
+// بلوك عمود واحد: ١٥ صف بحد أقصى (الصنف · الكمية المطلوبة · الوحدة)
+function orderReviewColHtml_(rows){
+  const FS = REVIEW_FS_;
+  const th = 'padding:6px 7px;font-size:' + FS.text + 'px;font-weight:900;color:#002050;background:#EAF3FB;border:1px solid #C9D8E6;text-align:center;white-space:nowrap;';
+  const tdi = 'padding:5px 7px;border:1px solid #DDE3EA;font-size:' + FS.text + 'px;vertical-align:middle;';
+  const num = 'direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;';
+  const body = rows.map(function(r, i){
+    const bg = r._un ? SHEET_UNAVAIL_BG_ : (i % 2 ? '#F7FAFD' : '#FFFFFF');
+    const badge = r._un ? '<span style="display:inline-block;background:#DC2626;color:#fff;border-radius:6px;padding:1px 7px;font-size:' + FS.small + 'px;font-weight:900;margin-right:4px;">غير متوفر</span>' : '';
+    return '<tr style="background:' + bg + ';">'
+      + '<td style="' + tdi + 'text-align:right;font-weight:800;color:#0F1F38;line-height:1.35;">' + badge + rowShapePdfSmall_(r) + esc(mergedProductName_(r.product)) + (r.color ? ' — ' + esc(r.color) : '') + '</td>'
+      + '<td style="' + tdi + 'text-align:center;font-weight:900;color:#002050;' + num + '">' + esc(String(r._qtyDisp)) + '</td>'
+      + '<td style="' + tdi + 'text-align:center;font-weight:800;color:#33475B;">' + esc(String(r._unitDisp)) + '</td>'
+      + '</tr>';
+  }).join('');
+  return '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">'
+    + '<colgroup><col style="width:auto"><col style="width:96px"><col style="width:74px"></colgroup>'
+    + '<thead><tr><th style="' + th + 'text-align:right;">الصنف</th><th style="' + th + '">الكمية المطلوبة</th><th style="' + th + '">الوحدة</th></tr></thead>'
+    + '<tbody>' + body + '</tbody></table>';
+}
+function orderReviewSheetHTML_(order, allRows, pageRows, pageNo, pagesTotal){
+  const date = new Date(order.ts);
+  const dateStr = date.toLocaleDateString('ar-EG-u-nu-latn',{day:'2-digit',month:'long',year:'numeric'});
+  const timeStr = date.toLocaleTimeString('ar-EG-u-nu-latn',{hour:'2-digit',minute:'2-digit'});
+  const num = 'direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;';
+  const ph = orderPhones_(order);
+  const phTxt = ph ? (ph.local || ph.intl || '') : '';
+  const T = orderReviewTotals_(allRows);
+  const half = Math.ceil(pageRows.length / 2);
+  const colA = pageRows.slice(0, half), colB = pageRows.slice(half);
+  // v597: شريط بيانات الموزع بنفس بانر الإجمالي (كحلي متدرّج + كتابة بيضا)
+  const stripCell = function(label, val, w, last, isnum){
+    return '<td style="padding:7px 11px;border-left:' + (last?'0':'1px solid rgba(255,255,255,.28)') + ';width:' + w + ';">'
+      + '<div style="font-size:' + REVIEW_FS_.small + 'px;font-weight:800;color:#A9CDF0;">' + label + '</div>'
+      + '<div' + (isnum?' dir="ltr"':'') + ' style="font-size:' + REVIEW_FS_.text + 'px;font-weight:900;color:#FFFFFF;' + (isnum?num:'') + '">' + esc(val || '—') + '</div></td>';
+  };
+  // v597: اللوجو نفسه هو الاسم — من غير نص «إجمالي كرافت لاين…»
+  const footChip = function(label, val, logo){
+    return '<span style="display:inline-flex;align-items:center;gap:7px;border:1px solid #C9D8E6;background:#F7FAFD;border-radius:999px;padding:5px 12px;font-size:' + REVIEW_FS_.text + 'px;font-weight:900;color:#0F1F38;">'
+      + (logo ? '<img src="' + logo + '" alt="" style="height:17px;width:auto;max-width:64px;object-fit:contain;border-radius:3px;flex:none;">' : '')
+      + (logo ? '' : (label ? label + ': ' : ''))
+      + '<span style="' + num + '">' + val + '</span></span>';
+  };
+  return '<div style="width:794px;box-sizing:border-box;background:#FFFFFF;color:#0F1F38;padding:14px 14px 12px;">'
+    // ── الرأس: اللوجو في النص، ورقم الطلب والتاريخ على الشمال ──
+    + '<div style="position:relative;padding:2px 0 8px;border-bottom:2px solid #1080C0;">'
+    +   '<div style="position:absolute;left:0;top:0;text-align:left;font-size:11.6px;font-weight:900;line-height:1.6;background:#F5F8FB;border:1px solid #DDE3EA;border-radius:8px;padding:5px 9px;">'
+    +     '<div>طلب رقم <b style="font-size:13px;">' + esc(orderNoDisplay_(order)) + '</b></div>'
+    +     '<div>' + esc(dateStr) + '</div>'
+    +     (pagesTotal > 1 ? ('<div style="color:#1080C0;">صفحة <span dir="ltr" style="' + num + '">' + pageNo + ' / ' + pagesTotal + '</span></div>') : '')
+    +   '</div>'
+    +   '<div style="text-align:center;">'
+    +     '<img src="' + (LOGO_HDR_DATA_URI || logoSrc_()) + '" style="height:64px;width:auto;max-width:100%;object-fit:contain;background:#fff;border-radius:6px;display:inline-block;">'
+    +     '<div style="margin-top:7px;"><div style="display:inline-block;padding:5px 32px 7px;border-radius:11px;background:linear-gradient(to bottom,#2E86C8 0%,#0B4E86 42%,#002A56 100%);border:1px solid #00234A;border-top:1px solid #7FBEEA;box-shadow:0 3px 0 #001B3C,0 6px 12px rgba(0,27,60,.30);font-size:' + REVIEW_FS_.title + 'px;font-weight:900;color:#FFFFFF;line-height:1.75;">طلب شراء' + (asText(order.warehouse) ? (' من مخزن ' + esc(asText(order.warehouse))) : '') + '</div></div>'
+    +   '</div>'
+    + '</div>'
+    // ── شريط بيانات الموزع ──
+    + '<table style="width:100%;border-collapse:collapse;background:linear-gradient(135deg,#002050,#0B4E86 60%,#1080C0);border:1px solid #0B4E86;border-radius:10px;margin-top:6px;"><tr>'
+    +   stripCell('الموزع', asText(order.distName).trim(), '34%')
+    +   stripCell('المنطقة', asText(order.distRegion).trim(), '16%')
+    +   stripCell('الهاتف', phTxt, '20%', false, true)
+    +   stripCell('المخزن', asText(order.warehouse), '14%')
+    +   stripCell('التاريخ', dateStr + ' · ' + timeStr, '16%', true)
+    + '</tr></table>'
+    // ── العمودين ──
+    + '<div style="display:flex;gap:8px;margin-top:8px;align-items:flex-start;">'
+    +   '<div style="flex:1;min-width:0;">' + orderReviewColHtml_(colA) + '</div>'
+    +   '<div style="flex:1;min-width:0;">' + orderReviewColHtml_(colB) + '</div>'
+    + '</div>'
+    // ── سطر الحمولة + إجمالي القيمة (آخر صفحة بس) ──
+    + (pageNo === pagesTotal ? (
+        '<div style="margin-top:10px;border:1.5px solid #C9D8E6;border-radius:10px;background:#F7FAFD;padding:9px 12px;">'
+        + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">'
+        +   '<span style="font-size:' + REVIEW_FS_.text + 'px;font-weight:900;color:#0F1F38;">الحمولة:</span>'
+        +   (T.kraft > 0 ? footChip('كرافت', fmtQty_(T.kraft) + ' لفة', 'img/kraft.png') : '')
+        +   (T.newline > 0 ? footChip('نيو لاين', fmtQty_(T.newline) + ' لفة', 'img/newline.png') : '')
+        +   (T.combin > 0 ? footChip('كومبن', fmtQty_(T.combin) + ' لفة', 'img/kompen.png') : '')
+        // v597: إجمالي الحمولة = كرافت + نيو لاين (كومبن مش داخل لحد ما يحدد)
+        +   (function(){
+              const load_ = Math.round(((Number(T.kraft)||0) + (Number(T.newline)||0))*10)/10;
+              if(!(load_ > 0)) return '';
+              return '<span style="display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:6px 14px;font-size:' + REVIEW_FS_.text + 'px;font-weight:900;color:#FFFFFF;background:linear-gradient(135deg,#002050,#0B4E86 60%,#1080C0);">'
+                + 'إجمالي الحمولة: <span style="' + num + '">' + fmtQty_(load_) + ' لفة</span></span>';
+            })()
+        + '</div>'
+        + '<div style="margin-top:9px;border-radius:12px;background:linear-gradient(135deg,#002050,#0B4E86 60%,#1080C0);padding:11px 16px;color:#FFFFFF;">'
+        +   '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">'
+        +     '<span style="font-size:' + REVIEW_FS_.text + 'px;font-weight:900;color:#EAF3FB;">إجمالي القيمة بدون الغير متوفر</span>'
+        +     '<b dir="ltr" style="font-size:' + REVIEW_FS_.total + 'px;font-weight:900;color:#FFFFFF;' + num + '">' + fmtMoney_(T.value) + ' <span style="font-size:' + REVIEW_FS_.text + 'px;">ج.م</span></b>'
+        +   '</div>'
+        +   '<div style="margin-top:5px;font-size:' + REVIEW_FS_.small + 'px;font-weight:800;color:#CBE4FA;line-height:1.6;">' + esc(egpInWords597_(T.value)) + '</div>'
+        + '</div>'
+        + (T.unCount > 0 ? '<div style="margin-top:5px;font-size:' + REVIEW_FS_.small + 'px;font-weight:800;color:#B91C1C;">' + T.unCount + ' صنف غير متوفر مستبعد من الإجمالي</div>' : '')
+        + '</div>') : '')
+    + '</div>';
+}
+// بيرجّع صور الورقة (واحدة لكل ٣٠ صنف) — بدون أي سعر
+async function buildOrderReviewBlobs_(order){
+  if(state.catalogReviewRequired) throw new Error('AVAILABILITY_UNCERTAIN');
+  if(!(await ensureLibs_('html2canvas','jspdf'))) return null;
+  const rows = orderReviewRows_(order);
+  if(!rows.length) return null;
+  try{ await preloadShapeData_(rows); }catch(e){}
+  try{ await preloadLogos_([logoSrc_(), 'img/kraft.png','img/newline.png','img/kompen.png']); }catch(e){}
+  try{ await ensurePdfFonts_(); }catch(e){}
+  const pages = [];
+  for(let i=0;i<rows.length;i+=REVIEW_PER_PAGE_) pages.push(rows.slice(i, i+REVIEW_PER_PAGE_));
+  const blobs = [];
+  for(let p=0;p<pages.length;p++){
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:794px;background:#FFFFFF;font-family:' + PDF_FONT_STACK + ';direction:rtl;color:#0F1F38;letter-spacing:0;word-spacing:normal;';
+    wrap.innerHTML = orderReviewSheetHTML_(order, rows, pages[p], p+1, pages.length);
+    document.body.appendChild(wrap);
+    try{ pvcFixDom_(wrap); }catch(e){}
+    try{
+      const wpx = 794, hpx = Math.ceil(wrap.getBoundingClientRect().height || 1100);
+      const cv = await withTimeout(html2canvas(wrap, {scale:2, backgroundColor:'#FFFFFF', useCORS:true, allowTaint:true, width:wpx, height:hpx, windowWidth:wpx+40, windowHeight:hpx+40}), 25000, 'order-review');
+      const b = await canvasToPngBlob_(cv);
+      if(b) blobs.push({ blob:b, canvas:cv, page:p+1 });
+    }finally{
+      try{ wrap.parentNode.removeChild(wrap); }catch(e){}
+    }
+  }
+  return blobs;
+}
+// PDF من نفس صورة الورقة — صفحة A4 لكل صورة
+function orderReviewPdfBlob_(canvases){
+  try{
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF('p','mm','a4');
+    const PW = 210, PH = 297, M = 6;
+    canvases.forEach(function(cv, i){
+      if(i) doc.addPage();
+      const w = cv.width, h = cv.height;
+      const maxW = PW - M*2, maxH = PH - M*2;
+      let wmm = maxW, hmm = maxW * h / w;
+      if(hmm > maxH){ hmm = maxH; wmm = maxH * w / h; }
+      doc.addImage(cv.toDataURL('image/jpeg', 0.95), 'JPEG', (PW - wmm)/2, Math.max(M, (PH - hmm)/2), wmm, hmm);
+    });
+    return doc.output('blob');
+  }catch(e){ logErr_('orderReviewPdfBlob_ failed:', e); return null; }
+}
+
 async function shareShortage_(order, busyStateKey, prepareOnly, withPrice){
   const outputGeneration=captureStockGeneration_();
   if(state.catalogReviewRequired){showToast("الرصيد تحت المراجعة، مشاركة أو تنزيل بيان التوفر متوقفة مؤقتًا");return {ok:false,code:"AVAILABILITY_UNCERTAIN"};}
-  if(state.shortageReady && order && state.shortageReady.orderId===order.id && !!state.shortageReady.withPrice === !!withPrice){
+  if(state.shortageReady && order && state.shortageReady.orderId===order.id){
     if(prepareOnly) return {ok:true,ready:true};
     return trySendReadyFiles_();
   }
@@ -7757,15 +7986,16 @@ async function shareShortage_(order, busyStateKey, prepareOnly, withPrice){
     const orderNo = orderNoDisplay_(order);
 
     {
-      const group = SHORTAGE_IMG_GROUPS_.all;
-      const blobs = await buildShortageImageGroup(order, 'all', { withPrice: !!withPrice });
-      if(!blobs || !blobs.length){ showToast('مفيش نواقص لهذا الطلب'); releaseWaWindow(); return; }
-      const base = 'نواقص_' + group.label.replace(/\s+/g,'_') + '_' + orderNo;
-      blobs.forEach((b,i)=> files.push(new File([b], base + (blobs.length>1 ? '_'+(i+1) : '') + '.png', {type:'image/png'})));
+      /* v597: ورقة الطلب بقت ورقة واحدة بدون أسعار (بطلب القرشي 2026-12-30) —
+         مفيش نسخة بسعر ونسخة بدون سعر، ومفيش أي سعر على الورق. */
+      const blobs = await buildOrderReviewBlobs_(order);
+      if(!blobs || !blobs.length){ showToast('مفيش أصناف في الطلب'); releaseWaWindow(); return; }
+      const base = 'طلب_' + orderNo;
+      blobs.forEach((b,i)=> files.push(new File([b.blob], base + (blobs.length>1 ? '_'+(i+1) : '') + '.png', {type:'image/png'})));
     }
 
     if(!files.length){ showToast('مفيش نواقص لهذا الطلب'); releaseWaWindow(); return; }
-    state.shortageReady = { files, orderNo, orderId: order.id, distName: asText(order.distName).trim(), withPrice: !!withPrice, stockGeneration:outputGeneration };
+    state.shortageReady = { files, orderNo, orderId: order.id, distName: asText(order.distName).trim(), withPrice:false, stockGeneration:outputGeneration };
     if(prepareOnly===true || (prepareOnly==='auto' && navigator.userActivation && !navigator.userActivation.isActive)){ render(); return {ok:true,ready:true}; }
     await trySendReadyFiles_();
   }catch(e){
@@ -10181,35 +10411,27 @@ function renderOrderView(){
         <p>هيتم مراجعة طلبك والتواصل معاك لتأكيد التنفيذ</p>
         <div class="ordid">#${esc(state.successOrderId)}</div>
 
-        <!-- 📦 v393: اختيار شكل المشاركة — «طلب بسعر» ولا «طلب بدون سعر».
-             نفس ورقة الطلب بالظبط، الفرق بس هل الأسعار ظاهرة فيها ولا لأ.
-             مفيش أي تغيير في بيانات الطلب المحفوظة. -->
+        <!-- 📦 v597: ورقة واحدة بدون أسعار — زرار مشاركة واحد بس -->
         <div class="wanote">
           <p class="wanote-t">${state.shareShortageBusy
             ? 'جاري تجهيز ملفات المشاركة…'
             : (state.waSent
-                ? 'تم إرسال الملفات ✓ — لو عايز تشارك نسخة تانية بشكل مختلف، اختار من تحت.'
+                ? 'تم إرسال الملفات ✓ — لو عايز تبعت الورقة تاني، اضغط من تحت.'
                 : (isMobileDevice_()
-                    ? 'الطلب اتسجّل ✓ — تحب تشاركه بسعر ولا بدون سعر؟'
-                    : '💻 اختار شكل ملفات الطلب: بسعر ولا بدون سعر — هتتنزّل وتفتح واتساب.'))}</p>
+                    ? 'الطلب اتسجّل ✓ — ابعت ورقة الطلب (بدون أسعار)'
+                    : '💻 ورقة الطلب بدون أسعار — هتتنزّل وتفتح واتساب.'))}</p>
           <div class="pricerow">
-            <button class="pricepick${state.lastShareMode==='price'?' primary':''}" data-act="share-choice" data-mode="price" ${state.shareShortageBusy?'disabled':''}>
-              <span class="pp-ic">${ico_('repWallet',18)}</span>
-              <span class="pp-t">طلب بسعر</span>
-              <span class="pp-s">بالأسعار والإجمالي</span>
-            </button>
-            <button class="pricepick${state.lastShareMode==='noprice'?' primary':''}" data-act="share-choice" data-mode="noprice" ${state.shareShortageBusy?'disabled':''}>
+            <button class="pricepick primary" data-act="share-choice" data-mode="noprice" ${state.shareShortageBusy?'disabled':''} style="flex:1;">
               <span class="pp-ic">${ico_('fileIcon',18)}</span>
-              <span class="pp-t">طلب بدون سعر</span>
-              <span class="pp-s">أصناف وكميات بس</span>
+              <span class="pp-t">ابعت ورقة الطلب</span>
+              <span class="pp-s">أصناف وكميات · بدون أسعار</span>
             </button>
           </div>
         </div>
         <br>
-        <!-- ⬇️ v383: تنزيل ورقة الطلب (صورة + PDF بنسخة العميل بالأسعار) ومعاينتها
-             من شاشة النجاح نفسها — قبل كده كانت بتطلّع صور النواقص بس. -->
+        <!-- ⬇️ v597: تنزيل نفس ورقة الطلب (صورة + PDF) بدون أسعار، ومعاينتها -->
         <div class="succacts">
-          <button class="succic" data-act="success-download" title="تنزيل صورة الطلب والـPDF" aria-label="تنزيل صورة الطلب والـPDF" ${state.succDlBusy?'disabled':''}>${ico_('downloadIcon',20)}<span>${state.succDlBusy?'بيتجهّز…':'تنزيل'}</span></button>
+          <button class="succic" data-act="success-download" title="تنزيل ورقة الطلب (صورة و PDF)" aria-label="تنزيل ورقة الطلب" ${state.succDlBusy?'disabled':''}>${ico_('downloadIcon',20)}<span>${state.succDlBusy?'بيتجهّز…':'تنزيل'}</span></button>
           <button class="succic" data-act="success-preview" title="معاينة الطلب" aria-label="معاينة الطلب">${ico_('eyeIcon',20)}<span>معاينة</span></button>
           <button class="newbtn outline" data-act="new-order">تسجيل طلب جديد</button>
         </div>
@@ -15206,6 +15428,24 @@ async function adminOrderSheet_(id, kind){
     const namePart = asText(ord.distName).trim().replace(/\s+/g,'_');
     const base = 'طلب_' + orderNo + (namePart ? '_' + namePart : '');
 
+    /* v597 (بطلب القرشي): الأدمن بيطلّع نفس ورقة الطلب الجديدة (بدون أسعار) —
+       مفيش شكلين للورقة في التطبيق. */
+    {
+      const blobs = await buildOrderReviewBlobs_(ord);
+      if(!blobs || !blobs.length){ showToast('مش قادر أجهّز الورقة. جرّب تاني.'); return; }
+      const files = [];
+      blobs.forEach(function(b,i){ files.push(new File([b.blob], base + (blobs.length>1 ? '_'+(i+1) : '') + '.png', {type:'image/png'})); });
+      if(kind === 'pdf'){
+        const pdfBlob = orderReviewPdfBlob_(blobs.map(function(b){ return b.canvas; }));
+        if(pdfBlob) files.push(new File([pdfBlob], base + '.pdf', {type:'application/pdf'}));
+      }
+      openFilesPanel_(files, {
+        title: (kind === 'pdf' ? 'PDF الطلب #' : 'صورة الطلب #') + orderNo,
+        note: 'ورقة الطلب بدون أسعار. الملفات بتتنزّل على جهازك تلقائيًا — لو كروم منع واحدة، دوس «تنزيل» جنبها.'
+      });
+      return;
+    }
+
     if(kind === 'image'){
       const groups = sheetSendGroups_(ord);
       const files = [], canvases = [], metas = [];
@@ -15339,9 +15579,12 @@ function renderAdminOrderPreview_(){
   const avail = Math.min((window.innerWidth || 400) - 18, 740);
   const fitZoom = Math.max(0.3, Math.min(1, avail / SHEET_W));
   const z = p.zoom ? 1 : fitZoom;
+  /* v597: المعاينة بتعرض نفس ورقة الطلب الجديدة (بدون أسعار) */
+  const REVIEW_W = 794;
+  const rz = Math.max(0.3, Math.min(1, avail / REVIEW_W));
   const sheet = p.loading
     ? '<div class="loading">بجهّز المعاينة…</div>'
-    : `<div style="width:${SHEET_W}px;zoom:${z.toFixed(3)};background:#fff;">${orderSheetHTML_(o, {screen:true, factory:true, twoUp: (o.items && o.items.length > 16 && o.items.length <= 20)})}</div>`;
+    : `<div style="width:${REVIEW_W}px;zoom:${(p.zoom ? 1 : rz).toFixed(3)};background:#fff;">${(function(){ const rows = orderReviewRows_(o); return orderReviewSheetHTML_(o, rows, rows, 1, 1); })()}</div>`;
   return `
   <div class="modalbg" data-act="close-admin-preview" style="padding:6px;">
     <div class="previewmodal" data-act="noop" style="max-width:740px;max-height:96dvh;">
