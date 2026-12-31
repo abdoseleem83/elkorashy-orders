@@ -4272,7 +4272,7 @@ function buildCompareTree(){
       const rows=[];
       mgItems.filter(i=>(i.subGroup||'بدون فرعية')===sg).forEach(it=>{
         const cells=warehouses.map(w=>qtyOf(w.id,it.name));
-        if(!cells.reduce((a,b)=>a+b,0) && !cmpZero) return;
+        if(!cells.some(Boolean) && !cmpZero) return;   /* v614: +٥ و−٥ مجموعهم صفر، فالصنف كان بيختفي من المقارنة */
         rows.push({name:it.name,cells});
       });
       if(rows.length) subs.push({sg, cells:warehouses.map((w,i)=>rows.reduce((s,r)=>s+r.cells[i],0)), items:rows});
