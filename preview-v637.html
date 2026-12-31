@@ -3155,7 +3155,7 @@ function factorySheetPagePlans_(ord){
        كرافت ونيو ورقة، وكومبن واكسسوارات ورقة — والقطاعات والألوان متجمعة
        جوه كل ورقة زي الورقة العادية. مفيش عمودين مخلوطين تاني. */
     const twoUp = true;
-    const per = twoUp ? 30 : 16;
+    const per = twoUp ? 40 : 16;   /* v644: ٢٠ في البلوك زي ورقة الموزع */
     const total = Math.ceil(g.items.length / per);
     for(let i0 = 0; i0 < g.items.length; i0 += per){
       const pi = Math.floor(i0 / per);
@@ -3163,7 +3163,7 @@ function factorySheetPagePlans_(ord){
         items: g.items.slice(i0, i0 + per),
         rowStart: i0,
         twoUp: twoUp,
-        width: twoUp ? 1040 : 680,
+        width: twoUp ? 760 : 680,   /* v644: نفس مقاس ورقة الموزع */
         label: g.label + (total > 1 ? ' - صفحة ' + (pi + 1) + ' من ' + total : '')
       });
     }
@@ -3180,7 +3180,8 @@ async function factorySheetPdf_(ord, opts){
     const cv = await buildOrderSheetCanvas_(ord, {
       items: pl.items, groupLabel: pl.label, rowStart: pl.rowStart,
       pageNo: _pi + 1, pageTotal: plans.length,
-      scale: pl.items.length > 60 ? 1.5 : 2, fontScale: 1.1, width: pl.width,
+      /* v644: نفس شكل ورقة الموزع — من غير تصغير */
+      width: pl.width,
       factory: !!opts.factory, twoUp: pl.twoUp, fillPage: !pl.twoUp
     });
     if(!cv) continue;
