@@ -16142,13 +16142,9 @@ async function buildOrderSheetCanvas_(order, opts){
           const cap = Math.max(2, rowsFit * 2);          // صفحة = عمودين
           const nPages = Math.max(1, Math.ceil(plan.length / cap));
           const pages = [];
-          if(nPages === 1){
-            pages.push(plan.slice(0));
-          } else {
-            /* توزيع متساوي — عشان آخر صفحة ما تطلعش شبه فاضية */
-            const per = Math.ceil(plan.length / nPages);
-            for(let i0 = 0; i0 < plan.length; i0 += per) pages.push(plan.slice(i0, i0 + per));
-          }
+          /* v640: تملية جشعة — العمود اليمين لآخر الورقة، والباقي في الشمال،
+             ولما الاتنين يتملوا نبدأ صفحة جديدة بنفس القاعدة. */
+          for(let i0 = 0; i0 < plan.length; i0 += cap) pages.push(plan.slice(i0, i0 + cap));
           if(pages.length > 1){
             __pagesItems = pages.map(function(ents){
               const arr = [];
