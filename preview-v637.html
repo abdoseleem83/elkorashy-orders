@@ -16132,30 +16132,22 @@ async function buildOrderSheetCanvas_(order, opts){
         const avail = targetH - headH - footH - theadH - 46;
         if(hItem > 0 && avail > hItem){
           const rowH = function(t){ return t === 'sec' ? hSec : (t === 'col' ? hCol : hItem); };
-          const pages = [];
-          let i = 0, guard = 0;
-          while(i < plan.length && guard++ < 500){
-            let used = 0, col = 0;
-            const entries = [];
-            while(i < plan.length && col < 2){
-              const h = rowH(plan[i].t);
-              if(used + h > avail && used > 0){ col++; used = 0; continue; }
-              used += h; entries.push(plan[i]); i++;
-            }
-            if(!entries.length) break;
-            pages.push(entries);
+          /* كام صف بيدخل في عمود واحد بالارتفاع الفعلي */
+          let rowsFit = 0, accFit = 0;
+          while(rowsFit < plan.length){
+            const h = rowH(plan[rowsFit].t);
+            if(accFit + h > avail) break;
+            accFit += h; rowsFit++;
           }
-          /* v639: آخر صفحة ما تطلعش شبه فاضية — بنوازن بين آخر صفحتين */
-          if(pages.length > 1){
-            const lastN = pages[pages.length - 1].length;
-            const prevN = pages[pages.length - 2].length;
-            if(lastN < prevN * 0.45){
-              const moveN = Math.round((prevN - lastN) / 2);
-              if(moveN > 0){
-                const moved = pages[pages.length - 2].splice(pages[pages.length - 2].length - moveN, moveN);
-                pages[pages.length - 1] = moved.concat(pages[pages.length - 1]);
-              }
-            }
+          const cap = Math.max(2, rowsFit * 2);          // صفحة = عمودين
+          const nPages = Math.max(1, Math.ceil(plan.length / cap));
+          const pages = [];
+          if(nPages === 1){
+            pages.push(plan.slice(0));
+          } else {
+            /* توزيع متساوي — عشان آخر صفحة ما تطلعش شبه فاضية */
+            const per = Math.ceil(plan.length / nPages);
+            for(let i0 = 0; i0 < plan.length; i0 += per) pages.push(plan.slice(i0, i0 + per));
           }
           if(pages.length > 1){
             __pagesItems = pages.map(function(ents){
