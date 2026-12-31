@@ -12367,7 +12367,7 @@ details.v12-extra[open]{display:block}
     var body=list.map(function(x,i){
       var v=+x.v||0;
       var h=Math.max(8, Math.round((v-base)/span*100));
-      return '<div class="b'+((v>0 && v===mx)?' last':'')+rank(v)+'">'
+      return '<div class="b'+((!opts.noRank && v>0 && v===mx)?' last':'')+rank(v)+'">'
         + '<b style="font-size:'+valFs+'px">'+(opts.exact? fmtN(Math.round(v)) : (typeof shortNum==='function'? shortNum(v) : v))+'</b>'
         + '<span class="bw"><i style="height:'+h+'%"></i></span></div>';
     }).join('');
@@ -13192,7 +13192,7 @@ details.v12-period>summary::after,details.v12-extra>summary::after{content:none!
   }
 })();
 /* v16.74 — رقم النسخة في الهيدر بيتكتب من مكان واحد، مش بالإيد */
-const REPORTS_VER_TXT_ = '16.91';
+const REPORTS_VER_TXT_ = '16.92';
 (function(){ try{ var el=document.getElementById('verNum'); if(el) el.textContent = 'v' + REPORTS_VER_TXT_; }catch(e){} })();
 </script>
 <!-- ===== نهاية v446 ===== -->
