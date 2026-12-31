@@ -11120,7 +11120,6 @@ function renderDBAll(c){
   const box=(t,v,col)=>`<div class="t3" style="flex:1;min-width:0"><div class="t3n">${t}</div>
     <div style="font-weight:800;font-size:17px;color:${col};font-variant-numeric:tabular-nums">${dbMoney(v)}</div></div>`;
   c.innerHTML = `<div class="dbcard"><div style="font-weight:800;font-size:14px;margin-bottom:8px">اختار اللي يظهر في التقرير المجمّع</div>${rows}</div>
-    <div style="display:flex;gap:8px;margin-bottom:10px">${box('بونص شبل',dbTotal(dbIds('shibl')),'var(--blue)')}${box('بونص مطروح',dbTotal(dbIds('matrouh')),'var(--blue)')}${box('الإجمالي',dbTotal(dbIds('all')),'var(--ok)')}</div>
     ${dbSummaryHtml(dbIds('all'), false)}${dbExportBar('all')}`;
 }
 /* جدول ملخّص بالأقسام + إجمالي كل موزّع + الإجمالي الكلي */
@@ -12353,14 +12352,15 @@ details.v12-extra[open]{display:block}
 
   /* ---------- أدوات رسم ---------- */
   /* v16.2 — أعمدة أوضح: اسم الشهر في سطر لوحده تحت العمود، الرقم فوق العمود، وخط أساس */
-  function bars(list){
+  function bars(list, opts){
+    opts = opts || {};
     if(!list || !list.length) return '';
     var vals=list.map(function(x){ return +x.v||0; });
     var mx=Math.max.apply(null, vals.concat([1]));
     var mn=Math.min.apply(null, vals);
     /* v16.17 — الرتبة: الأعلى أخضر، الأقل أحمر، والباقي أزرق (والتعادل على الأعلى يبقى كله أخضر) */
     var mnv=mn, mxv=mx;
-    var rank=function(v){ if(!(mxv>0)) return ''; if(v===mxv) return ' hi'; if(mnv<mxv && v===mnv) return ' lo'; return ''; };
+    var rank=function(v){ if(opts.noRank) return ''; if(!(mxv>0)) return ''; if(v===mxv) return ' hi'; if(mnv<mxv && v===mnv) return ' lo'; return ''; };
     var base=Math.min(0, mn)*0.85;
     var span=(mx-base)||1;
     var valFs = list.length<=7 ? 9.5 : (list.length<=9 ? 8.8 : 8);
@@ -12368,7 +12368,7 @@ details.v12-extra[open]{display:block}
       var v=+x.v||0;
       var h=Math.max(8, Math.round((v-base)/span*100));
       return '<div class="b'+((v>0 && v===mx)?' last':'')+rank(v)+'">'
-        + '<b style="font-size:'+valFs+'px">'+(typeof shortNum==='function'? shortNum(v) : v)+'</b>'
+        + '<b style="font-size:'+valFs+'px">'+(opts.exact? fmtN(Math.round(v)) : (typeof shortNum==='function'? shortNum(v) : v))+'</b>'
         + '<span class="bw"><i style="height:'+h+'%"></i></span></div>';
     }).join('');
     /* v16.5 — لما الشهور تبقى كتير (بعد استيراد ملف فيه أكتر من شهر) الخط بيصغر
@@ -12662,7 +12662,7 @@ details.v12-extra[open]{display:block}
           var t=payTotals(payRows(mo,'m'));
           var mnum=+String(mo).split('-')[1]||1;
           return { l:(MONTHS_AR[mnum-1]||''), v:t.net };
-        })));
+        }), {noRank:true, exact:true}));
       }
     }catch(e){}
     var extras=T.otAmt+T.mamAmt+T.bonus;
@@ -13048,6 +13048,16 @@ details.v12-period>summary::after,details.v12-extra>summary::after{content:none!
 /* 2) شريط صورة/PDF/إكسل أنحف ومش واخد ربع الشاشة */
 .fbar{padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px))!important}
 .fbar button{padding:8px 10px!important;font-size:12.5px!important;min-height:0!important;line-height:1.5!important}
+
+/* ===== v622 الدفعة 5 ===== */
+/* «الفترة (بتظهر في التقرير)» كانت شبه معطّلة الشكل — بقت واضحة إنها خانة كتابة */
+.f-row input[placeholder*="الربع"],.f-row input[placeholder*="مثلاً"]{background:var(--panel);border:1.5px solid var(--blue);border-radius:10px;padding:9px 11px;color:var(--text);font-size:14px;cursor:text}
+.f-row input[placeholder*="الربع"]:focus,.f-row input[placeholder*="مثلاً"]:focus{outline:none;box-shadow:0 0 0 3px rgba(29,78,216,.18)}
+
+/* ===== v622: كروت الإحصاء — تلاتة في صف واحد بنفس الارتفاع ===== */
+.stats:has(> .stat:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.stat{min-height:84px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.stat b{max-width:100%}
 </style>
 <script id="unified-v446">
 (function(){
@@ -13182,7 +13192,7 @@ details.v12-period>summary::after,details.v12-extra>summary::after{content:none!
   }
 })();
 /* v16.74 — رقم النسخة في الهيدر بيتكتب من مكان واحد، مش بالإيد */
-const REPORTS_VER_TXT_ = '16.89';
+const REPORTS_VER_TXT_ = '16.91';
 (function(){ try{ var el=document.getElementById('verNum'); if(el) el.textContent = 'v' + REPORTS_VER_TXT_; }catch(e){} })();
 </script>
 <!-- ===== نهاية v446 ===== -->
