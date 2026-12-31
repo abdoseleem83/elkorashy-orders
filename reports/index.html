@@ -7363,7 +7363,8 @@ function invSave(whId,itemId,btn){
   toast('اتحفظ ✅ — في «تم الجرد»');
 }
 function setInvDate(whId,v){ invGet(whId).date=v; save('invCounts_v1',invCounts); }
-function invNew(whId){ if(!confirm('بدء جرد جديد؟ هيتمسح الجرد الحالي لهذا المخزن.')) return; invCounts[whId]={date:todayStr(),counts:{}}; invDraft[whId]={}; save('invCounts_v1',invCounts); save('invDraft_v1',invDraft); render(); }
+/* v611: الشاشة القديمة كانت بتمسح الجرد من غير أرشفة */
+function invNew(){ alert('ابدأ «جرد جديد» من شاشة الجرد في التطبيق الأساسي، عشان الجرد الحالي يتأرشف الأول.'); }
 function setInvCount(whId,itemId,kind,val){
   const it=items.find(x=>x.id===itemId); if(!it) return;
   const inv=invGet(whId), rq=nz(it.rollQty), c=inv.counts[it.name]||{};
