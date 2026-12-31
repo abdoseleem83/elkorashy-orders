@@ -1570,6 +1570,9 @@ async function checkRestore145(){
       else if(localStorage.getItem(k)!=null && all[k]==null){ try{ idb145Put(k, localStorage.getItem(k)).catch(function(){}); }catch(e){} }
     });
     if(!missing.length) return;
+    /* v609: بنعرض الرجوع بس لو المتصفح مسح كل البيانات. مفتاح أو اتنين ناقصين
+       معناهم غالبًا حاجة اتمسحت عمدًا، ونسختهم القديمة كانت بتلخبط المزامنة. */
+    if(SYNC_KEYS.some(function(k){ return localStorage.getItem(k)!=null; })) return;
     missing.forEach(function(k){ _idbFound145[k]=all[k]; });
     showRestoreBar145_(missing);
   }catch(e){}
@@ -6100,6 +6103,16 @@ function importSales(file){
   r.readAsArrayBuffer(file);
 }
 /* استيراد كل الشهور اللي في الملف مرة واحدة — بنسخة قبل الحفظ عشان التراجع */
+/* v609: ملف من غير تاريخ — الزرار كان بينادي دالة مش موجودة. بنحوّله لشهر واحد
+   ونمشي في نفس مسار الحفظ (بنسخة قبلية وزرار تراجع). */
+function commitSalesImport(){
+  const p=pendingImport; if(!p || p.type!=='sales') return;
+  const mo=document.getElementById('s_yr').value+'-'+document.getElementById('s_mo').value;
+  if(monthlySales[mo] && !confirm(moName(mo)+' فيه مبيعات محفوظة. تستبدلها؟')) return;
+  pendingImport={type:'salesMulti', months:[mo], hasWh:!!p.whMap, hasQty:p.hasQty,
+    per:{[mo]:{custMap:p.custMap, sectorMap:p.sectorMap, doorMap:p.doorMap, itemMap:p.itemMap, whMap:p.whMap||{}, uc:p.unmatchedCust||[]}}};
+  commitSalesImportAll();
+}
 function commitSalesImportAll(){
   const p=pendingImport; if(!p || p.type!=='salesMulti') return;
   const months=p.months||[];
