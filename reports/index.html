@@ -10579,7 +10579,9 @@ function dbParse(wb){
       const r=rows[i]||[];
       if(r.some(c=>/^(stv|stq|total_)/i.test(String(c||'').trim()))) continue;     // سطور الإجماليات
       const cc=String(r[ix.cat]||'').trim(), ov=r[ix.out];
-      if(cc && (ov===''||ov==null)){ cur=dbCatName(cc); continue; }                // عنوان قطاع
+      /* v613: سطر مرتجع بس (tvout فاضي) وفيه اسم القطاع كان بيتعامل كعنوان، فالمرتجع ما بيتخصمش */
+      if(cc) cur=dbCatName(cc);
+      if(cc && (ov===''||ov==null) && !(ix.ret>=0 && nz(r[ix.ret]))) continue;                // عنوان قطاع
       const name=String(r[ix.grp]||'').trim(); if(!name) continue;
       const out=nz(r[ix.out]), ret= ix.ret>=0? nz(r[ix.ret]) : 0;
       if(!out && !ret) continue;
