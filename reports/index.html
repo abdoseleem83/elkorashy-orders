@@ -3013,7 +3013,7 @@ async function syncNow(quiet){
     // No automatic deletion based on warehouse names.
     save('_syncAt_', Date.now()); save('_syncErr_', '');
     if(syncFailStreak || syncPausedAll){ syncFailStreak = 0; syncPausedAll = false; save('_syncFailStreak_', 0); save('_syncPausedAll_', false); }
-    syncStatus('☁️ ' + new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}), 'ok');
+    syncStatus('☁️ ' + new Date().toLocaleTimeString('ar-EG-u-nu-latn',{hour:'2-digit',minute:'2-digit'}), 'ok');
     if(down.length || merged.length) syncRender();
     if(!quiet || down.length || up.length || clash.length){
       toast(`مزامنة: نزّل ${down.length} · رفع ${up.length}` + (merged.length ? ` · دمج ${merged.length}` : ''));
@@ -3175,7 +3175,7 @@ function backupFileChosen(inp){
     const keys=Object.keys(o.data).filter(k=> SYNC_KEYS.indexOf(k)>=0);
     if(!keys.length){ toast('النسخة فاضية'); return; }
     _bkPending={keys, data:o.data, at:o.at};
-    askDelPin(backupRestoreRun, 'استرجاع '+keys.length+' قسم من نسخة '+(o.at? new Date(o.at).toLocaleDateString('ar-EG') : '')+' — الحالي هيتبدل');
+    askDelPin(backupRestoreRun, 'استرجاع '+keys.length+' قسم من نسخة '+(o.at? new Date(o.at).toLocaleDateString('ar-EG-u-nu-latn') : '')+' — الحالي هيتبدل');
   };
   r.readAsText(f);
 }
@@ -6452,7 +6452,7 @@ const DOC_CSS=`<style>
 function docHeader(){
   return `<div class="dxhead">
     <img src="${LOGO}" alt="ELKORASHI">
-    <div class="dxhead-t"><b>مجموعة القرشي</b><span>تاريخ التقرير: ${new Date().toLocaleDateString('ar-EG',{year:'numeric',month:'long',day:'numeric'})}</span></div>
+    <div class="dxhead-t"><b>مجموعة القرشي</b><span>تاريخ التقرير: ${new Date().toLocaleDateString('ar-EG-u-nu-latn',{year:'numeric',month:'long',day:'numeric'})}</span></div>
   </div>`;
 }
 /* v16.22 — جدول المستند (PDF/صورة): خلية على قد نصها في سطر واحد.
@@ -8123,7 +8123,7 @@ function renderWhOrders(box){
       <div style="border-top:1px solid var(--border);padding:7px 0;font-size:12.5px">
         <div style="display:flex;gap:8px"><b style="flex:1">${esc(o.distName||'—')}</b>
           <span style="color:var(--muted)">${esc(o.orderNo||o.id||'')}</span></div>
-        <div style="color:var(--muted)">${esc(o.status||'')} · ${o.ts? new Date(o.ts).toLocaleDateString('ar-EG') : ''} · ${(o.items||[]).length} صنف</div>
+        <div style="color:var(--muted)">${esc(o.status||'')} · ${o.ts? new Date(o.ts).toLocaleDateString('ar-EG-u-nu-latn') : ''} · ${(o.items||[]).length} صنف</div>
       </div>`).join('')}
     </div>
   </div>` : ''}
@@ -8460,7 +8460,7 @@ function saveAoaXlsx(aoa, sheetName, fileName, widths, opt){
   const title = opt.title || sheetName;
   const head = [
     pad(['مجموعة القرشي']),
-    pad([title + '  —  ' + new Date().toLocaleDateString('ar-EG',{year:'numeric',month:'long',day:'numeric'})]),
+    pad([title + '  —  ' + new Date().toLocaleDateString('ar-EG-u-nu-latn',{year:'numeric',month:'long',day:'numeric'})]),
   ];
   const full = head.concat(aoa.map(pad));
   const ws = XLSX.utils.aoa_to_sheet(full);
@@ -8485,7 +8485,7 @@ function saveAoaXlsx(aoa, sheetName, fileName, widths, opt){
     const n2 = Math.max(1, ...sh.aoa.map(r=> (r||[]).length));
     const pad2 = (row)=>{ const r=(row||[]).slice(); while(r.length<n2) r.push(''); return r; };
     const head2 = [ pad2(['مجموعة القرشي']),
-      pad2([(sh.title||sh.name) + '  —  ' + new Date().toLocaleDateString('ar-EG',{year:'numeric',month:'long',day:'numeric'})]) ];
+      pad2([(sh.title||sh.name) + '  —  ' + new Date().toLocaleDateString('ar-EG-u-nu-latn',{year:'numeric',month:'long',day:'numeric'})]) ];
     const ws2 = XLSX.utils.aoa_to_sheet(head2.concat(sh.aoa.map(pad2)));
     ws2['!cols'] = xlsxColWidths(sh.aoa, [30,18], n2).map(w=>({wch:w}));
     ws2['!merges'] = [{s:{r:0,c:0}, e:{r:0,c:n2-1}}, {s:{r:1,c:0}, e:{r:1,c:n2-1}}];
@@ -9253,7 +9253,7 @@ function renderPayEmployees(c){
   const branches=[...new Set(employees.map(e=>e.branch||'بدون فرع'))];
   const tot=employees.reduce((a,e)=>a+nz(e.salary),0);
   c.innerHTML=`<div class="impbar"><label>📥 استيراد من شيت المرتبات<input type="file" id="impEmp" accept=".xlsx,.xls" style="display:none"></label>
-    <span style="flex:1;text-align:center;padding:9px 6px;color:var(--muted);font-size:12.5px">${employees.length} موظف · ${fmtN(tot)} ج/شهر</span></div>
+    <span style="flex:1;text-align:center;padding:9px 6px;color:var(--muted);font-size:12.5px">${employees.length} موظف · ${fmtN(tot)} جنيه/شهر</span></div>
     ${branches.length? branches.map(b=>{
       const rows=employees.filter(e=>(e.branch||'بدون فرع')===b), k='emp:'+b, open=openGroups.has(k);
       return `<div class="grp ${open?'open':''}"><div class="grp-h" onclick="toggleGroup(${jsArg(k)})"><span>${esc(b)} <span class="cnt">(${rows.length} · ${fmtN(rows.reduce((a,e)=>a+nz(e.salary),0))} ج)</span></span><span class="arrow">▾</span></div>
@@ -11373,7 +11373,7 @@ function shortNum(n){
 }
 function renderHome(m){
   const S=homeStats();
-  const today=new Date().toLocaleDateString('ar-EG',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  const today=new Date().toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
   const hh=new Date().getHours();
   const hi = hh<12 ? 'صباح الخير' : (hh<18 ? 'مساء الخير' : 'مساء الخير');
   const sub={
@@ -11623,7 +11623,7 @@ function renderBottomNav(){
 }
 function renderHome(m){
   const S=homeStats();
-  const today=new Date().toLocaleDateString('ar-EG',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  const today=new Date().toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
   const notes=[];
   if(S.unc) notes.push(['#f59e0b', `⚠️ ${S.unc} عميل من غير تصنيف — مش داخلين في التقارير`,
     `switchModule('sales');save('_salesTab_',1);render(true)`]);
@@ -11775,7 +11775,7 @@ function viewSelect(label, list, value, action){
   return `<label class="v12-select"><span>${esc(label)}</span><select aria-label="${esc(label)}" onchange="${action}">${list.map(x=>`<option value="${esc(x.id)}" ${x.id===value?'selected':''}>${esc(reportName(x.name))}</option>`).join('')}</select></label>`;
 }
 function renderHome(m){
-  const date=new Date().toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const date=new Date().toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const descriptions={items:'الأصناف والوحدات وأكواد جيفز',warehouses:'الأرصدة والمقارنات وطلب النواقص',sales:'الموزعون والأبواب وعملاء الجملة',gv:'الطلبيات والاستلام والتسعير',payroll:'العاملون والحضور وكشف المرتبات',fin:'الدخل والمركز المالي وموازين المراجعة',bonus:'ملفات اكسا والبونص والأرشيف',dbonus:'شبل ومطروح وتجميع البونص'};
   m.innerHTML=`<div class="v12-home"><div class="v12-welcome"><span class="v12-eyebrow">مساحة العمل</span><h2>كل تقاريرك، في مكانها.</h2><p>${date}</p><button class="v12-search" onclick="openSearch()">${ico('search')} <span>ابحث عن تقرير أو صنف أو عميل</span><small>بحث موحّد</small></button></div><div class="v12-section-label"><h3>اختر القسم</h3><span>التقارير والبيانات</span></div><div class="v12-library">${modules.map((x,i)=>`<button class="v12-module" style="--accent:${SEC_COL[x.id]}" onclick="navTo('${x.id}',{})"><span class="v12-module-icon">${x.icon}</span><span class="v12-module-text"><b>${esc(x.name)}</b><small>${descriptions[x.id]}</small></span><span class="v12-arrow">←</span></button>`).join('')}</div><div class="v12-home-footer"><span>القرشي · التقارير</span><button onclick="openIOCenter()">مركز الرفع والتصدير ←</button></div></div>`;
 }
@@ -12043,7 +12043,7 @@ details.v12-extra[open]{display:block}
   renderHome = function(m){
     var S = homeStats();
     var now = new Date();
-    var today = now.toLocaleDateString('ar-EG',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+    var today = now.toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
     var hh = now.getHours();
     var hi = hh < 12 ? 'صباح الخير' : 'مساء الخير';
 
@@ -12404,7 +12404,7 @@ details.v12-extra[open]{display:block}
   /* ══════════ الرئيسية: أيقونات بس ══════════ */
   renderHome = function(m){
     var now=new Date();
-    var today=now.toLocaleDateString('ar-EG',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+    var today=now.toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
     var hi=now.getHours()<12?'صباح الخير':'مساء الخير';
     /* v16.30 — أيقونة جديدة لكل قسم (شكل مختلف ومعنى واضح) + شكل هندسي مميّز للقسم */
     var HOME_ICON_ = {
@@ -13169,7 +13169,7 @@ details.v12-period>summary::after,details.v12-extra>summary::after{content:none!
   }
 })();
 /* v16.74 — رقم النسخة في الهيدر بيتكتب من مكان واحد، مش بالإيد */
-const REPORTS_VER_TXT_ = '16.86';
+const REPORTS_VER_TXT_ = '16.87';
 (function(){ try{ var el=document.getElementById('verNum'); if(el) el.textContent = 'v' + REPORTS_VER_TXT_; }catch(e){} })();
 </script>
 <!-- ===== نهاية v446 ===== -->
