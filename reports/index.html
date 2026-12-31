@@ -13021,6 +13021,15 @@ html[data-embed="1"] .v12-eyebrow{display:none!important}
 html[data-embed="1"] .v16-links{display:none!important}
 html[data-embed="1"] #bnav,html[data-embed="1"] body>nav{display:none!important}
 html[data-embed="1"] body{padding-bottom:0!important}
+
+/* ===== v622: تغطية وقص (الدفعة 2) ===== */
+/* شريط التصدير الثابت (.fbar: صورة/PDF/Excel) كان بيغطي آخر صف أو آخر كارت.
+   #bnav بقى static فالشريط الثابت الوحيد اللي فوق المحتوى هو .fbar —
+   بنحجز مساحته + مساحة أمان تحت آخر عنصر. */
+:root:root main{padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))!important}
+/* التاب النشط لازم يبان أقوى من غير النشط مهما كان لون الموديول */
+.stab.on{background:var(--blue)!important;border-color:var(--blue)!important;color:#fff!important;font-weight:900!important;
+  box-shadow:0 4px 12px rgba(29,78,216,.28)!important;opacity:1!important}
 </style>
 <script id="unified-v446">
 (function(){
@@ -13155,7 +13164,7 @@ html[data-embed="1"] body{padding-bottom:0!important}
   }
 })();
 /* v16.74 — رقم النسخة في الهيدر بيتكتب من مكان واحد، مش بالإيد */
-const REPORTS_VER_TXT_ = '16.84';
+const REPORTS_VER_TXT_ = '16.85';
 (function(){ try{ var el=document.getElementById('verNum'); if(el) el.textContent = 'v' + REPORTS_VER_TXT_; }catch(e){} })();
 </script>
 <!-- ===== نهاية v446 ===== -->
