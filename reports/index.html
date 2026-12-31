@@ -1577,7 +1577,16 @@ async function checkRestore145(){
     showRestoreBar145_(missing);
   }catch(e){}
 }
+/* v16.83: صفحة التقارير ممنوع تكتب على مفاتيح الجرد — محرك التطبيق هو المسؤول الوحيد
+   عن invCounts_v1 و invDraft_v1. كان فيه محركين على نفس المفتاح فمسحوا أرقام الموظفين. */
+const INV_WRITE_BLOCKED_ = { invCounts_v1:1, invDraft_v1:1 };
+let __invWriteWarned_ = false;
 function save(k,v){
+  if(INV_WRITE_BLOCKED_[k]){
+    try{ console.warn('[v16.83] blocked write to ' + k); }catch(e){}
+    if(!__invWriteWarned_){ __invWriteWarned_ = true; try{ toast('الجرد بيتكتب من شاشة التطبيق بس'); }catch(e){} }
+    return;
+  }
   const str = JSON.stringify(v);
   let saved = false, freed = {n:0,bytes:0};
   try{ localStorage.setItem(k, str); saved = true; }
@@ -1632,9 +1641,51 @@ let gvcodes = load('gvcodes_v1', []);
 let units = load('units_v1', ['لفة','عود','متر','كرتونة','قطعة','كيلو','كيس']);
 let warehouses = load('warehouses_v1', []);
 if(!warehouses.length){
-  warehouses=[{id:uid(),name:'طنطا',location:'',type:'مخزن رئيسي'},{id:uid(),name:'الاسكندرية',location:'',type:'مخزن رئيسي'}];
+  /* v16.83: ممنوع نولّد معرّف جديد لمخزن اسمه موجود بالفعل. كان كل جهاز جديد بياخد
+     معرّفات عشوائية، والجرد والأرصدة والأرشيف بيفضلوا متسجّلين بمعرّفات قديمة —
+     فالبيانات تختفي من الشاشة. بناخد المعرّف اللي عليه البيانات لو لقيناه. */
+  const known_ = whKnownIds_();
+  warehouses = ['طنطا','الاسكندرية'].map(function(nm){
+    return {id: known_[nm] || uid(), name: nm, location:'', type:'مخزن رئيسي'};
+  });
   // بنكتبها مباشرة من غير save(): مش «تعديل» يترفع، فلو السيرفر فيه مخازن حقيقية الجهاز الجديد بياخدها هي بس
   try{ localStorage.setItem('warehouses_v1', JSON.stringify(warehouses)); localStorage.setItem('_whDefaultSig_', JSON.stringify(warehouses)); }catch(e){}
+}
+/* v16.83: أي معرّف مخزن شفناه قبل كده واسمه معروف — عشان ما نولّدش معرّف جديد ليه */
+function whKnownIds_(){
+  const out = {};
+  const put = function(nm, id, weight){
+    nm = String(nm||'').trim(); id = String(id||'').trim();
+    if(!nm || !id) return;
+    const cur = out[nm];
+    if(!cur || weight > cur.w) out[nm] = {id: id, w: weight};
+  };
+  try{
+    const nm = JSON.parse(localStorage.getItem('whNames_v1')||'{}')||{};
+    Object.keys(nm).forEach(function(id){ put(nm[id], id, 1); });
+  }catch(e){}
+  try{
+    const ar = JSON.parse(localStorage.getItem('invArchive_v1')||'{}')||{};
+    Object.keys(ar).forEach(function(k){ const r=ar[k]||{}; if(r.wh && r.whId) put(r.wh, r.whId, 3); });
+  }catch(e){}
+  try{
+    const cnt = JSON.parse(localStorage.getItem('invCounts_v1')||'{}')||{};
+    const nm = JSON.parse(localStorage.getItem('whNames_v1')||'{}')||{};
+    Object.keys(cnt).forEach(function(id){
+      const rows = Object.keys(((cnt[id]||{}).counts)||{}).length;
+      if(rows && nm[id]) put(nm[id], id, 4 + rows/1000);
+    });
+  }catch(e){}
+  try{
+    const at = JSON.parse(localStorage.getItem('whStockAt_v1')||'{}')||{};
+    Object.keys(at).forEach(function(id){
+      const f = String(((at[id]||{}).f)||'');
+      ['طنطا','الاسكندرية'].forEach(function(nm){ if(f.indexOf(nm) >= 0) put(nm, id, 2); });
+    });
+  }catch(e){}
+  const res = {};
+  Object.keys(out).forEach(function(nm){ res[nm] = out[nm].id; });
+  return res;
 }
 let whTrash = load('whTrash_v1', []);       // مخازن اتحذفت — بتتسترجع من ♻️
 let whStock = load('whStock_v1', {});      // {whId:{itemName:{balance,rolls,rods}}}
@@ -7537,6 +7588,10 @@ function renderInvDone(m, whId, head){
   rsSync();
 }
 function renderWhInventory(m, whId){
+  /* v16.83: الشاشة القديمة للجرد اتقفلت — الجرد بيتعمل من شاشة «الجرد» في التطبيق */
+  m.innerHTML = `<div class="empty" style="line-height:1.9">شاشة الجرد بقت في التطبيق نفسه.<br>
+    افتح التطبيق ← «القرشي» ← «الجرد».</div>`;
+  return;
   const inv=invGet(whId), w=warehouses.find(x=>x.id===whId), stock=whStock[whId]||{};
   const segBtn=(i,t)=>`<button class="stab${invView===i?' on':''}" style="flex:1 1 0" onclick="invView=${i};render()">${t}</button>`;
   const head=`<div class="warn" style="background:var(--panel2);color:var(--text);border-color:var(--border)">
@@ -8017,7 +8072,7 @@ function renderWhDetail(m, whId){
   const b=(n,t)=>`<button class="stab${sub===n?' on':''}" style="flex:1 1 0;padding:10px 6px" onclick="setWhSub(${n})">${t}</button>`;
   // تعديل/حذف المخزن — الدوال كانت موجودة من غير أي زرار يوصّلها
   const isOrd = String(w.name||'').trim() === ORD_STORE;
-  m.innerHTML = `<div style="display:flex;gap:6px;margin-bottom:10px">${b(0,'الأرصدة')}${b(1,'طلب النواقص')}${b(2,'الجرد')}${isOrd?b(3,'الموزعين'):''}</div><div id="wh_sub"></div>`;
+  m.innerHTML = `<div style="display:flex;gap:6px;margin-bottom:10px">${b(0,'الأرصدة')}${b(1,'طلب النواقص')}${isOrd?b(3,'الموزعين'):''}</div><div id="wh_sub"></div>`;
   const box=$('#wh_sub');
   if(sub===null) box.innerHTML=`<div class="empty">اضغط على قسم فوق</div>`;
   else if(sub===0) renderWhStock(box, whId);
@@ -11670,7 +11725,7 @@ tabStrip=function(list,active,onc,opt){
 function renderWhDetail(m,whId){
   const w=warehouses.find(x=>x.id===whId);if(!w){m.innerHTML='<div class="empty">المخزن غير موجود</div>';return;}
   const v=load('_whSub_',null)??0;
-  const choices=[{id:'0',name:'الأرصدة'},{id:'1',name:'طلب النواقص'},{id:'2',name:'الجرد'}];
+  const choices=[{id:'0',name:'الأرصدة'},{id:'1',name:'طلب النواقص'}];   // v16.83: الجرد بقى من التطبيق بس
   const isOrd=String(w.name||'').trim()===ORD_STORE;if(isOrd)choices.push({id:'3',name:'الموزعين'});
   m.innerHTML=`<div class="v12-controls">${viewSelect('تقرير المخزن',choices,String(v),"save('_whSub_',+this.value);render()")}</div><div id="wh_sub"></div>`;
   const c=$('#wh_sub');if(v===0)renderWhStock(c,whId);else if(v===1)renderWhShortage(c,whId);else if(v===2)renderWhInventory(c,whId);else if(v===3&&isOrd)renderWhOrders(c);
@@ -13007,7 +13062,7 @@ html[data-embed="1"] body{padding-bottom:0!important}
   }
 })();
 /* v16.74 — رقم النسخة في الهيدر بيتكتب من مكان واحد، مش بالإيد */
-const REPORTS_VER_TXT_ = '16.82';
+const REPORTS_VER_TXT_ = '16.83';
 (function(){ try{ var el=document.getElementById('verNum'); if(el) el.textContent = 'v' + REPORTS_VER_TXT_; }catch(e){} })();
 </script>
 <!-- ===== نهاية v446 ===== -->
