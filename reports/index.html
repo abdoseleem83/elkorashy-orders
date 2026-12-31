@@ -9572,8 +9572,8 @@ function gvFilter(){
     const ist='width:66px;padding:8px 6px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:13px;text-align:center';
     return `<div class="card"><div class="info"><div class="name" style="font-size:13px">${esc(g.name)}</div><div class="sub">${esc(g.code)} · ${pc||'—'} قطعة/كرتونة</div>${gvShipBalLineHtml(g, q, true)}</div>
       <div style="display:flex;gap:6px">
-        <input type="number" inputmode="decimal" data-k="c" placeholder="كراتين" ${pc?'':'disabled title="الصنف ده مفيهوش عدد قطع بالكرتونة"'} value="${cv}" style="${ist}" onchange="gvSetQtyDirect('${g.id}',this.value,'c',this)">
-        <input type="number" inputmode="numeric" data-k="q" placeholder="قطع" value="${q||''}" style="${ist}" onchange="gvSetQtyDirect('${g.id}',this.value,'q',this)">
+        <input type="text" inputmode="decimal" data-k="c" placeholder="كراتين" ${pc?'':'disabled title="الصنف ده مفيهوش عدد قطع بالكرتونة"'} value="${cv}" style="${ist}" onchange="gvSetQtyDirect('${g.id}',this.value,'c',this)">
+        <input type="text" inputmode="numeric" data-k="q" placeholder="قطع" value="${q||''}" style="${ist}" onchange="gvSetQtyDirect('${g.id}',this.value,'q',this)">
       </div></div>`;
   }).join('') : `<div class="empty">${gvcodes.length?'لا توجد نتائج':'لسه مفيش أكواد جيفز — استوردها من الأصناف ← أكواد جيفز'}</div>`;
 }
@@ -10193,10 +10193,10 @@ function renderGvReceive(m){
         <div class="sub">مطلوب <b>${fmtN(r.qty)}</b> قطعة${r.pc?` (${fmt1(r.qty/r.pc)} كرتونة)`:''} · ${esc(r.code)}</div></div>
       <label style="display:flex;flex-direction:column;align-items:center;gap:2px">
         <span style="font-size:11px;color:var(--blue);font-weight:700">كرتونة</span>
-        <input type="number" inputmode="decimal" placeholder="0" value="${r.recv&&r.pc? Math.round(r.recvCartons*100)/100 : ''}" style="${qi}" onchange="gvRecvSet(${r.i},'c',this.value)"></label>
+        <input type="text" inputmode="decimal" placeholder="0" value="${r.recv&&r.pc? Math.round(r.recvCartons*100)/100 : ''}" style="${qi}" onchange="gvRecvSet(${r.i},'c',this.value)"></label>
       <label style="display:flex;flex-direction:column;align-items:center;gap:2px">
         <span style="font-size:11px;color:var(--ok);font-weight:700">قطعة</span>
-        <input type="number" inputmode="numeric" placeholder="0" value="${r.recv||''}" style="${qi}" onchange="gvRecvSet(${r.i},'q',this.value)"></label>
+        <input type="text" inputmode="numeric" placeholder="0" value="${r.recv||''}" style="${qi}" onchange="gvRecvSet(${r.i},'q',this.value)"></label>
       <div class="sub" style="flex:1;min-width:110px;font-weight:700;color:${r.diff<0?'var(--danger)':(r.diff>0?'var(--ok)':'var(--muted)')}">
         ${r.recv? (r.diff===0?'مطابق':(r.diff<0?'ناقص '+fmt1(-r.diff):'زيادة '+fmt1(r.diff))) : 'لسه ما وصلش'}</div>
     </div>`).join('')}
@@ -10216,9 +10216,10 @@ function renderGvPricing(m){
     <div class="panelbox"><b style="font-size:14px">مصاريف الطلبية</b>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
         ${GV_COST.map(([f,l])=>`<div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:3px">${l}</label>
-          <input type="number" inputmode="decimal" value="${c[f]??''}" ${f==='invoice'?`placeholder="${fmt2(P.t.value)}"`:''} style="${inp}" onchange="gvCostSet('${f}',this.value)"></div>`).join('')}
+          <input type="text" inputmode="decimal" value="${c[f]??''}" ${f==='invoice'?`placeholder="${fmt2(P.t.value)}"`:''} style="${inp}" onchange="gvCostSet('${f}',this.value)"></div>`).join('')}
       </div>
       <div style="font-size:12.5px;margin-top:8px;color:var(--muted)">صافي الفاتورة: <b style="color:var(--text)">${fmt2(P.netInvoice)} $</b>${P.discount? ` (${fmt2(P.invoice)} − خصم ${fmt2(P.discount)})`:''}${!nz(c.invoice)? ' — الفاتورة محسوبة من قيمة المستلم':''}</div>
+      ${P.rows.some(x=>x.noPrice)? `<div style="color:var(--danger);font-size:12.5px;margin-top:8px;font-weight:700">⚠️ ${P.rows.filter(x=>x.noPrice).length} صنف من غير سعر — تكلفتهم صفر وبتتحمّل على باقي الأصناف. اكتب أسعارهم في أكواد جيفيز.</div>`:''}
       ${!nz(c.rate)? `<div style="color:var(--danger);font-size:12.5px;margin-top:8px;font-weight:700">اكتب سعر الصرف عشان التكلفة تتحسب بالج.م.</div>`:''}
       ${Math.abs(P.gap)>0.5? `<div style="font-size:12.5px;margin-top:8px;color:#b45309;font-weight:700">
         قيمة اللي وصل فعلاً <b>${fmt2(P.t.value)} $</b> — ${P.gap>0?'أكبر':'أقل'} من الفاتورة بـ <b>${fmt2(Math.abs(P.gap))} $</b>.
@@ -10268,8 +10269,8 @@ function gvOrderEditor(m){
     ${c.rows.length? c.rows.map(r=>`<div class="card" style="flex-wrap:wrap"><div class="info" style="flex-basis:100%"><div class="name" style="font-size:13px">${r.i+1}. ${esc(r.name)}</div>
         <div class="sub">${esc(r.code)} · ${r.pc||'—'} قطعة/كرتونة · ${fmt2(r.w)} كجم · ${r.p? fmt2(r.p)+' $':'<span style="color:var(--danger)">⚠️ بدون سعر</span>'}</div></div>
       ${gvShipBalLineHtml(r, r.qty)}
-      <input type="number" inputmode="numeric" placeholder="قطعة" value="${r.qty||''}" style="${qi}" onchange="gvQty(${r.i},'q',this.value)">
-      <input type="number" inputmode="decimal" placeholder="كرتونة" value="${r.qty&&r.pc? Math.round(r.cartons*100)/100 : ''}" style="${qi}" onchange="gvQty(${r.i},'c',this.value)">
+      <input type="text" inputmode="numeric" placeholder="قطعة" value="${r.qty||''}" style="${qi}" onchange="gvQty(${r.i},'q',this.value)">
+      <input type="text" inputmode="decimal" placeholder="كرتونة" value="${r.qty&&r.pc? Math.round(r.cartons*100)/100 : ''}" style="${qi}" onchange="gvQty(${r.i},'c',this.value)">
       <div class="sub" style="flex:1;min-width:120px">${fmt1(r.weight)} كجم · ${fmt2(r.value)} $${r.pc && r.qty && Math.abs(r.cartons-Math.round(r.cartons))>0.0001?' <span style="color:var(--danger)">⚠️ كرتونة مش كاملة</span>':''}</div>
       <button onclick="gvDelRow(${r.i})" style="border:none;background:none;color:var(--danger);font-size:16px">✕</button></div>`).join('')
       : `<div class="empty">الطلبية فاضية — دوس ➕ إضافة أصناف</div>`}
@@ -13194,7 +13195,7 @@ details.v12-period>summary::after,details.v12-extra>summary::after{content:none!
   }
 })();
 /* v16.74 — رقم النسخة في الهيدر بيتكتب من مكان واحد، مش بالإيد */
-const REPORTS_VER_TXT_ = '16.93';
+const REPORTS_VER_TXT_ = '16.94';
 (function(){ try{ var el=document.getElementById('verNum'); if(el) el.textContent = 'v' + REPORTS_VER_TXT_; }catch(e){} })();
 </script>
 <!-- ===== نهاية v446 ===== -->
