@@ -16136,19 +16136,17 @@ async function buildOrderSheetCanvas_(order, opts){
         const avail = targetH * 0.90 - headH - footH - theadH - 46;
         if(hItem > 0 && avail > hItem){
           const rowH = function(t){ return t === 'sec' ? hSec : (t === 'col' ? hCol : hItem); };
-          /* كام صف بيدخل في عمود واحد بالارتفاع الفعلي */
-          let rowsFit = 0, accFit = 0;
-          while(rowsFit < plan.length){
-            const h = rowH(plan[rowsFit].t);
-            if(accFit + h > avail) break;
-            accFit += h; rowsFit++;
-          }
-          const cap = Math.max(2, rowsFit * 2);          // صفحة = عمودين
-          const nPages = Math.max(1, Math.ceil(plan.length / cap));
+          /* v643: قاعدة القرشي — ٢٠ صنف في البلوك بالكتير، يعني ٤٠ في الصفحة */
+          const PER_PAGE = 40;
           const pages = [];
-          /* v640: تملية جشعة — العمود اليمين لآخر الورقة، والباقي في الشمال،
-             ولما الاتنين يتملوا نبدأ صفحة جديدة بنفس القاعدة. */
-          for(let i0 = 0; i0 < plan.length; i0 += cap) pages.push(plan.slice(i0, i0 + cap));
+          let cur = [], curItems = 0;
+          for(let i0 = 0; i0 < plan.length; i0++){
+            const en = plan[i0];
+            if(en.t === 'item' && curItems >= PER_PAGE){ pages.push(cur); cur = []; curItems = 0; }
+            cur.push(en);
+            if(en.t === 'item') curItems++;
+          }
+          if(cur.length) pages.push(cur);
           if(pages.length > 1){
             __pagesItems = pages.map(function(ents){
               const arr = [];
@@ -16210,13 +16208,19 @@ async function buildOrderSheetCanvas_(order, opts){
         const theadH = theadEl ? theadEl.getBoundingClientRect().height : 0;
         /* v642: الورقة كانت بتطلع أطول من A4 بحوالي ٨–١٠٪ — بنسيب هامش ١٠٪ */
         const avail = targetH * 0.90 - headH - footH - theadH - 46;
-        if(hItem > 0 && avail > hItem){
-          let acc = 0, cut = 0;
+        {
+          /* v643: قاعدة القرشي — ٢٠ صنف بالكتير في البلوك الواحد */
+          const PER_BLOCK = 20;
+          let cntIt = 0, cut = 0;
           for(let i = 0; i < plan.length; i++){
-            const h = plan[i].t === 'sec' ? hSec : (plan[i].t === 'col' ? hCol : hItem);
-            if(acc + h > avail) break;
-            acc += h; cut = i + 1;
+            if(plan[i].t === 'item'){
+              if(cntIt >= PER_BLOCK) break;
+              cntIt++;
+            }
+            cut = i + 1;
           }
+          /* ما نخلّيش عنوان لون/قطاع يتعلق لوحده في آخر عمود اليمين */
+          while(cut > 0 && cut < plan.length && plan[cut - 1].t !== 'item') cut--;
           if(cut > 0 && cut < plan.length){
             wrap.innerHTML = orderSheetHTML_(order, Object.assign({}, opts, { __splitIdx: cut }));
             pvcFixDom_(wrap);
