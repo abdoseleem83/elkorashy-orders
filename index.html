@@ -12584,7 +12584,9 @@ function invDiffOne_(diff, it){
 }
 function invDiffOneText_(diff, it){
   const d = invDiffOne_(diff, it);
-  return (Number(diff)<0?'−':'+') + invFmt_(d.v) + ' ' + d.word;
+  /* v622: عزل اتجاه حول الرقم بإشارته (نفس اللي في invSignedTag_) — من غير كده
+     الإشارة بتتقري في آخر الرقم («1−») بدل أوله («−1») جوه نص عربي. */
+  return '\u2066' + (Number(diff)<0?'−':'+') + invFmt_(d.v) + '\u2069' + ' ' + d.word;
 }
 /* ═══ v570: إشارة الفرق — الزيادة «+» أخضر والعجز «−» أحمر (طلب القرشي 2026-12-28) ═══
    نفس الشكل في الشاشة وفي التصدير (الصورة والـPDF)، والألوان غامقة كفاية إنها
