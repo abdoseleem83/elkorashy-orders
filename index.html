@@ -1285,9 +1285,11 @@ html[data-theme="dark"] .sh-colorpanel{background:linear-gradient(180deg,#F6FAFF
 }
 .shareicon{margin-right:auto;font-size:16.8px;}
 .gateskip{
-  background:none;border:none;color:#9FAAC0;font-size:13.4px;font-family:'Cairo',sans-serif;
-  text-decoration:underline;cursor:pointer;margin-top:26px;padding:6px;
+  background:transparent;border:1.6px solid rgba(255,255,255,.55);color:#EAF1FF;font-size:14.6px;font-weight:800;
+  font-family:'Cairo',sans-serif;border-radius:12px;cursor:pointer;margin-top:18px;padding:12px 22px;
+  min-width:230px;display:inline-flex;align-items:center;justify-content:center;gap:6px;
 }
+.gateskip:active{transform:scale(.98)}
 
 /* product tile ticks */
 
@@ -3461,7 +3463,7 @@ const state = {
   managePinError:'',      // ⚠️ الحقلين دول كانوا بيتستخدموا من غير ما يتعرّفوا هنا
   managePinChecking:false,
   showInstallBanner:false,
-  installGateBypassed:false,
+  installGateBypassed:(()=>{try{const t=Number(localStorage.getItem('installBypassAt_v1')||0); return !!t && (Date.now()-t) < 7*864e5;}catch(e){ return false; }})(),
 };
 
 let CATALOG = [];
@@ -14516,7 +14518,7 @@ function renderShortageView(){
 //   • الرقم السري بيتحقق منه السيرفر (adminLogin) — مفيش أي رقم متخزن في التطبيق
 //   • التقارير بتتحمّل عند الطلب بس (iframe) — فتح التطبيق ما بيتقلش
 // ═══════════════════════════════════════════════════════════════
-const REPORTS_VER_ = '16.89';   // v555: لازم يساوي REPORTS_VER_TXT_ في reports/index.html (مصدر واحد للنسخة)
+const REPORTS_VER_ = '16.91';   // v555: لازم يساوي REPORTS_VER_TXT_ في reports/index.html (مصدر واحد للنسخة)
 const REPORTS_CARDS_ = [
   { m:'sales',      name:'المبيعات',     icon:'repReceipt',   c:'#1E5FD0', bg:'rgba(30,95,208,.12)',  bd:'rgba(30,95,208,.30)' },
   { m:'warehouses', name:'المخازن',      icon:'repWarehouse', c:'#0E7C66', bg:'rgba(14,124,102,.12)', bd:'rgba(14,124,102,.30)' },
@@ -17724,6 +17726,15 @@ async function onActionInner(act, el){
       break;
     }
     case 'reports-close':{
+      // لو موديول تقارير مفتوح: «رجوع» يرجّع لقايمة الموديولات جوه التقارير بدل ما يخرج للهَب
+      try{
+        const rf = document.getElementById('repframe');
+        if(rf && rf.contentWindow && typeof rf.contentWindow.goHome === 'function'){
+          rf.contentWindow.goHome();
+          const tt = document.querySelector('.reptitle'); if(tt) tt.textContent = 'التقارير';
+          break;
+        }
+      }catch(e){}
       const hist = state.viewHistory || [];
       state.view = hist.length ? hist.pop() : 'ahub';
       if(state.view==='reports') state.view = 'ahub';
@@ -18054,7 +18065,7 @@ async function onActionInner(act, el){
     case 'refresh-orders': loadOrders(); showToast('جارٍ التحديث...'); break;
     case 'install-app': installApp(); break;
     case 'dismiss-install': dismissInstallBanner(); break;
-    case 'bypass-install': state.installGateBypassed = true; render(); try{ reapplyInvRestoreScroll_(); }catch(e){} break;
+    case 'bypass-install': state.installGateBypassed = true; try{ localStorage.setItem('installBypassAt_v1', String(Date.now())); }catch(e){} render(); try{ reapplyInvRestoreScroll_(); }catch(e){} break;
   }
 }
 
