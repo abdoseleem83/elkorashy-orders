@@ -3151,8 +3151,11 @@ function factorySheetPagePlans_(ord){
   const plans = [];
   sheetSendGroups_(ord).forEach(function(g){
     if(!g.items.length) return;
-    const twoUp = g.items.length > 16;
-    const per = twoUp ? 30 : 16;
+    /* v635 (اتفاق القرشي 2026-12-31): نسخة المصنع بتطلع ورقة لكل مجموعة —
+       كرافت ونيو ورقة، وكومبن واكسسوارات ورقة — والقطاعات والألوان متجمعة
+       جوه كل ورقة زي الورقة العادية. مفيش عمودين مخلوطين تاني. */
+    const twoUp = true;
+    const per = twoUp ? 40 : 16;   /* v644: ٢٠ في البلوك زي ورقة الموزع */
     const total = Math.ceil(g.items.length / per);
     for(let i0 = 0; i0 < g.items.length; i0 += per){
       const pi = Math.floor(i0 / per);
@@ -3160,7 +3163,7 @@ function factorySheetPagePlans_(ord){
         items: g.items.slice(i0, i0 + per),
         rowStart: i0,
         twoUp: twoUp,
-        width: twoUp ? 900 : 680,
+        width: twoUp ? 760 : 680,   /* v644: نفس مقاس ورقة الموزع */
         label: g.label + (total > 1 ? ' - صفحة ' + (pi + 1) + ' من ' + total : '')
       });
     }
@@ -3172,11 +3175,14 @@ async function factorySheetPdf_(ord, opts){
   const plans = factorySheetPagePlans_(ord);
   if(!plans.length) return null;
   const parts = [];
-  for(const pl of plans){
+  for(let _pi = 0; _pi < plans.length; _pi++){
+    const pl = plans[_pi];
     const cv = await buildOrderSheetCanvas_(ord, {
       items: pl.items, groupLabel: pl.label, rowStart: pl.rowStart,
-      scale: pl.items.length > 60 ? 1.5 : 2, fontScale: 1.3, width: pl.width,
-      factory: !!opts.factory, twoUp: pl.twoUp, fillPage: true
+      pageNo: _pi + 1, pageTotal: plans.length,
+      /* v644: نفس شكل ورقة الموزع — من غير تصغير */
+      width: pl.width,
+      factory: !!opts.factory, twoUp: pl.twoUp, fillPage: !pl.twoUp
     });
     if(!cv) continue;
     const mm0 = cv.height / (cv.width / 210);
@@ -3216,7 +3222,7 @@ async function ensurePdfFonts_(){
 }
 // بتحسب عدد الصفحات مقدمًا من ارتفاع الصورة، عشان نقدر نكتب "صفحة X من Y"
 // من غير ما نحتاج نلف على المستند مرتين.
-const APP_BUILD = 'v634';   // v627: استيراد المبيعات بيقرا السنة برقمين، والتراجع بيرجّع الأرشفة · v626: v626: كل خانات الأرقام في التقارير بتقبل العربي · v625: v625: جيفيز بيقبل الأرقام العربي وبينبّه للأصناف من غير سعر · v624: v624: خصم الطلبات من الرصيد مايخفيش باقي الأصناف · v623: v623: تعديل «تم الجرد» مايشيلش العلامة العشرية ومايرجعش بعد المزامنة · v616: المرتبات بتقبل الأرقام العربي · v615: v615: إجماليات نتيجة الجرد بعد التبديل · v614: v614: مقارنة المخازن بتعرض الصنف اللي أرصدته بتلغي بعضها · v613: v613: مرتجع بونص الموزعين بيتخصم حتى لو السطر من غير مبيعات · v612: v612: البونص مايقراش عمود الكمية على إنه قيمة · v611: v611: نسخة احتياطية فيها الجرد والنواقص · تعليم رقم الجرد المكرر · قفل «جرد جديد» القديم · v610: v610: فلتر واحد للطلبات · Excel حسب الفلتر · نص أرشيف الجرد · v609: v609: تحقق من حفظ النواقص · مهلة القراءة · أيقونة الأرشيف · استيراد بدون تاريخ · شريط الرجّع · v608: v607: رسائل طلب النواقص بقت بتقول الحقيقة (محفوظ في المعلّقة) · v606: v606: حماية أرقام الجرد من الضياع (مزامنة أثناء التأكيد · مساحة ممتلئة) · v605: v605: مهلة لطلبات السيرفر · v604: v604: المسودة بتحفظ المخزن والموزّع اللي الأدمن بيطلب باسمه · v603: v603: تعديل صنف في السلة مايمسحش وحدة تانية ومايضاعفش إكسسوارات الأبواب · v602: v602: شيل كود ميت (مسار ورقة الأدمن القديم ودوال مش مستعملة) · v601: v601: إصلاح أعطال المزامنة (مهلة، ختم الوقت، الفهرس، الكتابة أثناء المزامنة) · v600: v600 (بطلب القرشي 2026-12-30): الجرد بقى ليه رقم مسلسل وتاريخ — الرقم بيتاخد أول ما أول صنف يترحّل (أكبر رقم + ١، فمايتكررش بين الأجهزة) وبيفضل مع الجرد في شاشة النتيجة وقايمة الأرشيف وتفاصيل السجل ورأس ورقة التصدير (صورة/PDF/إكسل)، والجرد اللي لسه ماترحّلش بيقول «جرد جديد»؛ وتحت سطر الرقم شارة لكل قطاع بلوجوه: «تم جرد كرافت لاين — مطابق» أخضر، «عجز ٣ عود» أحمر، «زيادة ٢ عود» أزرق   // v599 (دفعة ٥ وختام مزامنة كل حاجة 2026-12-30، فوق v598): تفريغ المرتبات بقى بيتزامن — شاهد حذف صريح payDel_v1 (شهر/نصف/موظف/خانة بوقت) بيتطبق على أي نسخة جاية من السيرفر وقبل أي رفع، فالمفرّغ على جهاز مايرجعش من جهاز تاني، وأي تعديل بعد المسح بيحمي الصف. + قائمة الموزعين المخفيين في شاشة توزيع القطاعات (distBlkHide_v1) دخلت المزامنة + التقارير 16.81   // v598 (دفعة ٤ من مزامنة كل حاجة 2026-12-30، فوق v597): المرتبات — حذف الموظف بقى قرار صريح بيتزامن (شاهد empDel_v1) فمايرجعش من جهاز تاني، وحذف آخر موظف بقى يترفع فعلًا (كان بيتوقف كـ«قيمة فاضية» فيرجّع القايمة)، واستيراد شيت موظفين بيسجّل شواهد حذف للي اتشال + سطر «حجم الأرشيف» في أرشيف الجرد وفي ورقة المزامنة + التقارير 16.80. تفريغ المرتبات بين الأجهزة **مش** في الدفعة دي (اتأجل بقرار)   // v597 (بطلب القرشي 2026-12-30): ورقة الطلب بقت ورقة واحدة بدون أسعار — ١٥ صنف في العمود × عمودين = ٣٠ في صفحة A4، وتحتهم سطر الحمولة (إجمالي كرافت لاين / نيو لاين / كومبن) وإجمالي القيمة بدون الأصناف غير المتوفرة؛ اتشال اختيار «بسعر / بدون سعر» من شاشة النجاح ومودال بعد الحفظ، وزرار «تنزيل» بقى يطلّع نفس الورقة (صورة + PDF) بدون أسعار؛ غير المتوفر بيفضل أحمر ومستبعد من الإجمالي. الأسعار فضلت على الشاشة جوه التطبيق بس   // v596 (بطلب القرشي 2026-12-30): شريط «فيه تحديث جديد» بقى يتشال لحظة ما التطبيق يبقى على آخر إصدار — كان بيظهر لمجرد إن نسخة service worker اتثبتت من غير ما نقارنها بالنسخة اللي إحنا عليها، فكان بيفضل ظاهر بعد التحديث جنب رسالة «التحديث خلص»؛ دلوقتي بنقرا CACHE_VERSION من sw.js نفسه ولو مش أحدث من APP_BUILD الشريط بيتشال (hideUpdateBar360_ / verifyUpdBar580_)، وفينيش التحديث بيشيله فورًا   // v595 (دفعة ٣ من مزامنة كل حاجة 2026-12-30): أرشيف الجرد بقى ليه قاعدة دمج خاصة — سجل بالسجل، والأحدث بالتاريخ يكسب (قبل كده الدمج العام كان ممكن يكرر صفوف نفس السجل لو اتحدّث على جهازين) + علامة «النواقص اتبعتت» elk_shortageSent_<المخزن> دخلت المزامنة، فشارة «مستنية الإرسال» في الشاشة الرئيسية بقت واحدة على كل الأجهزة   // v594 (بطلب القرشي 2026-12-30): اسم الموزّع في كارت الطلب بيبان كامل — كان سطر واحد بـnowrap وmax-width 72% فكان بيتقطع بـ«...»؛ بقى بيلفّ سطرين كاملين، ولو الاسم أطول من كده بنصغّر خطه بالتدريج (لحد 11.5px) واسم المنطقة ينزل تحته عشان الاسم ياخد العرض كله (fitOrderNames_) — مفيش أي تغيير في باقي الشاشة (الكروت والأزرار والشريط السفلي والزرار العائم زي ما هما)   // v593 (بطلب القرشي 2026-12-30): المزامنة على مستوى التطبيق — محرك الجرد بقى شغّال من أي شاشة أدمن (مش شاشة الجرد بس)، ومحرك التقارير (٤١ مفتاح) بيتشغّل لوحده عند الحاجة (قراية فهرس السيرفر كل ٩٠ ثانية + إطار مزامنة مخفي بيفتح لو فيه جديد ويقفل لوحده) — والتبديلات _invSwaps_ دخلت المزامنة بقاعدة دمج بالـid وشاهد فك ربط (__del) عشان فك الربط يوصل كل الأجهزة ومايرجعش   // v592 (بطلب القرشي 2026-12-29): خلفية البند «غير متوفر» بقت حمرا فاتحة (#FBD9D9) في ورقة الطلب (صورة/PDF/معاينة) وفي قايمة الطلب على الشاشة، وفي ورقة الصنف للألوان غير المتوفرة — والكتابة سودة والشارة زي ما هي، وتناوب ألوان باقي الصفوف ماتغيّرش   // v591: تصفير كمية بند في «طلب النواقص» بقى حذف حقيقي معلَّم (shqTomb_) زي زر × — قبل كده حارس الرفع v538 كان بيرجّع البند للسيرفر وأي مزامنة ترجّع الرقم القديم للشاشة؛ + «تصفير» بقى بيسجل العلامات (كان الترتيب مقلوب فماكانش بيسجل حاجة)؛ + «تم» بعد الإرسال بيفضّي القايمة بعلامات حقيقية و clearedAt؛ + shqSave_ بيدمج مع نسخة القرص قبل الحفظ (نسخة الذاكرة القديمة كانت بتمسح اللي نزل من السيرفر)؛ + قاعدة «٥+ حذف» مابتحميش ضد حذف الجهاز نفسه   // v587: شريط بيانات الموزع في ورقة الطلب — اسم الموزع أكبر (١٩ بدل ١٢٫٥) وخانته أوسع (٣٢٪) فمايتقسمش على سطرين، وخلفية سنْدي بإطار ذهبي وراه زي كارت الموزع في الـPDF، وكل مقاسات الشريط على سلم الورقة (عناوين ١٢٫٥ · قيم ١٤ · الاسم ١٩)   // v584: زرار واحد «ضيف للسلة» تحت الشيت بيضيف كل الألوان اللي مكتوب لها كمية (شيلنا «ضيف» من كل سطر) + سطور مضغوطة سطرين وخط أكبر وشارة الحالة كاملة + إصلاح قطع السطر على ٣٦٠ — v582: سطر واحد مضغوط لكل لون متاح (لون · اسم · حالة · سعر · وحدة · − كمية + · «ضيف») من غير خطوة «اختار اللون» — v581: ورقة الصنف — الألوان غير المتوفرة بقت شريحة مضغوطة (علامة حمرا + سهم بيتقلب، فتح وقفل بحركة) بدل صفوف كبيرة، والكمية بتقبل كسر   // v580: التحديث بضغطة واحدة بيجيب آخر نسخة مهما كان عدد النسخ اللي نزلت — النسخة بتتأكد من GitHub API مش من كاش Pages اللي بيتجاهل «?_v=»، والسلة/الطلب المفتوح بيرجعوا لوحدهم بعد التحديث، والـSW مايرجّعش نسخة أقدم من اللي على الجهاز — v578: خانات الكميات بتقبل العلامة العشرية (162.4 · ٤٫٥) في الجرد والنواقص — v577: العجز والزيادة جنب بعض جوه كل مجموعة دايمًا + كل المجموعات ورا بعض من غير صفحة فاضية — v576: نتيجة الجرد ٤ أعمدة (شيلنا اللون) والعجز جنب الزيادة في نصين على ورقة التصدير لما العددين قريبين — v575: نتيجة الجرد من غير عمودَي «الوحدة» و«المجموعة» ومسافة صفوف أقل (ورقة A4 تشيل صفوف أكتر) — v574: سطر الإجمالي تحت زراير التصدير بقى سطر كامل لوحده بأجزاء معزولة (مايتفرقعش) — v573: الجرد بالوحدة الصغيرة بس — الكبيرة اتشالت من الشاشة والتصدير والإكسل والأرشيف والإجماليات، والفرق رقم واحد بإشارته ولونه — v572: المزامنة تبدأ لوحدها عند فتح الجرد/الرجوع للواجهة + شريط صادق + توحيد المخازن بالاسم — v570: الزيادة «+» أخضر والعجز «−» أحمر في نتيجة الجرد والتصدير — v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
+const APP_BUILD = 'v644';   // v627: استيراد المبيعات بيقرا السنة برقمين، والتراجع بيرجّع الأرشفة · v626: v626: كل خانات الأرقام في التقارير بتقبل العربي · v625: v625: جيفيز بيقبل الأرقام العربي وبينبّه للأصناف من غير سعر · v624: v624: خصم الطلبات من الرصيد مايخفيش باقي الأصناف · v623: v623: تعديل «تم الجرد» مايشيلش العلامة العشرية ومايرجعش بعد المزامنة · v616: المرتبات بتقبل الأرقام العربي · v615: v615: إجماليات نتيجة الجرد بعد التبديل · v614: v614: مقارنة المخازن بتعرض الصنف اللي أرصدته بتلغي بعضها · v613: v613: مرتجع بونص الموزعين بيتخصم حتى لو السطر من غير مبيعات · v612: v612: البونص مايقراش عمود الكمية على إنه قيمة · v611: v611: نسخة احتياطية فيها الجرد والنواقص · تعليم رقم الجرد المكرر · قفل «جرد جديد» القديم · v610: v610: فلتر واحد للطلبات · Excel حسب الفلتر · نص أرشيف الجرد · v609: v609: تحقق من حفظ النواقص · مهلة القراءة · أيقونة الأرشيف · استيراد بدون تاريخ · شريط الرجّع · v608: v607: رسائل طلب النواقص بقت بتقول الحقيقة (محفوظ في المعلّقة) · v606: v606: حماية أرقام الجرد من الضياع (مزامنة أثناء التأكيد · مساحة ممتلئة) · v605: v605: مهلة لطلبات السيرفر · v604: v604: المسودة بتحفظ المخزن والموزّع اللي الأدمن بيطلب باسمه · v603: v603: تعديل صنف في السلة مايمسحش وحدة تانية ومايضاعفش إكسسوارات الأبواب · v602: v602: شيل كود ميت (مسار ورقة الأدمن القديم ودوال مش مستعملة) · v601: v601: إصلاح أعطال المزامنة (مهلة، ختم الوقت، الفهرس، الكتابة أثناء المزامنة) · v600: v600 (بطلب القرشي 2026-12-30): الجرد بقى ليه رقم مسلسل وتاريخ — الرقم بيتاخد أول ما أول صنف يترحّل (أكبر رقم + ١، فمايتكررش بين الأجهزة) وبيفضل مع الجرد في شاشة النتيجة وقايمة الأرشيف وتفاصيل السجل ورأس ورقة التصدير (صورة/PDF/إكسل)، والجرد اللي لسه ماترحّلش بيقول «جرد جديد»؛ وتحت سطر الرقم شارة لكل قطاع بلوجوه: «تم جرد كرافت لاين — مطابق» أخضر، «عجز ٣ عود» أحمر، «زيادة ٢ عود» أزرق   // v599 (دفعة ٥ وختام مزامنة كل حاجة 2026-12-30، فوق v598): تفريغ المرتبات بقى بيتزامن — شاهد حذف صريح payDel_v1 (شهر/نصف/موظف/خانة بوقت) بيتطبق على أي نسخة جاية من السيرفر وقبل أي رفع، فالمفرّغ على جهاز مايرجعش من جهاز تاني، وأي تعديل بعد المسح بيحمي الصف. + قائمة الموزعين المخفيين في شاشة توزيع القطاعات (distBlkHide_v1) دخلت المزامنة + التقارير 16.81   // v598 (دفعة ٤ من مزامنة كل حاجة 2026-12-30، فوق v597): المرتبات — حذف الموظف بقى قرار صريح بيتزامن (شاهد empDel_v1) فمايرجعش من جهاز تاني، وحذف آخر موظف بقى يترفع فعلًا (كان بيتوقف كـ«قيمة فاضية» فيرجّع القايمة)، واستيراد شيت موظفين بيسجّل شواهد حذف للي اتشال + سطر «حجم الأرشيف» في أرشيف الجرد وفي ورقة المزامنة + التقارير 16.80. تفريغ المرتبات بين الأجهزة **مش** في الدفعة دي (اتأجل بقرار)   // v597 (بطلب القرشي 2026-12-30): ورقة الطلب بقت ورقة واحدة بدون أسعار — ١٥ صنف في العمود × عمودين = ٣٠ في صفحة A4، وتحتهم سطر الحمولة (إجمالي كرافت لاين / نيو لاين / كومبن) وإجمالي القيمة بدون الأصناف غير المتوفرة؛ اتشال اختيار «بسعر / بدون سعر» من شاشة النجاح ومودال بعد الحفظ، وزرار «تنزيل» بقى يطلّع نفس الورقة (صورة + PDF) بدون أسعار؛ غير المتوفر بيفضل أحمر ومستبعد من الإجمالي. الأسعار فضلت على الشاشة جوه التطبيق بس   // v596 (بطلب القرشي 2026-12-30): شريط «فيه تحديث جديد» بقى يتشال لحظة ما التطبيق يبقى على آخر إصدار — كان بيظهر لمجرد إن نسخة service worker اتثبتت من غير ما نقارنها بالنسخة اللي إحنا عليها، فكان بيفضل ظاهر بعد التحديث جنب رسالة «التحديث خلص»؛ دلوقتي بنقرا CACHE_VERSION من sw.js نفسه ولو مش أحدث من APP_BUILD الشريط بيتشال (hideUpdateBar360_ / verifyUpdBar580_)، وفينيش التحديث بيشيله فورًا   // v595 (دفعة ٣ من مزامنة كل حاجة 2026-12-30): أرشيف الجرد بقى ليه قاعدة دمج خاصة — سجل بالسجل، والأحدث بالتاريخ يكسب (قبل كده الدمج العام كان ممكن يكرر صفوف نفس السجل لو اتحدّث على جهازين) + علامة «النواقص اتبعتت» elk_shortageSent_<المخزن> دخلت المزامنة، فشارة «مستنية الإرسال» في الشاشة الرئيسية بقت واحدة على كل الأجهزة   // v594 (بطلب القرشي 2026-12-30): اسم الموزّع في كارت الطلب بيبان كامل — كان سطر واحد بـnowrap وmax-width 72% فكان بيتقطع بـ«...»؛ بقى بيلفّ سطرين كاملين، ولو الاسم أطول من كده بنصغّر خطه بالتدريج (لحد 11.5px) واسم المنطقة ينزل تحته عشان الاسم ياخد العرض كله (fitOrderNames_) — مفيش أي تغيير في باقي الشاشة (الكروت والأزرار والشريط السفلي والزرار العائم زي ما هما)   // v593 (بطلب القرشي 2026-12-30): المزامنة على مستوى التطبيق — محرك الجرد بقى شغّال من أي شاشة أدمن (مش شاشة الجرد بس)، ومحرك التقارير (٤١ مفتاح) بيتشغّل لوحده عند الحاجة (قراية فهرس السيرفر كل ٩٠ ثانية + إطار مزامنة مخفي بيفتح لو فيه جديد ويقفل لوحده) — والتبديلات _invSwaps_ دخلت المزامنة بقاعدة دمج بالـid وشاهد فك ربط (__del) عشان فك الربط يوصل كل الأجهزة ومايرجعش   // v592 (بطلب القرشي 2026-12-29): خلفية البند «غير متوفر» بقت حمرا فاتحة (#FBD9D9) في ورقة الطلب (صورة/PDF/معاينة) وفي قايمة الطلب على الشاشة، وفي ورقة الصنف للألوان غير المتوفرة — والكتابة سودة والشارة زي ما هي، وتناوب ألوان باقي الصفوف ماتغيّرش   // v591: تصفير كمية بند في «طلب النواقص» بقى حذف حقيقي معلَّم (shqTomb_) زي زر × — قبل كده حارس الرفع v538 كان بيرجّع البند للسيرفر وأي مزامنة ترجّع الرقم القديم للشاشة؛ + «تصفير» بقى بيسجل العلامات (كان الترتيب مقلوب فماكانش بيسجل حاجة)؛ + «تم» بعد الإرسال بيفضّي القايمة بعلامات حقيقية و clearedAt؛ + shqSave_ بيدمج مع نسخة القرص قبل الحفظ (نسخة الذاكرة القديمة كانت بتمسح اللي نزل من السيرفر)؛ + قاعدة «٥+ حذف» مابتحميش ضد حذف الجهاز نفسه   // v587: شريط بيانات الموزع في ورقة الطلب — اسم الموزع أكبر (١٩ بدل ١٢٫٥) وخانته أوسع (٣٢٪) فمايتقسمش على سطرين، وخلفية سنْدي بإطار ذهبي وراه زي كارت الموزع في الـPDF، وكل مقاسات الشريط على سلم الورقة (عناوين ١٢٫٥ · قيم ١٤ · الاسم ١٩)   // v584: زرار واحد «ضيف للسلة» تحت الشيت بيضيف كل الألوان اللي مكتوب لها كمية (شيلنا «ضيف» من كل سطر) + سطور مضغوطة سطرين وخط أكبر وشارة الحالة كاملة + إصلاح قطع السطر على ٣٦٠ — v582: سطر واحد مضغوط لكل لون متاح (لون · اسم · حالة · سعر · وحدة · − كمية + · «ضيف») من غير خطوة «اختار اللون» — v581: ورقة الصنف — الألوان غير المتوفرة بقت شريحة مضغوطة (علامة حمرا + سهم بيتقلب، فتح وقفل بحركة) بدل صفوف كبيرة، والكمية بتقبل كسر   // v580: التحديث بضغطة واحدة بيجيب آخر نسخة مهما كان عدد النسخ اللي نزلت — النسخة بتتأكد من GitHub API مش من كاش Pages اللي بيتجاهل «?_v=»، والسلة/الطلب المفتوح بيرجعوا لوحدهم بعد التحديث، والـSW مايرجّعش نسخة أقدم من اللي على الجهاز — v578: خانات الكميات بتقبل العلامة العشرية (162.4 · ٤٫٥) في الجرد والنواقص — v577: العجز والزيادة جنب بعض جوه كل مجموعة دايمًا + كل المجموعات ورا بعض من غير صفحة فاضية — v576: نتيجة الجرد ٤ أعمدة (شيلنا اللون) والعجز جنب الزيادة في نصين على ورقة التصدير لما العددين قريبين — v575: نتيجة الجرد من غير عمودَي «الوحدة» و«المجموعة» ومسافة صفوف أقل (ورقة A4 تشيل صفوف أكتر) — v574: سطر الإجمالي تحت زراير التصدير بقى سطر كامل لوحده بأجزاء معزولة (مايتفرقعش) — v573: الجرد بالوحدة الصغيرة بس — الكبيرة اتشالت من الشاشة والتصدير والإكسل والأرشيف والإجماليات، والفرق رقم واحد بإشارته ولونه — v572: المزامنة تبدأ لوحدها عند فتح الجرد/الرجوع للواجهة + شريط صادق + توحيد المخازن بالاسم — v570: الزيادة «+» أخضر والعجز «−» أحمر في نتيجة الجرد والتصدير — v568: الكتابة في الجرد مابتطيرش من الخانة (مفيش إعادة رسم في الخلفية وهو بيكتب) — v562: شاشة «أرشيف الطلبات» في الإدارة + حماية من الطلبات المكررة + شارة «معدّل من #» + مهلة الحذف التلقائي ٢٤ ساعة
 const DEBUG_ = false;
 function logErr_(label, e){ if(!DEBUG_) return; try{ console.error(label, e); }catch(_){ } }
 /* v516: تعطيل نهائي لبلوك «تنضيف قايمة العملاء» القديم (custCleanupV152_).
@@ -6755,7 +6761,9 @@ function fmtQty_(v){
   return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0+$/,'').replace(/[.]$/,'');
 }
 function rollsForItem_(it){
-  const u = String(it.unitType||'').trim();
+  /* v637: الكتالوج بيكتب «لفه» بالهاء والكود كان بيقارن بـ«لفة» — أي صنف بالهاء
+     كان بيقع بره حساب اللفات ويتعدّ في «أخرى». بنوحّد آخر الحرف قبل المقارنة. */
+  const u = String(it.unitType||'').trim().replace(/[هة]$/, 'ة');
   const cat = findCatalogItem(it.main, it.product, it.color);
   const content = Number(cat && cat.unit) || 1;
   const q = Number(it.qty) || 0;
@@ -13213,7 +13221,7 @@ async function invExportPdf_(){ try{ if(!invArchiveViewRec_()){ const _w = invWh
         }catch(e){}
       }
       cx.drawImage(doc.canvas, 0, -Math.round(y0*SC) + addHead);
-      /* v634: JPEG 0.95 مش PNG — نفس دقة ٢٫٦× بس حجم الملف يفضل معقول (PNG طلع ٢٦ ميجا لصفحتين). */
+      /* v634: JPEG 0.95 مش PNG — نفس دقة ٢٫٦× بس حجم الملف يفضل معقول. */
       const img = tmp.toDataURL('image/jpeg', 0.95);
       if(!i) firstUrl = tmp.toDataURL('image/png');
       if(i) pdf.addPage();
@@ -15617,7 +15625,7 @@ function loadSummaryHtml_(order, list, tight){
     + (ls.total > 0 ? chip('إجمالي التحميل', fmtQty_(ls.total) + ' لفة', true) : '')
     + unitChips
     + chip('عدد الأصناف', ls.items)
-    + (ls.otherCount ? chip('أخرى', ls.otherCount + ' صنف') : '')
+    + (ls.otherCount ? chip('أخرى', arPlural_(ls.otherCount, ['صنف واحد','صنفين','أصناف','صنف'])) : '')
     + '</div>';
 }
 /* v633 (طلب القرشي): عدّ الأصناف والوحدات بصيغة عربية صح —
@@ -15628,6 +15636,98 @@ function arPlural_(n, forms){
   if(v === 2) return forms[1];
   if(v >= 3 && v <= 10) return v + ' ' + forms[2];
   return v + ' ' + forms[3];
+}
+
+/* ═══ v637 (طلب القرشي 2026-12-31): هيدر وذيل ورقة الطلب زي ورقة الطلب ١٩٠ ═══
+   الهيدر: بوكس رقم الطلب/التاريخ/الصفحة على الشمال + اللوجو في بوكس أبيض في النص
+   + شريط «طلب شراء من مخزن …» + كارت بيانات كحلي بخمس خانات.
+   الذيل: صندوق الحمولة بشرائح كرافت/نيو/كومبن + إجمالي الحمولة، وتحته شريط كحلي
+   بإجمالي القيمة بدون الغير متوفر ومكتوب بالعربي. */
+function sheetHdrFooter_(order, opts, dateStr, items){
+  opts = opts || {};
+  const ph = orderPhones_(order);
+  const wh = asText(order.warehouse) || '';
+  const no = orderNoDisplay_(order);
+  const pNo = Math.max(1, Number(opts.pageNo) || 1);
+  const pTot = Math.max(pNo, Number(opts.pageTotal) || 1);
+  /* v637: التاريخ في الهيدر بصيغة ورقة ١٩٠ — «31 ديسمبر 2026 · 07:08 م» */
+  let hdrDate_ = dateStr;
+  try{
+    const d0 = new Date(order.ts);
+    if(isFinite(d0.getTime())){
+      hdrDate_ = d0.toLocaleDateString('ar-EG-u-nu-latn', { day:'2-digit', month:'long', year:'numeric' })
+        + ' · ' + d0.toLocaleTimeString('ar-EG-u-nu-latn', { hour:'2-digit', minute:'2-digit' });
+    }
+  }catch(e){}
+  const NAVY1 = '#1E6FB8', NAVY2 = '#0B4E8C', DARK1 = '#123A63', DARK2 = '#0B2A4A';
+  const cell = function(label, val, flex){
+    return '<div style="flex:' + flex + ' 1 0;min-width:0;background:linear-gradient(180deg,' + NAVY1 + ',' + NAVY2 + ');color:#fff;padding:8px 9px;text-align:center;">'
+      + '<div style="font-size:11.4px;font-weight:700;color:#CFE2F4;">' + label + '</div>'
+      + '<div style="font-size:14.2px;font-weight:800;margin-top:3px;line-height:1.3;overflow-wrap:anywhere;">' + val + '</div>'
+      + '</div>';
+  };
+  const header = '<div data-sheet-part="head" style="position:relative;padding-top:2px;">'
+    + '<div style="position:absolute;inset-inline-start:0;top:0;border:1px solid #C9D6E3;border-radius:10px;padding:7px 12px;background:#F7FBFE;min-width:132px;">'
+    +   '<div style="font-size:13px;font-weight:800;color:#0F1F38;">طلب رقم <b>' + esc(no) + '</b></div>'
+    +   '<div style="font-size:12.4px;font-weight:700;color:#0F1F38;margin-top:2px;">' + esc(hdrDate_) + '</div>'
+    +   '<div style="font-size:12px;font-weight:800;color:#1080C0;margin-top:2px;">صفحة \u2066' + pNo + ' / ' + pTot + '\u2069</div>'
+    + '</div>'
+    + '<div style="display:flex;justify-content:center;">'
+    +   '<div style="border:2px solid #0B3F6B;border-radius:8px;padding:5px 10px;background:#fff;">'
+    +     '<img src="' + logoSrc_() + '" style="height:54px;width:auto;display:block;">'
+    +   '</div>'
+    + '</div>'
+    + '<div style="margin:10px auto 0;max-width:76%;background:linear-gradient(180deg,' + NAVY1 + ',' + NAVY2 + ');color:#fff;border-radius:10px;padding:8px 18px;text-align:center;font-weight:800;font-size:16.4px;">'
+    +   'طلب شراء من مخزن ' + esc(wh || '—')
+    + '</div>'
+    + '<div style="height:3px;background:#1080C0;margin:10px 0 0;"></div>'
+    + '<div style="display:flex;gap:2px;margin-top:9px;border-radius:10px;overflow:hidden;">'
+    +   cell('الموزع', esc(order.distName || '—'), 2.2)
+    +   cell('المنطقة', esc(order.distRegion || '—'), 1.3)
+    +   cell('الهاتف', ph ? '<span dir="ltr" style="unicode-bidi:isolate;">' + esc(ph.local) + '</span>' : '—', 1.2)
+    +   cell('المخزن', esc(wh || '—'), 1)
+    +   cell('التاريخ', esc(hdrDate_), 1.4)
+    + '</div>'
+    + '</div>';
+  /* v642: ورقة المصنع = مجموعة واحدة، فالحمولة بتاعتها هي حمولة المجموعة.
+     ورقة الموزع = الطلب كله. */
+  const allItems_ = (opts.factory && items && items.length) ? items : ((order && order.items && order.items.length) ? order.items : items);
+  const ls = loadSummary_(order, allItems_);
+  const chip = function(label, logo, val){
+    return '<span style="display:inline-flex;align-items:center;gap:6px;border:1px solid #DCE4EC;background:#F7FAFD;border-radius:999px;padding:5px 11px;font-size:12.4px;font-weight:800;color:#0F1F38;">'
+      + (logo ? '<img src="' + logo + '" alt="" style="height:15px;width:auto;max-width:60px;object-fit:contain;">' : '')
+      + (label ? '<span style="color:#5A6B7D;font-weight:700;">' + label + ':</span> ' : '')
+      + '<span style="direction:ltr;unicode-bidi:isolate;">' + val + '</span></span>';
+  };
+  const totalRolls = fmtQty_(ls.total);
+  const value = Math.round((Number(invTotalSafe_(order, allItems_)) || 0) * 100) / 100;
+  const footer = '<div data-sheet-part="foot" style="margin-top:12px;border:1px solid #DCE4EC;border-radius:10px;padding:9px 12px;background:#fff;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">'
+    + '<span style="font-weight:800;font-size:13.6px;color:#0F1F38;">الحمولة:</span>'
+    + (ls.kraft > 0 ? chip('', 'img/kraft.png', fmtQty_(ls.kraft) + ' لفة') : '')
+    + (ls.newline > 0 ? chip('', 'img/newline.png', fmtQty_(ls.newline) + ' لفة') : '')
+    + (ls.combin > 0 ? chip('', 'img/kompen.png', fmtQty_(ls.combin) + ' لفة') : '')
+    + '<span style="margin-inline-start:auto;background:' + NAVY2 + ';color:#fff;border-radius:999px;padding:6px 15px;font-weight:800;font-size:13px;">إجمالي الحمولة: ' + totalRolls + ' لفة</span>'
+    + '</div>'
+    + (opts.factory ? '' : '<div style="margin-top:9px;background:linear-gradient(180deg,' + DARK1 + ',' + DARK2 + ');color:#fff;border-radius:12px;padding:11px 16px;">'
+    +   '<div style="display:flex;justify-content:space-between;align-items:center;gap:14px;">'
+    +     '<span style="font-weight:800;font-size:13.6px;">إجمالي القيمة بدون الغير متوفر</span>'
+    +     '<span style="font-weight:800;font-size:19px;direction:ltr;unicode-bidi:isolate;white-space:nowrap;">' + fmtMoney_(value) + ' ج.م</span>'
+    +   '</div>'
+    +   '<div style="margin-top:5px;font-size:12px;color:#DCE9F5;line-height:1.5;">' + esc(egpInWords597_(value)) + '</div>'
+    + '</div>');
+  return { header: header, footer: footer };
+}
+function invTotalSafe_(order, items){
+  try{
+    const list = items || (order && order.items) || [];
+    let t = 0;
+    list.forEach(function(it){
+      if(typeof isItemUnavailableForOrder_ === 'function' && isItemUnavailableForOrder_(it, order)) return;
+      const v = storedLineTotal_(it);
+      if(v != null) t += Number(v) || 0;
+    });
+    return t;
+  }catch(e){ return 0; }
 }
 function orderSheetHTMLRaw_(order, opts){
   opts = opts || {};
@@ -15683,9 +15783,11 @@ function orderSheetHTMLRaw_(order, opts){
   // ⚡ v558: نسخة المصنع اللي بتطلع من داخل الإدارة ميبانش فيها «غير متوفر» خالص
   // (لا شارة ولا نص). الشارة بتفضل في نسخة الموزع اللي بتطلع من عنده (factory=false).
   const showUnavail_ = !opts.factory;
-  const TWO_UP = !!opts.twoUp;   // معاينة: الجدول بلوكين جنب بعض (٤ + ٤ أعمدة)
+  /* v636 (طلب القرشي 2026-12-31): الورقة بقت بلوكين أعمدة جنب بعض في كل الأحوال —
+     خمسة أعمدة لكل بلوك: مسلسل · الصنف · اللون · الكمية · الوحدة. */
+  const TWO_UP = opts.twoUp !== false;
   const TWO_UP_PER_BLOCK = 15;   // قاعدة القرشي: ١٥ صنف في كل نص = ٣٠ في الصفحة
-  const COLS = TWO_UP ? 3 : (showPrice ? 6 : 4);
+  const COLS = TWO_UP ? 5 : (showPrice ? 6 : 4);
   const invTotal = items.reduce(function(t, it){ return t + (storedLineTotal_(it) || 0); }, 0);
   let rowNo = Number(opts.rowStart) || 0;
   let rodRows = 0;
@@ -15741,7 +15843,22 @@ function orderSheetHTMLRaw_(order, opts){
       });
     });
   });
-  // ═══ بلوكين × ٤ أعمدة (الصنف · اللون · الكمية · الوحدة) ═══
+  // ═══ بلوكين × ٥ أعمدة (مسلسل · الصنف · اللون · الكمية · الوحدة) ═══
+  /* v636: اللون بقى في عمود لوحده — فبنشيله من آخر اسم الصنف عشان مايتكررش */
+  const twoUpNameNoColor_ = function(nm, col){
+    const c = asText(col).trim();
+    const s0 = String(nm == null ? '' : nm);
+    if(!c || c === '—') return s0;
+    try{
+      const esc_ = c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      let out = s0;
+      try{ out = out.replace(new RegExp('\\s*[-–—]\\s*' + esc_, 'g'), ' '); }catch(e){}
+      try{ out = out.replace(new RegExp(esc_, 'g'), ' '); }catch(e){}
+      out = out.replace(/\s{2,}/g, ' ').replace(/\s*[-–—]\s*$/, '').trim();
+      return out || s0;
+    }catch(e){ return s0; }
+  };
+  let twoUpNo_ = Number(opts.rowStart) || 0;
   const twoUpCells_ = function(e){
     const it = e.it;
     rowNo++;
@@ -15750,12 +15867,18 @@ function orderSheetHTMLRaw_(order, opts){
     const un_ = showUnavail_ && isItemUnavailableForOrder_(it, order);
     const tdr = isRod ? td + 'background:#FFF0C2;' : (un_ ? td + 'background:' + SHEET_UNAVAIL_BG_ + ';' : td);
     const shape = rowShapePdf_(it);
-    return '<tr' + (isRod ? ' style="background:#FFF0C2;"' : (un_ ? ' style="background:' + SHEET_UNAVAIL_BG_ + ';"' : '')) + '>'
+    /* v636: اللون بقى في عمود لوحده بلونه المقروء — فمش بنكرره جوه اسم الصنف */
+    const _col = asText(it.color).trim();
+    const _colCell = (_col && _col !== '—')
+      ? '<span style="font-weight:900;color:' + colorInk_(_col) + ';">' + esc(_col) + '</span>'
+      : '<span style="color:#9AA7B4;">—</span>';
+    return '<tr data-r="item"' + (isRod ? ' style="background:#FFF0C2;"' : (un_ ? ' style="background:' + SHEET_UNAVAIL_BG_ + ';"' : '')) + '>'
+      + '<td style="' + tdr + ';font-weight:800;font-size:12.2px;text-align:center;">' + esc(String(++twoUpNo_)) + '</td>'
       + '<td style="' + tdr + ';text-align:right;padding:' + P_CELL_ + ';font-weight:800;font-size:12.6px;line-height:1.35;white-space:normal;overflow-wrap:anywhere;word-break:break-word;letter-spacing:normal;word-spacing:normal;">'
-      +   (shape || '') + sheetColorWordsHtml_(mergedProductName_(it.product))
-      +   (asText(it.color).trim() && asText(it.color).trim() !== '—' ? ' — ' + sheetColorWordsHtml_(it.color) : '')
+      +   (shape || '') + sheetColorWordsHtml_(twoUpNameNoColor_(mergedProductName_(it.product), it.color))
       +   (un_ ? ' <span style="margin-right:2px;">' + unavailBadgeHTML_('', 0.7) + '</span>' : '')
       + '</td>'
+      + '<td style="' + tdr + ';font-size:12.4px;text-align:center;">' + _colCell + '</td>'
       + '<td style="' + tdr + ';font-weight:900;font-size:13px;">' + esc(it.qty) + '</td>'
       + '<td style="' + tdr + ';font-weight:700;font-size:12.4px;">' + esc(orderUnitLabel_(it)) + '</td>'
       + '</tr>';
@@ -15771,58 +15894,87 @@ function orderSheetHTMLRaw_(order, opts){
     });
     return list;
   })();
-  const twoUpBlock_ = function(list){
-    if(!list.length) return '';
-    let html = '', i = 0;
-    while(i < list.length){
-      const main = list[i].main;
-      let j0 = i;
-      while(j0 < list.length && list[j0].main === main) j0++;
-      const secItems = list.slice(i, j0);
-      const multiColor = secItems.some(function(e){ return e.multiColor; });
-      const thm = sheetSectorTheme_(main);
-      const firstCol = asText(secItems[0].color).trim();
-      const onlyCol = secItems.every(function(e){ return asText(e.color).trim() === firstCol; }) ? firstCol : '';
-      const onlyColTxt = (onlyCol && onlyCol !== '—') ? ' · ' + onlyCol : '';
-      const units = secItems.reduce(function(t,e){ return t + (Number(e.it.qty)||0); }, 0);
-      html += '<tr><td colspan="4" style="border:1px solid #DCE4EC;border-right:8px solid ' + thm.bar + ';background:' + thm.sec + ';padding:4px 7px;text-align:right;font-size:12.8px;font-weight:800;line-height:1.35;color:' + thm.txt + ';">'
-        + esc(main + onlyColTxt)
-        + ' <span style="color:#6B7A8C;font-weight:800;font-size:11.2px;">· ' + arPlural_(secItems.length, ['صنف واحد','صنفين','أصناف','صنف']) + ' · ' + arPlural_(units, ['وحدة واحدة','وحدتين','وحدات','وحدة']) + '</span></td></tr>';
-      let k = 0;
-      while(k < secItems.length){
-        const color = asText(secItems[k].color).trim();
-        let k2 = k;
-        while(k2 < secItems.length && asText(secItems[k2].color).trim() === color) k2++;
-        const grpItems = secItems.slice(k, k2);
-        if(multiColor){
-          const hasColor = color && color !== '—';
-          const gUnits = grpItems.reduce(function(t,e){ return t + (Number(e.it.qty)||0); }, 0);
-          html += '<tr><td colspan="3" style="border:1px solid #DCE4EC;border-top:2px solid ' + thm.bar + ';border-right:8px solid ' + thm.bar + ';background:' + thm.sub + ';padding:3px 7px;text-align:right;font-size:12.4px;font-weight:800;line-height:1.3;color:' + thm.txt + ';">'
-            + sheetColorChip_(hasColor ? color : '') + esc(sheetSectorShort_(main) + (hasColor ? ' ' + color : ''))
-            + ' <span style="color:#6B7A8C;font-weight:800;font-size:11px;">· ' + arPlural_(grpItems.length, ['صنف واحد','صنفين','أصناف','صنف']) + ' · ' + arPlural_(gUnits, ['وحدة واحدة','وحدتين','وحدات','وحدة']) + '</span></td></tr>';
-        }
-        grpItems.forEach(function(e){ html += twoUpCells_(e); });
-        k = k2;
+  /* v638 (طلب القرشي 2026-12-31): البلوكين بنفس الارتفاع — بنقسّم على عدد الصفوف
+     (عناوين القطاعات والألوان بتحسب صف)، فالنص اليمين والنص الشمال بيخلصوا مع بعض.
+     وممنوع عنوان قطاع/لون يفضل لوحده في آخر نص من غير ولا صف تحته. */
+  const twoUpPlan_ = (function(){
+    const out = [];
+    sections.forEach(function(sec){
+      const secGs = sec.groups || [{ color: '', rows: sec.rows }];
+      const multiColor = secGs.length > 1;
+      const secItems = [];
+      secGs.forEach(function(g){
+        g.rows.forEach(function(it){ secItems.push({ it: it, main: sec.main, color: g.color, multiColor: multiColor }); });
+      });
+      out.push({ t: 'sec', main: sec.main, items: secItems });
+      secGs.forEach(function(g){
+        const cells = g.rows.map(function(it){ return { it: it, main: sec.main, color: g.color, multiColor: multiColor }; });
+        if(multiColor) out.push({ t: 'col', main: sec.main, color: g.color, items: cells });
+        cells.forEach(function(e){ out.push({ t: 'item', e: e }); });
+      });
+    });
+    try{ window.__lastTwoUpPlan = out; }catch(e){}
+    return out;
+  })();
+  const twoUpBlock_ = function(entries){
+    if(!entries.length) return '';
+    let html = '';
+    entries.forEach(function(en){
+      if(en.t === 'sec'){
+        const secItems = en.items;
+        const thm = sheetSectorTheme_(en.main);
+        const firstCol = asText((secItems[0] || {}).color).trim();
+        const onlyCol = secItems.length && secItems.every(function(e){ return asText(e.color).trim() === firstCol; }) ? firstCol : '';
+        const onlyColTxt = (onlyCol && onlyCol !== '—') ? ' · ' + onlyCol : '';
+        const units = secItems.reduce(function(t,e){ return t + (Number(e.it.qty)||0); }, 0);
+        html += '<tr data-r="sec"><td colspan="5" style="border:1px solid #DCE4EC;border-right:8px solid ' + thm.bar + ';background:' + thm.sec + ';padding:4px 7px;text-align:right;font-size:12.8px;font-weight:800;line-height:1.35;color:' + thm.txt + ';">'
+          + esc(en.main + onlyColTxt)
+          + ' <span style="color:#6B7A8C;font-weight:800;font-size:11.2px;">· ' + arPlural_(secItems.length, ['صنف واحد','صنفين','أصناف','صنف']) + ' · ' + arPlural_(units, ['وحدة واحدة','وحدتين','وحدات','وحدة']) + '</span></td></tr>';
+        return;
       }
-      i = j0;
-    }
+      if(en.t === 'col'){
+        const thm = sheetSectorTheme_(en.main);
+        const hasColor = en.color && en.color !== '—';
+        const gUnits = en.items.reduce(function(t,e){ return t + (Number(e.it.qty)||0); }, 0);
+        html += '<tr data-r="col"><td colspan="5" style="border:1px solid #DCE4EC;border-top:2px solid ' + thm.bar + ';border-right:8px solid ' + thm.bar + ';background:' + thm.sub + ';padding:3px 7px;text-align:right;font-size:12.4px;font-weight:800;line-height:1.3;color:' + thm.txt + ';">'
+          + sheetColorChip_(hasColor ? en.color : '') + esc(sheetSectorShort_(en.main) + (hasColor ? ' ' + en.color : ''))
+          + ' <span style="color:#6B7A8C;font-weight:800;font-size:11px;">· ' + arPlural_(en.items.length, ['صنف واحد','صنفين','أصناف','صنف']) + ' · ' + arPlural_(gUnits, ['وحدة واحدة','وحدتين','وحدات','وحدة']) + '</span></td></tr>';
+        return;
+      }
+      html += twoUpCells_(en.e);
+    });
     return html;
   };
   const twoUpHtml_ = function(){
-    const total = twoUpFlat_.length;
-    // أول نص ١٥ صنف، والباقي في التاني. لو الصفحة كلها ≤١٥ (صفحة تكميلية)
-    // بنقسمها نص/نص عشان الشكل يفضل بلوكين زي باقي الصفحات.
-    const cut = total > TWO_UP_PER_BLOCK ? TWO_UP_PER_BLOCK : Math.ceil(total / 2);
-    const A = twoUpFlat_.slice(0, cut), B = twoUpFlat_.slice(cut);
+    const total = twoUpPlan_.length;
+    /* نصّين بالظبط على قد بعض بعدد الصفوف، وآخر صف في اليمين لازم يكون صنف
+       (مش عنوان) — العنوان بينزل مع أول صف بتاعه في الشمال. */
+    let cut = Math.ceil(total / 2);
+    if(opts.__splitIdx != null){ cut = Math.max(0, Math.min(total, Number(opts.__splitIdx) || 0)); }
+    else { while(cut > 0 && twoUpPlan_[cut - 1] && twoUpPlan_[cut - 1].t !== 'item') cut--; }
+    if(cut < 1) cut = Math.min(total, Math.ceil(total / 2));
+    const A = twoUpPlan_.slice(0, cut);
+    let B = twoUpPlan_.slice(cut);
+    /* لو القطع وقع جوه مجموعة لون، بنكرر عنوان اللون فوق النص الشمال
+       عشان اللي بيقرا يعرف هو فين. */
+    if(B.length && B[0].t === 'item'){
+      const e0 = B[0].e;
+      const rep = (e0.multiColor && e0.color)
+        ? { t:'col', main:e0.main, color:e0.color, items: B.filter(function(x){ return x.t === 'item' && x.e.main === e0.main && asText(x.e.color).trim() === asText(e0.color).trim(); }).map(function(x){ return x.e; }) }
+        : { t:'sec', main:e0.main, items: B.filter(function(x){ return x.t === 'item' && x.e.main === e0.main; }).map(function(x){ return x.e; }) };
+      B = [rep].concat(B);
+    }
     const tbl = function(blk){
       return '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">'
         + '<thead><tr>'
-        + '<th style="' + th + '">الصنف</th>'
-        + '<th style="' + th + 'width:56px;">الكمية</th>'
-        + '<th style="' + th + 'width:58px;">الوحدة</th>'
+        + '<th style="' + th + 'width:28px;">م</th>'
+        + '<th style="' + th + 'white-space:normal;">الصنف</th>'
+        + '<th style="' + th + 'width:56px;white-space:normal;">اللون</th>'
+        + '<th style="' + th + 'width:46px;white-space:normal;">الكمية</th>'
+        + '<th style="' + th + 'width:50px;white-space:normal;">الوحدة</th>'
         + '</tr></thead><tbody>' + twoUpBlock_(blk) + '</tbody></table>';
     };
-    if(!B.length) return tbl(A);   // مفيش نص تاني: الجدول ياخد العرض كله
+    if(!B.length) return tbl(A);
     return '<div style="display:flex;align-items:flex-start;">'
       + '<div style="flex:1 1 0;min-width:0;">' + tbl(A) + '</div>'
       + '<div style="flex:0 0 2px;align-self:stretch;background:#94A3B8;margin:0 6px;border-radius:2px;"></div>'
@@ -15851,32 +16003,11 @@ function orderSheetHTMLRaw_(order, opts){
       + '<div style="font-size:' + _size + 'px;font-weight:800;color:#002050;margin-top:' + (TIGHT_ ? 1 : 2) + 'px;line-height:1.35;overflow-wrap:anywhere;">' + val + '</div></div>';
   };
   const totalUnits = items.reduce(function(t,it){ return t + (Number(it.qty)||0); }, 0);
+  const _hf = sheetHdrFooter_(order, opts, dateStr, items);
   return ''
     + '<div style="padding:' + (TIGHT_ ? '14px 22px 16px' : '20px 30px 24px') + ';">'
-    + '<div style="display:flex;align-items:center;gap:' + (TIGHT_ ? 9 : 12) + 'px;border-bottom:' + (TIGHT_ ? '2.5px' : '3px') + ' solid #1080C0;padding-bottom:' + (TIGHT_ ? 7 : 10) + 'px;margin-bottom:' + (TIGHT_ ? 8 : 10) + 'px;">'
-    +   '<img src="' + logoSrc_() + '" style="width:' + (TIGHT_ ? 46 : 54) + 'px;height:' + (TIGHT_ ? 46 : 54) + 'px;border-radius:' + (TIGHT_ ? 8 : 10) + 'px;object-fit:contain;background:#fff;border:1px solid #DCE4EC;padding:4px;">'
-    +   '<div style="flex:1;">'
-    +     '<div style="font-size:' + (TIGHT_ ? '19.5px' : '21px') + ';font-weight:800;color:#002050;">طلب #' + esc(orderNoDisplay_(order))
-    +       (groupLabel ? ' <span style="font-size:' + (TIGHT_ ? '13.6px' : '14.6px') + ';color:#1080C0;font-weight:700;">· ' + esc(groupLabel) + '</span>' : '')
-    +       (opts.preview ? ' <span style="font-size:12px;font-weight:800;color:#8A5A00;background:#FFF0C2;border:1px solid #E5CD85;border-radius:6px;padding:2px 7px;vertical-align:middle;">معاينة</span>' : '')
-    +     '</div>'
-    +     '<div style="font-size:' + (TIGHT_ ? '14.2px' : '15.2px') + ';font-weight:800;color:#33475B;margin-top:' + (TIGHT_ ? 2 : 3) + 'px;">' + esc(order.warehouse ? 'مخزن ' + asText(order.warehouse) : '') + '</div>'
-    +   '</div>'
-    +   '<div style="text-align:left;">'
-    +     '<div style="font-size:' + (TIGHT_ ? '12.4px' : '13px') + ';font-weight:700;color:#5A6B7D;">' + esc(dateStr) + '</div>'
-    // v377: في المعاينة بس سطر الحالة بيبقى محايد «لم يُرسل بعد — معاينة».
-    // «تم استلام الطلب» بالأزرق في معاينة طلب لسه ما اتبعتش = تضليل صريح.
-    +     (opts.preview
-            ? '<div style="font-size:13.4px;color:#6B7A8C;font-weight:800;margin-top:3px;">لم يُرسل بعد — معاينة</div>'
-            : '<div style="font-size:13.4px;color:#1080C0;font-weight:800;margin-top:3px;">' + esc(si.label) + '</div>')
-    +   '</div>'
-    + '</div>'
+    + _hf.header
     + (opts.factory ? '<div style="margin:0 0 ' + (TIGHT_ ? 8 : 12) + 'px;padding:' + (TIGHT_ ? '5px 10px' : '8px 12px') + ';border:1.5px solid #E5CD85;border-radius:' + (TIGHT_ ? 7 : 9) + 'px;background:#FFF9E8;font-size:' + (TIGHT_ ? '12.4px' : '13px') + ';font-weight:800;color:#5A4A16;text-align:center;">نسخة المصنع — بدون أسعار</div>' : '')
-    + '<div style="display:flex;gap:' + (TIGHT_ ? 8 : 10) + 'px;flex-wrap:wrap;margin-bottom:' + (TIGHT_ ? 8 : 10) + 'px;">'
-    +   infoBox('الموزع', esc(order.distName || '—'), 1, 'dist')
-    +   infoBox('المنطقة', esc(order.distRegion || '—'))
-    +   infoBox('الهاتف', ph ? '<span dir="ltr" style="unicode-bidi:isolate;">' + esc(ph.local) + '</span>' : '—')
-    + '</div>'
     + (TWO_UP ? twoUpHtml_() : '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">'
     +   '<thead><tr><th style="' + th + 'width:34px;">م</th><th style="' + th + '">الصنف</th>'
       + '<th style="' + th + 'width:' + (showPrice ? 62 : 70) + 'px;">الكمية</th>'
@@ -15886,8 +16017,7 @@ function orderSheetHTMLRaw_(order, opts){
     +   '<tbody>' + rows.join('') + '</tbody>'
     + '</table>')
     + (rodRows ? '<div style="margin-top:' + (TIGHT_ ? 6 : 10) + 'px;font-size:' + (TIGHT_ ? '11.6px' : '12px') + ';font-weight:700;color:#5A4A16;"><span style="display:inline-block;width:14px;height:10px;background:#FFF0C2;border:1px solid #E5CD85;border-radius:2px;margin-left:6px;vertical-align:middle;"></span>الصفوف الملوّنة = مطلوبة بالعود</div>' : '')
-    + loadSummaryHtml_(order, items, TIGHT_)
-    + (showPrice ? '<div style="margin-top:10px;padding:10px 14px;border:1.5px solid #1080C0;border-radius:9px;background:#F2F9FF;display:flex;justify-content:space-between;align-items:center;font-size:14.6px;font-weight:900;color:#002050;"><span>إجمالي الطلب</span><span style="direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;">' + fmtMoney_(roundMoney_(invTotal)) + ' ج.م</span></div>' : '')
+    + _hf.footer
     + (order.note ? '<div style="margin-top:' + (TIGHT_ ? 8 : 12) + 'px;padding:' + (TIGHT_ ? '7px 10px' : '10px 12px') + ';background:#FFF9E8;border:1px solid #F2E2B4;border-radius:8px;font-size:' + (TIGHT_ ? '12.4px' : '13px') + ';font-weight:700;color:#5A4A16;"><b>ملاحظة: </b>' + esc(order.note) + '</div>' : '')
     + (PREPARED_BY_LINE ? '<div style="margin-top:' + (TIGHT_ ? 8 : 12) + 'px;text-align:center;color:#A8A498;font-size:9.6px;">' + esc(PREPARED_BY_LINE) + '</div>' : '')
     + (CREDIT_LINE ? '<div style="margin-top:4px;text-align:center;color:#A8A498;font-size:10.1px;">' + esc(CREDIT_LINE) + '</div>' : '')
@@ -15980,11 +16110,131 @@ async function buildOrderSheetCanvas_(order, opts){
       }
     }catch(e){ logErr_('fillPage failed:', e); }
   }
+  /* v639 (طلب القرشي 2026-12-31): البلوك الأول يتملى لآخر ارتفاع الصفحة، والباقي في
+     البلوك التاني، ولما الاتنين يتملوا تبدأ صفحة جديدة بنفس القاعدة — والطلب كله
+     يفضل صورة واحدة فيها الصفحات ورا بعض. */
+  let __pagesItems = null;
+  try{
+    if(opts.twoUp !== false && !opts.__noPage){
+      const root0 = wrap.firstElementChild;
+      const plan = window.__lastTwoUpPlan || [];
+      const tA = root0 ? root0.querySelector('table') : null;
+      if(root0 && tA && plan.length){
+        const headEl = root0.querySelector('[data-sheet-part="head"]');
+        const footEl = root0.querySelector('[data-sheet-part="foot"]');
+        const theadEl = tA.querySelector('thead');
+        const rowsAll = Array.prototype.slice.call(tA.querySelectorAll('tbody tr'));
+        const hOf = function(tp){ const r = rowsAll.filter(function(x){ return x.getAttribute('data-r') === tp; })[0]; return r ? r.getBoundingClientRect().height : 0; };
+        const hSec = hOf('sec'), hCol = hOf('col'), hItem = hOf('item');
+        /* v641: عرض الورقة هو اللي بنرسم بيه فعلاً (opts.width) — كان بياخد
+           clientWidth بتاع الحاوية فيطلع ارتفاع الورقة أكبر من A4. */
+        const cssW = opts.width || wrap.clientWidth || 760;
+        const targetH = cssW * 297 / 210;
+        const headH = headEl ? headEl.getBoundingClientRect().height : 0;
+        const footH = footEl ? footEl.getBoundingClientRect().height : 0;
+        const theadH = theadEl ? theadEl.getBoundingClientRect().height : 0;
+        /* v642: الورقة كانت بتطلع أطول من A4 بحوالي ٨–١٠٪ — بنسيب هامش ١٠٪ */
+        const avail = targetH * 0.90 - headH - footH - theadH - 46;
+        if(hItem > 0 && avail > hItem){
+          const rowH = function(t){ return t === 'sec' ? hSec : (t === 'col' ? hCol : hItem); };
+          /* v643: قاعدة القرشي — ٢٠ صنف في البلوك بالكتير، يعني ٤٠ في الصفحة */
+          const PER_PAGE = 40;
+          const pages = [];
+          let cur = [], curItems = 0;
+          for(let i0 = 0; i0 < plan.length; i0++){
+            const en = plan[i0];
+            if(en.t === 'item' && curItems >= PER_PAGE){ pages.push(cur); cur = []; curItems = 0; }
+            cur.push(en);
+            if(en.t === 'item') curItems++;
+          }
+          if(cur.length) pages.push(cur);
+          if(pages.length > 1){
+            __pagesItems = pages.map(function(ents){
+              const arr = [];
+              ents.forEach(function(en){ if(en.t === 'item' && arr.indexOf(en.e.it) < 0) arr.push(en.e.it); });
+              return arr;
+            });
+          }
+        }
+      }
+    }
+  }catch(e){ logErr_('pagination measure failed:', e); }
+  if(__pagesItems && __pagesItems.length > 1){
+    const cvs = [];
+    let __rowAcc = 0;   /* v642: المسلسل يكمل من صفحة لصفحة */
+    for(let pi = 0; pi < __pagesItems.length; pi++){
+      if(!__pagesItems[pi].length) continue;
+      const cv1 = await buildOrderSheetCanvas_(order, Object.assign({}, opts, {
+        items: __pagesItems[pi], __noPage: true, __splitIdx: null, rowStart: __rowAcc,
+        pageNo: pi + 1, pageTotal: __pagesItems.length
+      }));
+      __rowAcc += __pagesItems[pi].length;
+      if(cv1) cvs.push(cv1);
+    }
+    if(cvs.length > 1){
+      const GAP = 18;
+      const wOut = Math.max.apply(null, cvs.map(function(c){ return c.width; }));
+      const hOut = cvs.reduce(function(t,c){ return t + c.height; }, 0) + GAP * (cvs.length - 1);
+      const out = document.createElement('canvas');
+      out.width = wOut; out.height = hOut;
+      const cx = out.getContext('2d');
+      cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, wOut, hOut);
+      let y = 0;
+      cvs.forEach(function(c){ cx.drawImage(c, 0, y); y += c.height + GAP; });
+      return out;
+    }
+    if(cvs.length === 1) return cvs[0];
+  }
+  /* v638 (طلب القرشي 2026-12-31): البلوك اليمين يتملى لآخر الورقة بالارتفاع الفعلي
+     المقيس (مش بعدد الصفوف)، والباقي ينزل الشمال — ولو القطع وقع جوه مجموعة لون
+     بنقطعها وبنكرر عنوانها فوق الشمال. */
+  try{
+    if(opts.twoUp !== false && opts.__splitIdx == null){
+      const root0 = wrap.firstElementChild;
+      const plan = window.__lastTwoUpPlan || [];
+      const tA = root0 ? root0.querySelector('table') : null;
+      if(root0 && tA && plan.length){
+        const headEl = root0.querySelector('[data-sheet-part="head"]');
+        const footEl = root0.querySelector('[data-sheet-part="foot"]');
+        const theadEl = tA.querySelector('thead');
+        const rowsAll = Array.prototype.slice.call(tA.querySelectorAll('tbody tr'));
+        const hOf = function(tp){ const r = rowsAll.filter(function(x){ return x.getAttribute('data-r') === tp; })[0]; return r ? r.getBoundingClientRect().height : 0; };
+        const hSec = hOf('sec'), hCol = hOf('col'), hItem = hOf('item');
+        /* v641: عرض الورقة هو اللي بنرسم بيه فعلاً (opts.width) — كان بياخد
+           clientWidth بتاع الحاوية فيطلع ارتفاع الورقة أكبر من A4. */
+        const cssW = opts.width || wrap.clientWidth || 760;
+        const targetH = cssW * 297 / 210;
+        const headH = headEl ? headEl.getBoundingClientRect().height : 0;
+        const footH = footEl ? footEl.getBoundingClientRect().height : 0;
+        const theadH = theadEl ? theadEl.getBoundingClientRect().height : 0;
+        /* v642: الورقة كانت بتطلع أطول من A4 بحوالي ٨–١٠٪ — بنسيب هامش ١٠٪ */
+        const avail = targetH * 0.90 - headH - footH - theadH - 46;
+        {
+          /* v643: قاعدة القرشي — ٢٠ صنف بالكتير في البلوك الواحد */
+          const PER_BLOCK = 20;
+          let cntIt = 0, cut = 0;
+          for(let i = 0; i < plan.length; i++){
+            if(plan[i].t === 'item'){
+              if(cntIt >= PER_BLOCK) break;
+              cntIt++;
+            }
+            cut = i + 1;
+          }
+          /* ما نخلّيش عنوان لون/قطاع يتعلق لوحده في آخر عمود اليمين */
+          while(cut > 0 && cut < plan.length && plan[cut - 1].t !== 'item') cut--;
+          if(cut > 0 && cut < plan.length){
+            wrap.innerHTML = orderSheetHTML_(order, Object.assign({}, opts, { __splitIdx: cut }));
+            pvcFixDom_(wrap);
+          }
+        }
+      }
+    }
+  }catch(e){ logErr_('twoUp measure failed:', e); }
   try{
     /* v549: الدقة من مقاس الورقة الفعلي بعد fillPage — 2 افتراضيًا وأرضيتها 1.75،
        ولو الجهاز فشل (ذاكرة/مهلة) محاولة أخف بدل ما التصدير يفشل خالص. */
     const sheetEl0 = wrap.firstElementChild;
-    const cssW = wrap.clientWidth || (opts.width || 760);
+    const cssW = opts.width || wrap.clientWidth || 760;
     const cssH = sheetEl0 ? sheetEl0.getBoundingClientRect().height : wrap.getBoundingClientRect().height;
     const wantScale = Number(opts.scale) || orderSheetScale_(cssW, cssH);
     let cv = null, usedScale = wantScale;
