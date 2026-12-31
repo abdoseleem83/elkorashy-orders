@@ -15956,8 +15956,8 @@ function orderSheetHTMLRaw_(order, opts){
     if(B.length && B[0].t === 'item'){
       const e0 = B[0].e;
       const rep = (e0.multiColor && e0.color)
-        ? { t:'col', main:e0.main, color:e0.color, items: B.filter(function(x){ return x.t === 'item' && x.e.main === e0.main && asText(x.e.color).trim() === asText(e0.color).trim(); }) }
-        : { t:'sec', main:e0.main, items: B.filter(function(x){ return x.t === 'item' && x.e.main === e0.main; }) };
+        ? { t:'col', main:e0.main, color:e0.color, items: B.filter(function(x){ return x.t === 'item' && x.e.main === e0.main && asText(x.e.color).trim() === asText(e0.color).trim(); }).map(function(x){ return x.e; }) }
+        : { t:'sec', main:e0.main, items: B.filter(function(x){ return x.t === 'item' && x.e.main === e0.main; }).map(function(x){ return x.e; }) };
       B = [rep].concat(B);
     }
     const tbl = function(blk){
