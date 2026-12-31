@@ -15649,6 +15649,15 @@ function sheetHdrFooter_(order, opts, dateStr, items){
   const no = orderNoDisplay_(order);
   const pNo = Math.max(1, Number(opts.pageNo) || 1);
   const pTot = Math.max(pNo, Number(opts.pageTotal) || 1);
+  /* v637: التاريخ في الهيدر بصيغة ورقة ١٩٠ — «31 ديسمبر 2026 · 07:08 م» */
+  let hdrDate_ = dateStr;
+  try{
+    const d0 = new Date(order.ts);
+    if(isFinite(d0.getTime())){
+      hdrDate_ = d0.toLocaleDateString('ar-EG-u-nu-latn', { day:'2-digit', month:'long', year:'numeric' })
+        + ' · ' + d0.toLocaleTimeString('ar-EG-u-nu-latn', { hour:'2-digit', minute:'2-digit' });
+    }
+  }catch(e){}
   const NAVY1 = '#1E6FB8', NAVY2 = '#0B4E8C', DARK1 = '#123A63', DARK2 = '#0B2A4A';
   const cell = function(label, val, flex){
     return '<div style="flex:' + flex + ' 1 0;min-width:0;background:linear-gradient(180deg,' + NAVY1 + ',' + NAVY2 + ');color:#fff;padding:8px 9px;text-align:center;">'
@@ -15659,8 +15668,8 @@ function sheetHdrFooter_(order, opts, dateStr, items){
   const header = '<div style="position:relative;padding-top:2px;">'
     + '<div style="position:absolute;inset-inline-start:0;top:0;border:1px solid #C9D6E3;border-radius:10px;padding:7px 12px;background:#F7FBFE;min-width:132px;">'
     +   '<div style="font-size:13px;font-weight:800;color:#0F1F38;">طلب رقم <b>' + esc(no) + '</b></div>'
-    +   '<div style="font-size:12.4px;font-weight:700;color:#0F1F38;margin-top:2px;">' + esc(dateStr) + '</div>'
-    +   '<div style="font-size:12px;font-weight:800;color:#1080C0;margin-top:2px;">صفحة ' + pNo + ' / ' + pTot + '</div>'
+    +   '<div style="font-size:12.4px;font-weight:700;color:#0F1F38;margin-top:2px;">' + esc(hdrDate_) + '</div>'
+    +   '<div style="font-size:12px;font-weight:800;color:#1080C0;margin-top:2px;">صفحة \u2066' + pNo + ' / ' + pTot + '\u2069</div>'
     + '</div>'
     + '<div style="display:flex;justify-content:center;">'
     +   '<div style="border:2px solid #0B3F6B;border-radius:8px;padding:5px 10px;background:#fff;">'
@@ -15676,7 +15685,7 @@ function sheetHdrFooter_(order, opts, dateStr, items){
     +   cell('المنطقة', esc(order.distRegion || '—'), 1.3)
     +   cell('الهاتف', ph ? '<span dir="ltr" style="unicode-bidi:isolate;">' + esc(ph.local) + '</span>' : '—', 1.2)
     +   cell('المخزن', esc(wh || '—'), 1)
-    +   cell('التاريخ', esc(dateStr), 1.4)
+    +   cell('التاريخ', esc(hdrDate_), 1.4)
     + '</div>'
     + '</div>';
   const ls = loadSummary_(order, items);
@@ -15881,49 +15890,64 @@ function orderSheetHTMLRaw_(order, opts){
     });
     return list;
   })();
-  const twoUpBlock_ = function(list){
-    if(!list.length) return '';
-    let html = '', i = 0;
-    while(i < list.length){
-      const main = list[i].main;
-      let j0 = i;
-      while(j0 < list.length && list[j0].main === main) j0++;
-      const secItems = list.slice(i, j0);
-      const multiColor = secItems.some(function(e){ return e.multiColor; });
-      const thm = sheetSectorTheme_(main);
-      const firstCol = asText(secItems[0].color).trim();
-      const onlyCol = secItems.every(function(e){ return asText(e.color).trim() === firstCol; }) ? firstCol : '';
-      const onlyColTxt = (onlyCol && onlyCol !== '—') ? ' · ' + onlyCol : '';
-      const units = secItems.reduce(function(t,e){ return t + (Number(e.it.qty)||0); }, 0);
-      html += '<tr><td colspan="5" style="border:1px solid #DCE4EC;border-right:8px solid ' + thm.bar + ';background:' + thm.sec + ';padding:4px 7px;text-align:right;font-size:12.8px;font-weight:800;line-height:1.35;color:' + thm.txt + ';">'
-        + esc(main + onlyColTxt)
-        + ' <span style="color:#6B7A8C;font-weight:800;font-size:11.2px;">· ' + arPlural_(secItems.length, ['صنف واحد','صنفين','أصناف','صنف']) + ' · ' + arPlural_(units, ['وحدة واحدة','وحدتين','وحدات','وحدة']) + '</span></td></tr>';
-      let k = 0;
-      while(k < secItems.length){
-        const color = asText(secItems[k].color).trim();
-        let k2 = k;
-        while(k2 < secItems.length && asText(secItems[k2].color).trim() === color) k2++;
-        const grpItems = secItems.slice(k, k2);
-        if(multiColor){
-          const hasColor = color && color !== '—';
-          const gUnits = grpItems.reduce(function(t,e){ return t + (Number(e.it.qty)||0); }, 0);
-          html += '<tr><td colspan="5" style="border:1px solid #DCE4EC;border-top:2px solid ' + thm.bar + ';border-right:8px solid ' + thm.bar + ';background:' + thm.sub + ';padding:3px 7px;text-align:right;font-size:12.4px;font-weight:800;line-height:1.3;color:' + thm.txt + ';">'
-            + sheetColorChip_(hasColor ? color : '') + esc(sheetSectorShort_(main) + (hasColor ? ' ' + color : ''))
-            + ' <span style="color:#6B7A8C;font-weight:800;font-size:11px;">· ' + arPlural_(grpItems.length, ['صنف واحد','صنفين','أصناف','صنف']) + ' · ' + arPlural_(gUnits, ['وحدة واحدة','وحدتين','وحدات','وحدة']) + '</span></td></tr>';
-        }
-        grpItems.forEach(function(e){ html += twoUpCells_(e); });
-        k = k2;
+  /* v638 (طلب القرشي 2026-12-31): البلوكين بنفس الارتفاع — بنقسّم على عدد الصفوف
+     (عناوين القطاعات والألوان بتحسب صف)، فالنص اليمين والنص الشمال بيخلصوا مع بعض.
+     وممنوع عنوان قطاع/لون يفضل لوحده في آخر نص من غير ولا صف تحته. */
+  const twoUpPlan_ = (function(){
+    const out = [];
+    sections.forEach(function(sec){
+      const secGs = sec.groups || [{ color: '', rows: sec.rows }];
+      const multiColor = secGs.length > 1;
+      const secItems = [];
+      secGs.forEach(function(g){
+        g.rows.forEach(function(it){ secItems.push({ it: it, main: sec.main, color: g.color, multiColor: multiColor }); });
+      });
+      out.push({ t: 'sec', main: sec.main, items: secItems });
+      secGs.forEach(function(g){
+        const cells = g.rows.map(function(it){ return { it: it, main: sec.main, color: g.color, multiColor: multiColor }; });
+        if(multiColor) out.push({ t: 'col', main: sec.main, color: g.color, items: cells });
+        cells.forEach(function(e){ out.push({ t: 'item', e: e }); });
+      });
+    });
+    return out;
+  })();
+  const twoUpBlock_ = function(entries){
+    if(!entries.length) return '';
+    let html = '';
+    entries.forEach(function(en){
+      if(en.t === 'sec'){
+        const secItems = en.items;
+        const thm = sheetSectorTheme_(en.main);
+        const firstCol = asText((secItems[0] || {}).color).trim();
+        const onlyCol = secItems.length && secItems.every(function(e){ return asText(e.color).trim() === firstCol; }) ? firstCol : '';
+        const onlyColTxt = (onlyCol && onlyCol !== '—') ? ' · ' + onlyCol : '';
+        const units = secItems.reduce(function(t,e){ return t + (Number(e.it.qty)||0); }, 0);
+        html += '<tr><td colspan="5" style="border:1px solid #DCE4EC;border-right:8px solid ' + thm.bar + ';background:' + thm.sec + ';padding:4px 7px;text-align:right;font-size:12.8px;font-weight:800;line-height:1.35;color:' + thm.txt + ';">'
+          + esc(en.main + onlyColTxt)
+          + ' <span style="color:#6B7A8C;font-weight:800;font-size:11.2px;">· ' + arPlural_(secItems.length, ['صنف واحد','صنفين','أصناف','صنف']) + ' · ' + arPlural_(units, ['وحدة واحدة','وحدتين','وحدات','وحدة']) + '</span></td></tr>';
+        return;
       }
-      i = j0;
-    }
+      if(en.t === 'col'){
+        const thm = sheetSectorTheme_(en.main);
+        const hasColor = en.color && en.color !== '—';
+        const gUnits = en.items.reduce(function(t,e){ return t + (Number(e.it.qty)||0); }, 0);
+        html += '<tr><td colspan="5" style="border:1px solid #DCE4EC;border-top:2px solid ' + thm.bar + ';border-right:8px solid ' + thm.bar + ';background:' + thm.sub + ';padding:3px 7px;text-align:right;font-size:12.4px;font-weight:800;line-height:1.3;color:' + thm.txt + ';">'
+          + sheetColorChip_(hasColor ? en.color : '') + esc(sheetSectorShort_(en.main) + (hasColor ? ' ' + en.color : ''))
+          + ' <span style="color:#6B7A8C;font-weight:800;font-size:11px;">· ' + arPlural_(en.items.length, ['صنف واحد','صنفين','أصناف','صنف']) + ' · ' + arPlural_(gUnits, ['وحدة واحدة','وحدتين','وحدات','وحدة']) + '</span></td></tr>';
+        return;
+      }
+      html += twoUpCells_(en.e);
+    });
     return html;
   };
   const twoUpHtml_ = function(){
-    const total = twoUpFlat_.length;
-    // أول نص ١٥ صنف، والباقي في التاني. لو الصفحة كلها ≤١٥ (صفحة تكميلية)
-    // بنقسمها نص/نص عشان الشكل يفضل بلوكين زي باقي الصفحات.
-    const cut = total > TWO_UP_PER_BLOCK ? TWO_UP_PER_BLOCK : Math.ceil(total / 2);
-    const A = twoUpFlat_.slice(0, cut), B = twoUpFlat_.slice(cut);
+    const total = twoUpPlan_.length;
+    /* نصّين بالظبط على قد بعض بعدد الصفوف، وآخر صف في اليمين لازم يكون صنف
+       (مش عنوان) — العنوان بينزل مع أول صف بتاعه في الشمال. */
+    let cut = Math.ceil(total / 2);
+    while(cut > 0 && twoUpPlan_[cut - 1] && twoUpPlan_[cut - 1].t !== 'item') cut--;
+    if(cut < 1) cut = Math.min(total, Math.ceil(total / 2));
+    const A = twoUpPlan_.slice(0, cut), B = twoUpPlan_.slice(cut);
     const tbl = function(blk){
       return '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">'
         + '<thead><tr>'
@@ -15934,7 +15958,7 @@ function orderSheetHTMLRaw_(order, opts){
         + '<th style="' + th + 'width:50px;white-space:normal;">الوحدة</th>'
         + '</tr></thead><tbody>' + twoUpBlock_(blk) + '</tbody></table>';
     };
-    if(!B.length) return tbl(A);   // مفيش نص تاني: الجدول ياخد العرض كله
+    if(!B.length) return tbl(A);
     return '<div style="display:flex;align-items:flex-start;">'
       + '<div style="flex:1 1 0;min-width:0;">' + tbl(A) + '</div>'
       + '<div style="flex:0 0 2px;align-self:stretch;background:#94A3B8;margin:0 6px;border-radius:2px;"></div>'
