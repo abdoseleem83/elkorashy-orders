@@ -3100,7 +3100,7 @@ function openSyncSheet(){
     <div class="f-row"><label>اسم الجهاز</label>
       <input id="s_dev" value="${esc(c.device)}" placeholder="موبايل عبده / كمبيوتر المكتب"></div>
     <div style="font-size:12.5px;color:var(--muted);line-height:1.8;margin:6px 0 10px">
-      آخر مزامنة: <b>${at? new Date(at).toLocaleString('ar-EG') : 'لسه'}</b><br>
+      آخر مزامنة: <b>${at? new Date(at).toLocaleString('ar-EG-u-nu-latn') : 'لسه'}</b><br>
       مستني يترفع: <b>${pend.length}</b> ${pend.length? '('+esc(pend.join('، '))+')' : ''}<br>
       ${err? '<span style="color:var(--danger)">آخر خطأ: <b>'+esc(err)+'</b></span><br>' : ''}
       ${syncBlockedKeys().length? `<span style="color:var(--danger)">موقوف عشان ما يتمسحش: <b>${syncBlockedKeys().length}</b> قسم — <a href="#" onclick="event.preventDefault();syncBlockedSheet()" style="color:var(--danger);font-weight:800;text-decoration:underline">راجعهم</a></span><br>` : ''}
@@ -3125,7 +3125,7 @@ function openSyncSheet(){
     <hr style="border-color:var(--border);margin:14px 0">
     <div style="font-size:12.5px;color:var(--muted);line-height:1.8;margin-bottom:8px">
       <b>💾 نسخة احتياطية على ملف</b> — احتفظ بيها برّه التطبيق (واتساب / درايف).
-      آخر نسخة: <b>${load('_lastBackup_',0)? new Date(load('_lastBackup_',0)).toLocaleString('ar-EG') : 'لسه ما اتعملتش'}</b>
+      آخر نسخة: <b>${load('_lastBackup_',0)? new Date(load('_lastBackup_',0)).toLocaleString('ar-EG-u-nu-latn') : 'لسه ما اتعملتش'}</b>
       ${load('_lastJsErr_',null)? '<br>آخر خطأ تقني: <span style="color:var(--danger)">'+esc(load('_lastJsErr_',{}).msg||'')+'</span>' : ''}
     </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
@@ -3710,7 +3710,7 @@ function whBackupCands(){
 function whRestoreSheet(){
   const all=[...whTrash.map(t=>Object.assign({},t)), ...whBackupCands()];
   const rows=all.map(t=>{
-    const n=Object.keys(t.stock||{}).length, d=t.at? new Date(t.at).toLocaleString('ar-EG') : 'نسخة احتياطية قديمة';
+    const n=Object.keys(t.stock||{}).length, d=t.at? new Date(t.at).toLocaleString('ar-EG-u-nu-latn') : 'نسخة احتياطية قديمة';
     return `<div style="display:flex;align-items:center;gap:8px;padding:10px 4px;border-top:1px solid var(--border)">
       <div style="flex:1;min-width:0"><b>🏭 ${esc(t.wh.name)}</b>
         <div style="font-size:11.5px;color:var(--muted)">${n? n+' صنف رصيد · ' : ''}<bdi>${esc(d)}</bdi></div></div>
@@ -3879,7 +3879,7 @@ function whStockAtText(whId){
   const a=wsAt_(whId);
   if(!a||!a.t) return 'مفيش تاريخ مسجّل — بيتسجّل من أول رفعة رصيد جاية';
   const d=new Date(a.t), days=Math.floor((Date.now()-a.t)/864e5);
-  const when=d.toLocaleString('ar-EG',{day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'});
+  const when=d.toLocaleString('ar-EG-u-nu-latn',{day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'});
   return when+' — '+(days<=0?'النهارده':'من '+days+' يوم')+(a.f?' — '+a.f:'')+(a.n?' ('+a.n+' صنف)':'');
 }
 
@@ -13169,7 +13169,7 @@ details.v12-period>summary::after,details.v12-extra>summary::after{content:none!
   }
 })();
 /* v16.74 — رقم النسخة في الهيدر بيتكتب من مكان واحد، مش بالإيد */
-const REPORTS_VER_TXT_ = '16.87';
+const REPORTS_VER_TXT_ = '16.88';
 (function(){ try{ var el=document.getElementById('verNum'); if(el) el.textContent = 'v' + REPORTS_VER_TXT_; }catch(e){} })();
 </script>
 <!-- ===== نهاية v446 ===== -->
