@@ -12759,7 +12759,8 @@ function invSignedPartsHtml_(txt){
 function invUnitSumSigned_(rows, valOf, sign){
   const txt = invUnitSum_(rows, valOf);
   if(!txt || txt === '0') return txt;
-  return txt.split(' · ').map(function(p){ return invSignOf_(sign) + p; }).join(' · ');
+  /* v622: عزل اتجاه لكل جزء — الإشارة تفضل قبل الرقم */
+  return txt.split(' · ').map(function(p){ return '\u2066' + invSignOf_(sign) + p + '\u2069'; }).join(' · ');
 }
 function invExcRows_(model){ return ((model&&model.surpluses)||[]).concat((model&&model.noBooks)||[]); }
 function invExcSum_(model){ return invUnitSum_(invExcRows_(model), function(r){ return (r.diff==null) ? (Number(r.act)||0) : r.diff; }); }
@@ -14249,7 +14250,7 @@ function invSwapRemove_(whId, id){
 function invSwapDiffText_(p){
   const d = (Number(p.eq)||0) - (Number(p.dq)||0);
   if(!d) return {t:'مطابق', c:'inv-sgn-exc'};
-  return {t:(d>0?'+':'−')+invFmt_(Math.abs(d))+(d>0?' زيادة':' ناقص'), c:'inv-sgn-amber'};
+  return {t:'\u2066'+(d>0?'+':'−')+invFmt_(Math.abs(d))+'\u2069'+(d>0?' زيادة':' ناقص'), c:'inv-sgn-amber'};
 }
 /* v590: البنود المتربطة بتتشال من جداول العجز والزيادة خالص، والإجماليات تبقى صافي.
    البنود دي بتظهر بس في قسم «التبديلات». فك الربط بيرجّعها والإجمالي يزيد تاني. */
@@ -14327,7 +14328,7 @@ function renderInvSwapSheet_(){
     const on = (pick[side]===nm) && !dis;
     const badge = cnt ? `<i class="inv-sw-badge">${side==='e'?'مربوط':'مربوط بـ'+cnt}</i>` : '';
     return `<button type="button" class="inv-pick-row ${side} ${on?'on':''} ${dis?'dis':''}" ${dis?'disabled':''} data-act="inv-swap-pick" data-side="${side}" data-name="${esc(nm)}">
-      <span>${esc(nm)}${badge}</span><b>${side==='d'?'−':'+'}${invFmt_(invSwapQty_(r))}</b></button>`;
+      <span>${esc(nm)}${badge}</span><b>\u2066${side==='d'?'−':'+'}${invFmt_(invSwapQty_(r))}\u2069</b></button>`;
   }).join('');
   const dRow = (model.deficits||[]).find(r=>invSwapName_(r)===pick.d);
   const eRow = (model.surpluses||[]).find(r=>invSwapName_(r)===pick.e);
