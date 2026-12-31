@@ -6135,7 +6135,7 @@ function xlYM(v){
   }
   const t=String(v==null?'':v).trim(); if(!t) return null;
   let m=t.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/); if(m) return {y:+m[1], m:+m[2]};
-  m=t.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/); if(m) return {y:+m[3], m:+m[2]};
+  m=t.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4}|\d{2})(?!\d)/); if(m && +m[2]>=1 && +m[2]<=12) return {y:m[3].length===2? 2000+(+m[3]) : +m[3], m:+m[2]};   /* v: يوم/شهر/سنة، والسنة برقمين كمان */
   return null;
 }
 function importSales(file){
@@ -6273,7 +6273,7 @@ function commitSalesImport(){
 function commitSalesImportAll(){
   const p=pendingImport; if(!p || p.type!=='salesMulti') return;
   const months=p.months||[];
-  const snap={at:Date.now(), months:{}, customers:null, custLen:customers.length};
+  const snap={at:Date.now(), months:{}, customers:null, custLen:customers.length, archive:salesArchive.slice()};
   months.forEach(mo=>{ snap.months[mo]={sales:monthlySales[mo]||null, sector:monthlySector[mo]||null,
     doors:monthlyDoors[mo]||null, items:monthlyItems[mo]||null, wh:monthlyWh[mo]||null}; });
   let snapJson='';
@@ -6315,6 +6315,8 @@ function salesImportUndo(){
   if(snap.customers){ try{ customers=JSON.parse(snap.customers); save('customers_v1',customers); }catch(e){} }
   save('monthlySales_v1',monthlySales); save('monthlySector_v1',monthlySector);
   save('monthlyDoors_v1',monthlyDoors); save('monthlyItems_v1',monthlyItems); save('monthlyWh_v1',monthlyWh);
+  /* الأشهر المستوردة ترجع «مؤرشف» لو كانت كده قبل الاستيراد */
+  if(snap.archive){ Object.keys(snap.months).forEach(mo=>{ if(snap.archive.includes(mo) && !salesArchive.includes(mo)) salesArchive.push(mo); }); save('salesArchive_v1',salesArchive); }
   try{ localStorage.removeItem('_backup_sales_import_v165'); }catch(e){}
   closeSheet(); render(); toast('رجعنا اللي كان قبل الاستيراد');
 }
@@ -13209,7 +13211,7 @@ details.v12-period>summary::after,details.v12-extra>summary::after{content:none!
   }
 })();
 /* v16.74 — رقم النسخة في الهيدر بيتكتب من مكان واحد، مش بالإيد */
-const REPORTS_VER_TXT_ = '16.95';
+const REPORTS_VER_TXT_ = '16.96';
 (function(){ try{ var el=document.getElementById('verNum'); if(el) el.textContent = 'v' + REPORTS_VER_TXT_; }catch(e){} })();
 </script>
 <!-- ===== نهاية v446 ===== -->
