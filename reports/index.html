@@ -9060,16 +9060,16 @@ function editEmployee(id){
     <div class="f-row"><label>اسم الموظف *</label><input id="e_name" value="${esc(e.name)}"></div>
     <div class="f-row"><label>الفرع</label><input id="e_branch" list="dl_br" value="${esc(e.branch)}"></div><datalist id="dl_br">${branches.map(b=>`<option value="${esc(b)}">`).join('')}</datalist>
     <div class="f-row"><label>الوظيفة</label><input id="e_job" list="dl_job" value="${esc(e.job||'')}" placeholder="مثال: محاسب، سائق، مندوب مبيعات"></div><datalist id="dl_job">${jobs.map(j=>`<option value="${esc(j)}">`).join('')}</datalist>
-    <div class="f-row"><label>الراتب الشهري (جنيه) *</label><input id="e_salary" type="number" inputmode="decimal" value="${esc(e.salary)}"></div>
+    <div class="f-row"><label>الراتب الشهري (جنيه) *</label><input id="e_salary" type="text" inputmode="decimal" inputmode="decimal" value="${esc(e.salary)}"></div>
     <label style="display:flex;align-items:center;gap:8px;margin:8px 0"><input type="checkbox" id="e_h1" ${e.h1!==false?'checked':''}> يشتغل في النصف الأول</label>
     <label style="display:flex;align-items:center;gap:8px;margin:8px 0"><input type="checkbox" id="e_h2" ${e.h2!==false?'checked':''}> يشتغل في النصف الثاني</label>
     <div class="f-actions"><button class="btn-cancel" onclick="closeSheet()">إلغاء</button><button class="btn-save" onclick="saveEmployee('${id}')">حفظ</button></div>`);
 }
 function saveEmployee(id){
   if(id==='null'||id==='undefined') id='';   // زرار + كان بيبعت 'null' نصًا فالموظف الجديد ما كانش بيتضاف
-  const name=$('#e_name').value.trim(), salary=$('#e_salary').value;
+  const name=$('#e_name').value.trim(), salary=$('#e_salary').value.trim();
   if(!name || salary===''){ toast('الاسم والمرتب مطلوبين'); return; }
-  const o={id:id||uid(),name,branch:$('#e_branch').value.trim(),job:$('#e_job').value.trim(),salary:Number(salary),h1:$('#e_h1').checked,h2:$('#e_h2').checked};
+  const o={id:id||uid(),name,branch:$('#e_branch').value.trim(),job:$('#e_job').value.trim(),salary:nz(salary),h1:$('#e_h1').checked,h2:$('#e_h2').checked};
   const i=id? employees.findIndex(x=>x.id===id) : -1; if(i>=0) employees[i]=o; else employees.push(o);
   save('employees_v1',employees); closeSheet(); render(); toast('تم الحفظ');
 }
@@ -9121,6 +9121,13 @@ function renderPayEmployees(c){
 // بيقولك انت في أنهي عمود أول ما تدوس على الخانة.
 function payHint(label){ const el = $('#payHint'); if(el) el.textContent = label; }
 function payUpdate(id,field,val){
+  /* v616: خانة type=number كانت بترجّع فاضي مع الأرقام العربي فالقيمة تتمسح.
+     بنقبل العربي والإنجليزي، والحرف اللي مش رقم ما بيغيّرش المحفوظ. */
+  if(field!=='note' && val!==''){
+    const s=String(val).trim().replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/[٫،]/g,'.').replace(/[,٬\s]/g,'');
+    if(!/^-?(\d+\.?\d*|\.\d+)$/.test(s)) return;
+    val=s;
+  }
   const h='h'+payHalf;
   payData[payMonth]=payData[payMonth]||{}; const per=payData[payMonth][h]=payData[payMonth][h]||{}; const e=per[id]=per[id]||{};
   const now=Date.now();
@@ -9166,7 +9173,7 @@ function renderPayEntry(c){
               <div style="font-size:11px;color:var(--muted)">${esc(e.branch||'')}${e.job? ' · '+esc(e.job) : ''} · اليوم ${fmt2(r.day)} · الساعة ${fmt2(r.hour)}</div></td>
             <td style="background:${bg};padding:6px 4px;border-bottom:1px solid var(--border);text-align:center;font-weight:700">${fmtN(r.due)}</td>
             ${PAY_FIELDS.map(([f,l])=>`<td style="background:${bg};padding:4px 3px;border-bottom:1px solid var(--border)">
-              <input type="number" inputmode="decimal" value="${ent[f]??''}" style="${cell}${(f==='ins'&&ent._insInh)?';background:#fff6d6;color:#000':''}" title="${esc(l)}${(f==='ins'&&ent._insInh)?' — متكررة من الشهر اللي فات':''}" placeholder="${esc(l.replace(/\s*\([^)]*\)/,''))}"
+              <input type="text" inputmode="decimal" value="${ent[f]??''}" style="${cell}${(f==='ins'&&ent._insInh)?';background:#fff6d6;color:#000':''}" title="${esc(l)}${(f==='ins'&&ent._insInh)?' — متكررة من الشهر اللي فات':''}" placeholder="${esc(l.replace(/\s*\([^)]*\)/,''))}"
                 onfocus="payHint(${jsArg(l)})" oninput="payUpdate('${e.id}','${f}',this.value)"></td>`).join('')}
             <td style="background:${bg};padding:4px 3px;border-bottom:1px solid var(--border)">
               <input type="text" value="${esc(ent.note||'')}" style="${cell};text-align:right" oninput="payUpdate('${e.id}','note',this.value)"></td>
