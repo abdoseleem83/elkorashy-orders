@@ -5286,7 +5286,7 @@ function buildDistDoors(){
 function repDistDoorsModel(){
   const d = buildDistDoors(), body=[];
   /* v16.20 — نفس قاعدة «موزعين»: إجمالي كل شهر من الخام مرة واحدة، والخلايا بتقفل عليه،
-     والقيمة الكلية = تقريب الخام مرة واحدة، فعمود الشهور يقفل على «القيمة» بالجنيه */
+     والقيمة الكلية = تقريب الخام مرة واحدة، فعمود الشهور يقفل على «القيمة» بالج.م */
   const totCells=absorbRound((d.rawTot||d.tot).map(v=> Math.round(v)), Math.round(d.val));
   const grid=closeCols(d.list.map(r=> r.cells), totCells);
   d.list.forEach((r,i)=> body.push({type:'row',
@@ -5740,7 +5740,7 @@ function delSalesMonth(mo){
   toast('اتحذف '+moName(mo)); render();
 }
 /* v16.18 — التقريب: الإجمالي = تقريب مجموع الأرقام الخام مرة واحدة (مش مجموع خلايا مقرّبة)،
-   وفرق التقريب (جنيه أو اتنين) بيتحمّل على أكبر عمود عشان صف الإجمالي يجمع بالظبط. */
+   وفرق التقريب (ج.م أو اتنين) بيتحمّل على أكبر عمود عشان صف الإجمالي يجمع بالظبط. */
 function absorbRound(cells, grand){
   if(!cells || !cells.length) return cells;
   let d=Math.round(grand)-cells.reduce((a,b)=>a+b,0);
@@ -8591,7 +8591,7 @@ let payMonth=load('_payMonth_', todayStr().slice(0,7));
 let payHalf=load('_payHalf_',1);
 let payKind=load('_payKind_','send');
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-const PAY_FIELDS=[['abP','غياب بإذن (أيام)'],['abN','غياب بدون إذن (أيام)'],['late','تأخيرات (ساعات)'],['ot','إضافي (ساعات)'],['otD','إضافي (أيام)'],['mam','ماموريات (أيام)'],['pen','جزاءات (أيام)'],['adv','سلف (جنيه)'],['ins','تأمينات (جنيه)'],['bonus','حوافز (جنيه)']];
+const PAY_FIELDS=[['abP','غياب بإذن (أيام)'],['abN','غياب بدون إذن (أيام)'],['late','تأخيرات (ساعات)'],['ot','إضافي (ساعات)'],['otD','إضافي (أيام)'],['mam','ماموريات (أيام)'],['pen','جزاءات (أيام)'],['adv','سلف (ج.م)'],['ins','تأمينات (ج.م)'],['bonus','حوافز (ج.م)']];
 function payLabel(month,half){
   const p=String(month).split('-'); const mn=MONTHS_AR[(+p[1]||1)-1]+' '+p[0];
   return (half==='m'?'الشهر كامل':(half===2?'النصف الثاني (16 – 30)':'النصف الأول (1 – 15)'))+' — '+mn;
@@ -9207,7 +9207,7 @@ function editEmployee(id){
     <div class="f-row"><label>اسم الموظف *</label><input id="e_name" value="${esc(e.name)}"></div>
     <div class="f-row"><label>الفرع</label><input id="e_branch" list="dl_br" value="${esc(e.branch)}"></div><datalist id="dl_br">${branches.map(b=>`<option value="${esc(b)}">`).join('')}</datalist>
     <div class="f-row"><label>الوظيفة</label><input id="e_job" list="dl_job" value="${esc(e.job||'')}" placeholder="مثال: محاسب، سائق، مندوب مبيعات"></div><datalist id="dl_job">${jobs.map(j=>`<option value="${esc(j)}">`).join('')}</datalist>
-    <div class="f-row"><label>الراتب الشهري (جنيه) *</label><input id="e_salary" type="text" inputmode="decimal" inputmode="decimal" value="${esc(e.salary)}"></div>
+    <div class="f-row"><label>الراتب الشهري (ج.م) *</label><input id="e_salary" type="text" inputmode="decimal" inputmode="decimal" value="${esc(e.salary)}"></div>
     <label style="display:flex;align-items:center;gap:8px;margin:8px 0"><input type="checkbox" id="e_h1" ${e.h1!==false?'checked':''}> يشتغل في النصف الأول</label>
     <label style="display:flex;align-items:center;gap:8px;margin:8px 0"><input type="checkbox" id="e_h2" ${e.h2!==false?'checked':''}> يشتغل في النصف الثاني</label>
     <div class="f-actions"><button class="btn-cancel" onclick="closeSheet()">إلغاء</button><button class="btn-save" onclick="saveEmployee('${id}')">حفظ</button></div>`);
@@ -9253,7 +9253,7 @@ function renderPayEmployees(c){
   const branches=[...new Set(employees.map(e=>e.branch||'بدون فرع'))];
   const tot=employees.reduce((a,e)=>a+nz(e.salary),0);
   c.innerHTML=`<div class="impbar"><label>📥 استيراد من شيت المرتبات<input type="file" id="impEmp" accept=".xlsx,.xls" style="display:none"></label>
-    <span style="flex:1;text-align:center;padding:9px 6px;color:var(--muted);font-size:12.5px">${employees.length} موظف · ${fmtN(tot)} جنيه/شهر</span></div>
+    <span style="flex:1;text-align:center;padding:9px 6px;color:var(--muted);font-size:12.5px">${employees.length} موظف · ${fmtN(tot)} ج.م/شهر</span></div>
     ${branches.length? branches.map(b=>{
       const rows=employees.filter(e=>(e.branch||'بدون فرع')===b), k='emp:'+b, open=openGroups.has(k);
       return `<div class="grp ${open?'open':''}"><div class="grp-h" onclick="toggleGroup(${jsArg(k)})"><span>${esc(b)} <span class="cnt">(${rows.length} · ${fmtN(rows.reduce((a,e)=>a+nz(e.salary),0))} ج)</span></span><span class="arrow">▾</span></div>
@@ -9333,9 +9333,9 @@ function renderPayEntry(c){
 // ---- النواتج
 const PAY_COLS={
   /* كشف الإرسال = الورقة اللي بتتبعت للحسابات: الأيام والساعات زي ما
-     اتسجّلت (مش مبالغ محسوبة)، والسلف والتأمينات والحوافز بالجنيه، وراتب
+     اتسجّلت (مش مبالغ محسوبة)، والسلف والتأمينات والحوافز بالج.م، وراتب
      النصف والصافي على الطرفين، وملاحظة في الآخر. */
-  send:[['due','راتب النصف',r=>r.due],['abP','غياب بإذن (أيام)',r=>r.abP],['abN','غياب بدون إذن (أيام)',r=>r.abN],['late','تأخيرات (ساعات)',r=>r.late],['ot','إضافي (ساعات)',r=>r.ot],['otD','إضافي (أيام)',r=>r.otD],['mam','ماموريات (أيام)',r=>r.mam],['pen','جزاءات (أيام)',r=>r.pen],['adv','سلف (جنيه)',r=>r.adv],['ins','تأمينات',r=>r.ins],['bonus','حوافز (جنيه)',r=>r.bonus],['net','صافي الراتب',r=>r.net]],
+  send:[['due','راتب النصف',r=>r.due],['abP','غياب بإذن (أيام)',r=>r.abP],['abN','غياب بدون إذن (أيام)',r=>r.abN],['late','تأخيرات (ساعات)',r=>r.late],['ot','إضافي (ساعات)',r=>r.ot],['otD','إضافي (أيام)',r=>r.otD],['mam','ماموريات (أيام)',r=>r.mam],['pen','جزاءات (أيام)',r=>r.pen],['adv','سلف (ج.م)',r=>r.adv],['ins','تأمينات',r=>r.ins],['bonus','حوافز (ج.م)',r=>r.bonus],['net','صافي الراتب',r=>r.net]],
   full:[['monthly','الراتب الشهري',r=>r.monthly],['due','المستحق',r=>r.due],['abP','غياب بإذن (أيام)',r=>r.abP],['abN','غياب بدون إذن (أيام)',r=>r.abN],['late','تأخير (ساعات)',r=>r.late],['ot','إضافي (ساعات)',r=>r.ot],['otD','إضافي (أيام)',r=>r.otD],['mam','ماموريات (أيام)',r=>r.mam],['pen','جزاءات (أيام)',r=>r.pen],['dAb','خصم غياب',r=>r.dAbP+r.dAbN],['dLate','خصم تأخير',r=>r.dLate],['otAmt','مبلغ إضافي',r=>r.otAmt],['mamAmt','مبلغ ماموريات',r=>r.mamAmt],['dPen','خصم جزاءات',r=>r.dPen],['adv','سلف',r=>r.adv],['ins','تأمينات',r=>r.ins],['bonus','حوافز',r=>r.bonus],['net','الصافي',r=>r.net]]
 };
 const PAY_SEND_DEFAULT = ['due','abP','abN','late','ot','otD','mam','adv','ins','bonus','net'];
@@ -9441,9 +9441,9 @@ function payDshCtx(){
     const mxPay=Math.max.apply(null, series.map(x=>x.v).concat([0]));
     series.forEach(x=>{ x.cur = mxPay>0 && x.v===mxPay; });
     const i=series.findIndex(x=>x.cur);
-    if(i<0) return {unit:'جنيه', series:series, seriesTitle:'صافي المرتبات — آخر '+series.length+' شهور'};
+    if(i<0) return {unit:'ج.م', series:series, seriesTitle:'صافي المرتبات — آخر '+series.length+' شهور'};
     const cur=series[i], prev=i>0?series[i-1]:null;
-    return {unit:'جنيه', series:series, seriesTitle:'صافي المرتبات — آخر '+series.length+' شهور',
+    return {unit:'ج.م', series:series, seriesTitle:'صافي المرتبات — آخر '+series.length+' شهور',
             prevTotal:(prev && payHalf==='m')? prev.v : null, prevLabel: prev? prev.l : ''};
   }catch(e){ return null; }
 }
@@ -9634,14 +9634,14 @@ function gvImportExcel(file){
    📥 الاستلام — تسجّل اللي وصل فعلاً بالكرتونة أو بالقطعة، وتقارنه
       بالمطلوب، وتقفل الطلبية وتأرشفها.
    💵 التسعير — بياخد **المستلم** (مش المطلوب) ويوزّع مصاريف الشحن
-      والجمارك عليه ويطلّع تكلفة القطعة بالجنيه. التسعير بيتصدّر من هنا بس. */
+      والجمارك عليه ويطلّع تكلفة القطعة بالج.م. التسعير بيتصدّر من هنا بس. */
 let gvTab = 0;
 function setGvTab(n){ gvTab = n; render(); }
 const GV_COST = [
   ['invoice',  'إجمالي الفاتورة $'],
   ['discount', 'خصم الفاتورة $'],
   ['bankUsd',  'مصاريف بنكية $'],
-  ['bankEgp',  'مصاريف بنكية جنيه'],
+  ['bankEgp',  'مصاريف بنكية ج.م'],
   ['customs',  'مصاريف تخليص جمركي'],
   ['handling', 'نقل وتنزيل واكراميات'],
   ['shipUsd',  'شحن وكارجو $'],
@@ -9690,7 +9690,7 @@ function gvRecvTotHtml(c){
   </div>${t.short||t.over? `<div style="font-size:12.5px;color:var(--muted);margin-top:8px">
     ${t.short? `<b style="color:var(--danger)">${t.short}</b> صنف ناقص` : ''}${t.short&&t.over?' · ':''}${t.over? `<b style="color:var(--ok)">${t.over}</b> صنف زيادة` : ''}</div>`:''}`;
 }
-/* التسعير: كل المصاريف بتتحوّل جنيه وتتوزّع على الأصناف **بنسبة قيمتها**
+/* التسعير: كل المصاريف بتتحوّل ج.م وتتوزّع على الأصناف **بنسبة قيمتها**
    من إجمالي الفاتورة المستلمة. فالصنف الغالي بياخد نصيب أكبر من الشحن. */
 function gvPricing(o){
   const {rows, t} = gvRecvTot(o);
@@ -10217,7 +10217,7 @@ function renderGvPricing(m){
           <input type="number" inputmode="decimal" value="${c[f]??''}" ${f==='invoice'?`placeholder="${fmt2(P.t.value)}"`:''} style="${inp}" onchange="gvCostSet('${f}',this.value)"></div>`).join('')}
       </div>
       <div style="font-size:12.5px;margin-top:8px;color:var(--muted)">صافي الفاتورة: <b style="color:var(--text)">${fmt2(P.netInvoice)} $</b>${P.discount? ` (${fmt2(P.invoice)} − خصم ${fmt2(P.discount)})`:''}${!nz(c.invoice)? ' — الفاتورة محسوبة من قيمة المستلم':''}</div>
-      ${!nz(c.rate)? `<div style="color:var(--danger);font-size:12.5px;margin-top:8px;font-weight:700">اكتب سعر الصرف عشان التكلفة تتحسب بالجنيه.</div>`:''}
+      ${!nz(c.rate)? `<div style="color:var(--danger);font-size:12.5px;margin-top:8px;font-weight:700">اكتب سعر الصرف عشان التكلفة تتحسب بالج.م.</div>`:''}
       ${Math.abs(P.gap)>0.5? `<div style="font-size:12.5px;margin-top:8px;color:#b45309;font-weight:700">
         قيمة اللي وصل فعلاً <b>${fmt2(P.t.value)} $</b> — ${P.gap>0?'أكبر':'أقل'} من الفاتورة بـ <b>${fmt2(Math.abs(P.gap))} $</b>.
         التوزيع بيتم على الإجمالي اللي انت كاتبه.</div>`:''}
@@ -10226,7 +10226,7 @@ function renderGvPricing(m){
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center">
         <div><div style="font-size:12px;color:var(--muted)">قيمة البضاعة</div><div style="font-size:16px;font-weight:700">${fmtN(Math.round(P.goodsEgp))}</div></div>
         <div><div style="font-size:12px;color:var(--muted)">المصاريف</div><div style="font-size:16px;font-weight:700">${fmtN(Math.round(P.extrasEgp))}</div></div>
-        <div><div style="font-size:12px;color:var(--muted)">الإجمالي بالجنيه</div><div style="font-size:16px;font-weight:700;color:var(--blue)">${fmtN(Math.round(P.totalEgp))}</div></div>
+        <div><div style="font-size:12px;color:var(--muted)">الإجمالي بالج.م</div><div style="font-size:16px;font-weight:700;color:var(--blue)">${fmtN(Math.round(P.totalEgp))}</div></div>
       </div></div>
     <div style="overflow-x:auto"><table class="rep stk">
       <tr><th>الصنف</th><th>مستلم</th><th>كراتين</th><th>قيمة $</th><th>تكلفة القطعة</th><th>تكلفة الكرتونة</th><th>الإجمالي ج</th></tr>
@@ -10397,7 +10397,7 @@ function gvPriceDocBody(){
     <table><tr>${GV_COST.map(([f,l])=>`<th>${esc(l)}</th>`).join('')}</tr>
       <tr class="z">${GV_COST.map(([f])=>`<td>${f==='invoice'?fmt2(P.invoice):fmtN(nz(c[f]))}</td>`).join('')}</tr></table>
     ${docTableHtml(md)}
-    <h3>الإجمالي بالجنيه</h3><table><tr><th>قيمة البضاعة</th><th>المصاريف</th><th>الإجمالي</th></tr>
+    <h3>الإجمالي بالج.م</h3><table><tr><th>قيمة البضاعة</th><th>المصاريف</th><th>الإجمالي</th></tr>
       <tr class="z"><td>${fmtN(Math.round(P.goodsEgp))}</td><td>${fmtN(Math.round(P.extrasEgp))}</td><td><b>${fmtN(Math.round(P.totalEgp))}</b></td></tr></table></div>`;
 }
 function gvPriceOk(){
@@ -10412,9 +10412,9 @@ function exportGvPriceExcel(){
   if(!gvPriceOk()) return; const md=gvPriceModel(), c=md.o.cost||{}, aoa=modelToAoa(md);
   aoa.push([], ['المصاريف'], ...GV_COST.map(([f,l])=> ['', l, '', f==='invoice'? rnd2(md.P.invoice) : nz(c[f])]),
                ['', 'صافي الفاتورة $', '', rnd2(md.P.netInvoice)]);
-  aoa.push([], ['','قيمة البضاعة بالجنيه','', Math.round(md.P.goodsEgp)],
-               ['','المصاريف بالجنيه','', Math.round(md.P.extrasEgp)],
-               ['','الإجمالي بالجنيه','', Math.round(md.P.totalEgp)]);
+  aoa.push([], ['','قيمة البضاعة بالج.م','', Math.round(md.P.goodsEgp)],
+               ['','المصاريف بالج.م','', Math.round(md.P.extrasEgp)],
+               ['','الإجمالي بالج.م','', Math.round(md.P.totalEgp)]);
   saveAoaXlsx(aoa,'التسعير',gvPriceFile()+'.xlsx',[5,38,14,11,11,12,15,16,14],{title:md.title});
 }
 function exportGvExcel(){ if(!gvHasRows()) return; gvColPick(gvModel(), md=> gvExcelGo(md)); }
@@ -10579,7 +10579,7 @@ function bonusSetAksa(line, v){
 }
 function bonusModel(){
   const lines=bonusLines(), body=[];
-  // البونص بالجنيه الصحيح عشان العمود يبقى بشكل واحد (الحسبة نفسها بالقروش)
+  // البونص بالج.م الصحيح عشان العمود يبقى بشكل واحد (الحسبة نفسها بالقروش)
   lines.forEach(o=>{ const a=bonusAksaOf(o.line);
     o.aksa=a; o.diff= a===null ? null : Math.round((o.bonus-a)*100)/100;
     body.push({type:'row', cells:[o.line, Math.round(o.net), bonusPct(o.rate), Math.round(o.bonus), a===null?'':Math.round(a), a===null?'':Math.round(o.diff)]}); });
@@ -12070,7 +12070,7 @@ details.v12-extra[open]{display:block}
         var lp = pts[pts.length-1], fp = pts[0];
         spark = '<div class="v15-card">'
           + '<div class="v15-card-head"><div><div class="t">مبيعات آخر ' + vals.length + ' شهور</div>'
-          + '<div class="v15-big" style="margin-top:5px">' + shortNum(vals[vals.length-1]) + '<small>جنيه</small></div></div>'
+          + '<div class="v15-big" style="margin-top:5px">' + shortNum(vals[vals.length-1]) + '<small>ج.م</small></div></div>'
           + '<div class="s">' + esc(moName(mos6[mos6.length-1])) + '</div></div>'
           + '<svg class="v15-spark" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">'
           + '<path d="' + d + ' L ' + lp[0].toFixed(1) + ' ' + H + ' L ' + fp[0].toFixed(1) + ' ' + H + ' Z" fill="currentColor" fill-opacity=".10"/>'
@@ -12515,7 +12515,7 @@ details.v12-extra[open]{display:block}
       + '<div class="v1621-ach" onclick="toggleRepDash()" role="button" tabindex="0" aria-expanded="'+(open?'true':'false')+'">'
       + '<span class="v1621-ar">▾</span>'
       + '<span class="v1621-tt">'+esc(D.title||'ملخص التقرير')+'</span>'
-      + '<span class="v1621-vv">'+fmtN(D.total)+' <small>جنيه</small></span>'
+      + '<span class="v1621-vv">'+fmtN(D.total)+' <small>ج.م</small></span>'
       + '</div><div class="v1621-acb">'
       + '<div class="v1621-meta">'+esc(D.period||'')+' · '+fmtN(D.n)+' صف · '+esc(D.mainLabel)+'</div>';
     if(D.series) out+='<div>'+bars(D.series)+'</div>';
@@ -12587,8 +12587,8 @@ details.v12-extra[open]{display:block}
       aoa.push([D.mainLabel, D.total]);
       aoa.push(['عدد الصفوف', D.n]);
       aoa.push([]);
-      if(D.series){ aoa.push(['الشهور','بالجنيه']); D.series.forEach(function(x){ aoa.push([x.l, x.v]); }); }
-      if(D.cats){ aoa.push(['التصنيف','بالجنيه']); D.cats.forEach(function(x){ aoa.push([x.l, x.v]); }); }
+      if(D.series){ aoa.push(['الشهور','بالج.م']); D.series.forEach(function(x){ aoa.push([x.l, x.v]); }); }
+      if(D.cats){ aoa.push(['التصنيف','بالج.م']); D.cats.forEach(function(x){ aoa.push([x.l, x.v]); }); }
       if(D.top && D.top.length){
         aoa.push([]);
         aoa.push(['أعلى '+D.top.length+' بنود','']);
@@ -12658,7 +12658,7 @@ details.v12-extra[open]{display:block}
     try{
       var ms=Object.keys(payData||{}).sort().slice(-6);
       if(ms.length){
-        out += card('المرتبات آخر '+ms.length+' شهور','صافي بالجنيه', bars(ms.map(function(mo){
+        out += card('المرتبات آخر '+ms.length+' شهور','صافي بالج.م', bars(ms.map(function(mo){
           var t=payTotals(payRows(mo,'m'));
           var mnum=+String(mo).split('-')[1]||1;
           return { l:(MONTHS_AR[mnum-1]||''), v:t.net };
@@ -12667,7 +12667,7 @@ details.v12-extra[open]{display:block}
     }catch(e){}
     var extras=T.otAmt+T.mamAmt+T.bonus;
     var mx=Math.max(1, T.monthly, extras, T.ins, T.ded);
-    out += card('تفصيل الشهر', fmtN(T.n)+' من '+fmtN(employees.length)+' موظف · صافي '+fmtN(Math.round(T.net))+' جنيه',
+    out += card('تفصيل الشهر', fmtN(T.n)+' من '+fmtN(employees.length)+' موظف · صافي '+fmtN(Math.round(T.net))+' ج.م',
         row('مرتب أساسي', fmtN(Math.round(T.monthly)), T.monthly/mx*100, 'linear-gradient(90deg,#f472b6,#db2777)')
       + row('إضافي وحوافز', fmtN(Math.round(extras)), extras/mx*100, 'linear-gradient(90deg,#fbbf24,#d97706)')
       + row('تأمينات', fmtN(Math.round(T.ins)), T.ins/mx*100, 'linear-gradient(90deg,#5eead4,#0d9488)')
@@ -13035,6 +13035,19 @@ html[data-embed="1"] body{padding-bottom:0!important}
 .v12-select>span::after,.dd summary .ddl::after,span:has(+select)::after,label:has(+select)::after,
 div:has(+select)::after,b:has(+select)::after,.impbar label:has(input[type=file])::after,
 details.v12-period>summary::after,details.v12-extra>summary::after{content:none!important;display:none!important}
+
+/* ===== v622 الدفعة 4: الجدول مايتقصّش من اليمين + شريط التصدير أنحف ===== */
+/* 1) صندوق الجدول ياخد عرض الشاشة بدل ما يتقص جوه الكارت، مع ظل على الحافة يقول إن فيه أعمدة مخفية */
+#main .repwrap,#main div[style*="overflow-x:auto"]{margin-inline:calc(-1 * var(--cardpad,13px));padding-inline:var(--cardpad,13px)}
+#main .repwrap{background-image:linear-gradient(to left,rgba(0,0,0,.10),rgba(0,0,0,0) 18px);background-repeat:no-repeat;background-position:left center}
+/* على الموبايل: العمود الأول مايلزقش لوحده عشان مايغطّيش عمود «م» */
+@media (max-width:560px){
+  table.rep.stk td.mcol,table.rep.stk th.mcol{position:static!important;box-shadow:none!important}
+  table.rep.stk td:first-child:not(.mcol),table.rep.stk th:first-child:not(.mcol){position:static!important;box-shadow:none!important}
+}
+/* 2) شريط صورة/PDF/إكسل أنحف ومش واخد ربع الشاشة */
+.fbar{padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px))!important}
+.fbar button{padding:8px 10px!important;font-size:12.5px!important;min-height:0!important;line-height:1.5!important}
 </style>
 <script id="unified-v446">
 (function(){
@@ -13169,7 +13182,7 @@ details.v12-period>summary::after,details.v12-extra>summary::after{content:none!
   }
 })();
 /* v16.74 — رقم النسخة في الهيدر بيتكتب من مكان واحد، مش بالإيد */
-const REPORTS_VER_TXT_ = '16.88';
+const REPORTS_VER_TXT_ = '16.89';
 (function(){ try{ var el=document.getElementById('verNum'); if(el) el.textContent = 'v' + REPORTS_VER_TXT_; }catch(e){} })();
 </script>
 <!-- ===== نهاية v446 ===== -->
