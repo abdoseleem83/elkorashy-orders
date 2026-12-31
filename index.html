@@ -12603,7 +12603,10 @@ function invDiffColor_(sign){ return sign>0 ? INV_EXC_COLOR_ : (sign<0 ? INV_DEF
    («423−» بدل «−423»)، فالـisolate بيخليها دايمًا قبل الرقم. */
 function invSignedTag_(sign, txt, color, tag, cls){
   const t = tag || 'span';
-  return '<'+t+(cls?' class="'+cls+'"':'')+' style="direction:ltr;unicode-bidi:isolate;display:inline-block;'+(color?('color:'+color+';'):'')+'">'+invSignOf_(sign)+txt+'</'+t+'>';
+  /* v622: مفيش سالب على صفر — «عجز −0» بقت «عجز 0» */
+  const _n = Number(String(txt==null?'':txt).replace(/[^\d.\-]/g,''));
+  const _sg = (isFinite(_n) && _n === 0) ? '' : invSignOf_(sign);
+  return '<'+t+(cls?' class="'+cls+'"':'')+' style="direction:ltr;unicode-bidi:isolate;display:inline-block;'+(color?('color:'+color+';'):'')+'">'+_sg+txt+'</'+t+'>';
 }
 // v572: خانة الفرق — رقم واحد بعرض الخانتين، بإشارة ولون
 function invDiffCell_(diff, it, kind){
@@ -13930,7 +13933,7 @@ function renderInventoryView(){
         </div>
         <button type="button" class="shq-reset" data-act="inv-new">جرد جديد</button>
       </div>
-      <div class="inv-tabs four">${tabBtn(0,'إدخال الجرد')}${tabBtn(1,'تم الجرد ('+t.counted+')')}${tabBtn(2,'النتيجة')}${tabBtn(3,'الأرشيف')}</div>
+      <div class="inv-tabs four">${tabBtn(0,'إدخال الجرد')}${tabBtn(1,'تم الجرد ('+Object.keys(invCountsOf_(wh.id).counts).length+')')}${tabBtn(2,'النتيجة')}${tabBtn(3,'الأرشيف')}</div>
       ${tab===0?`<div class="inv-search"><input type="text" value="${esc(state.inv.q||'')}" placeholder="ابحث باسم الصنف…" data-act="inv-q" aria-label="بحث"></div>`:''}
       ${tab===0?(()=>{ const p = invPendingDrafts_(); const n = p.all.length;   /* v528: الرقم = نفس عدد اللي بيظهروا لما تدوس */ return n? `<div data-act="inv-pending" role="button" tabindex="0" style="display:flex;align-items:center;gap:8px;margin:6px 0 2px;padding:7px 10px;border:1.5px solid #1080C0;border-radius:10px;background:#F2F9FF;cursor:pointer;"><span style="flex:1;font-size:12.6px;font-weight:800;color:#002050;">${n} صنف مكتوب لسه ما اترحلش <small style="font-weight:700;color:#4A6C8F;">— دوس تشوفهم</small></span><button type="button" data-act="inv-commit-all" style="border:0;border-radius:9px;background:#1080C0;color:#fff;font-weight:800;font-size:12.6px;padding:7px 12px;">تم الجرد — ترحيل الكل</button></div>` : ''; })():''}
     </div>
