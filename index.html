@@ -14102,6 +14102,25 @@ function invDoneChip_(row){
   return '<span class="inv-res exc">'+ico_('plusCircle',12)+' زيادة '+esc(invDiffOneText_(d, row.it))+'</span>';
 }
 
+function invDoneRowHtml_(r, byName, counts, editName, editVal){
+  const editing = editName === r.n;
+  const row = { it: r.it, book: r.book, done:true, val: counts[r.n] };
+  return `
+    <div class="shq-row inv-row done">
+      <div class="inv-main">
+        <div class="inv-name">${invColorName_(r.n, byName.get(r.n))} ${invDoneChip_(row)}</div>
+        <div class="inv-bal">الرصيد: <b>${r.book==null?'—':esc(invSplitText_(r.book, r.it))}</b> · الجرد: <b>${esc(invSplitText_(r.act, r.it))}</b></div>
+        ${editing
+          ? `<div class="inv-editrow">
+               <input class="inv-editin" type="text" inputmode="decimal" value="${esc(editVal==null?String(r.act):String(editVal))}" data-act="inv-edit-val" data-name="${esc(r.n)}" aria-label="الكمية">
+               <button type="button" class="inv-editbtn ok" data-act="inv-edit-save" data-name="${esc(r.n)}">حفظ</button>
+               <button type="button" class="inv-editbtn" data-act="inv-edit-cancel">إلغاء</button>
+             </div>`
+          : `<div class="inv-editrow"><button type="button" class="inv-editbtn" data-act="inv-edit" data-name="${esc(r.n)}">تعديل</button></div>`}
+      </div>
+      <button type="button" class="inv-save undo" data-act="inv-uncount" data-name="${esc(r.n)}" title="رجّعه لقايمة الجرد" aria-label="رجوع">${ico_('backArrow',17)}</button>
+    </div>`;
+}
 function renderInvDoneList_(){
   const wh = invWhSel_();
   const counts = invCountsOf_(wh.id).counts;
@@ -14125,10 +14144,14 @@ function renderInvDoneList_(){
   const chipHtml = '<div class="chipwrap" style="margin:2px 0 8px;">'+chips.map(c=>
       `<button class="chip ${f===c[0]?'active':''}" data-act="inv-dfilter" data-val="${c[0]}" style="min-height:34px;font-weight:800;font-size:12px;">${c[1]} <small style="opacity:.72;">(${c[2]})</small></button>`
     ).join('')+'</div>';
+  /* v622 (بطلب القرشي): خانة بحث فوق في «تم الجرد» عشان يلاقي الصنف ويعدّله بسرعة */
+  const dq = String((state.inv||{}).dq||'').trim();
+  const search = `<div class="inv-search" style="margin:2px 0 8px"><input type="text" value="${esc(dq)}" placeholder="ابحث باسم الصنف…" data-act="inv-dq" aria-label="بحث في تم الجرد"></div>`;
   // v531: زرار أرشفة واضح في «تم الجرد» كمان
   const archBtn = '<div class="shq-chipwrap" style="margin:0 0 8px;"><div class="chips shq-chips"><button type="button" class="shq-img inv-archbtn" data-act="inv-archive">'+ico_('archiveIcon',14)+'<span>أرشفة الجرد</span></button></div></div>';
-  const rows = all.filter(r=> f==='all' ? true : r.kind===f);
-  if(!rows.length) return chipHtml + archBtn + `<div class="shq-empty">مفيش أصناف في التصنيف ده</div>`;
+  let rows = all.filter(r=> f==='all' ? true : r.kind===f);
+  if(dq) rows = rows.filter(r=> (typeof rsMatch==='function') ? rsMatch(r.n, dq) : String(r.n).indexOf(dq)>=0);
+  if(!rows.length) return chipHtml + search + archBtn + `<div class="shq-empty">${dq? 'مفيش أصناف بالاسم ده' : 'مفيش أصناف في التصنيف ده'}</div>`;
   // v469: نفس تقطيع قايمة الإدخال — ما نرسمش ألف سطر مرة واحدة
   const lim = Math.max(40, Number((state.inv||{}).limit)||80);
   const shown = rows.slice(0, lim);
@@ -14136,26 +14159,9 @@ function renderInvDoneList_(){
     ? `<button type="button" class="inv-more" data-act="inv-more">عرض المزيد (${shown.length} من ${rows.length})</button>` : '';
   const editName = String((state.inv||{}).editName||'');
   const editVal = (state.inv||{}).editVal;
-  const body = shown.map(r=>{
-    const editing = editName === r.n;
-    const row = { it: r.it, book: r.book, done:true, val: counts[r.n] };
-    return `
-    <div class="shq-row inv-row done">
-      <div class="inv-main">
-        <div class="inv-name">${invColorName_(r.n, byName.get(r.n))} ${invDoneChip_(row)}</div>
-        <div class="inv-bal">الرصيد: <b>${r.book==null?'—':esc(invSplitText_(r.book, r.it))}</b> · الجرد: <b>${esc(invSplitText_(r.act, r.it))}</b></div>
-        ${editing
-          ? `<div class="inv-editrow">
-               <input class="inv-editin" type="text" inputmode="decimal" value="${esc(editVal==null?String(r.act):String(editVal))}" data-act="inv-edit-val" data-name="${esc(r.n)}" aria-label="الكمية">
-               <button type="button" class="inv-editbtn ok" data-act="inv-edit-save" data-name="${esc(r.n)}">حفظ</button>
-               <button type="button" class="inv-editbtn" data-act="inv-edit-cancel">إلغاء</button>
-             </div>`
-          : `<div class="inv-editrow"><button type="button" class="inv-editbtn" data-act="inv-edit" data-name="${esc(r.n)}">تعديل</button></div>`}
-      </div>
-      <button type="button" class="inv-save undo" data-act="inv-uncount" data-name="${esc(r.n)}" title="رجّعه لقايمة الجرد" aria-label="رجوع">${ico_('backArrow',17)}</button>
-    </div>`;
-  }).join('');
-  return chipHtml + archBtn + body + more;
+  /* v622: نفس تجميع شاشة الإدخال — كل مجموعة في بلوك بترويسة اسمها وعددها */
+  const body = invGroupedHtml_(shown, (r)=> invDoneRowHtml_(r, byName, counts, editName, editVal));
+  return chipHtml + search + archBtn + body + more;
 }
 
 
@@ -16895,6 +16901,18 @@ function onInputChange(act, el, val){
         render();
         const inp = document.querySelector('[data-act="inv-q"]');
         if(inp){ try{ inp.focus(); if(pos!=null) inp.setSelectionRange(pos,pos); }catch(e){} }
+      }, 220);
+      break;
+    }
+    case 'inv-dq':{
+      state.inv = state.inv||{}; state.inv.dq = val;
+      clearTimeout(window.__invDQT);
+      window.__invDQT = setTimeout(function(){
+        const i0 = document.querySelector('[data-act="inv-dq"]');
+        const pos = i0 ? i0.selectionStart : null;
+        render();
+        const i1 = document.querySelector('[data-act="inv-dq"]');
+        if(i1){ try{ i1.focus(); if(pos!=null) i1.setSelectionRange(pos,pos); }catch(e){} }
       }, 220);
       break;
     }
