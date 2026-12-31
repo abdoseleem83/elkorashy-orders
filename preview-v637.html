@@ -16106,6 +16106,78 @@ async function buildOrderSheetCanvas_(order, opts){
       }
     }catch(e){ logErr_('fillPage failed:', e); }
   }
+  /* v639 (طلب القرشي 2026-12-31): البلوك الأول يتملى لآخر ارتفاع الصفحة، والباقي في
+     البلوك التاني، ولما الاتنين يتملوا تبدأ صفحة جديدة بنفس القاعدة — والطلب كله
+     يفضل صورة واحدة فيها الصفحات ورا بعض. */
+  let __pagesItems = null;
+  try{
+    if(opts.twoUp !== false && !opts.__noPage){
+      const root0 = wrap.firstElementChild;
+      const plan = window.__lastTwoUpPlan || [];
+      const tA = root0 ? root0.querySelector('table') : null;
+      if(root0 && tA && plan.length){
+        const headEl = root0.querySelector('[data-sheet-part="head"]');
+        const footEl = root0.querySelector('[data-sheet-part="foot"]');
+        const theadEl = tA.querySelector('thead');
+        const rowsAll = Array.prototype.slice.call(tA.querySelectorAll('tbody tr'));
+        const hOf = function(tp){ const r = rowsAll.filter(function(x){ return x.getAttribute('data-r') === tp; })[0]; return r ? r.getBoundingClientRect().height : 0; };
+        const hSec = hOf('sec'), hCol = hOf('col'), hItem = hOf('item');
+        const cssW = wrap.clientWidth || (opts.width || 760);
+        const targetH = cssW * 297 / 210;
+        const headH = headEl ? headEl.getBoundingClientRect().height : 0;
+        const footH = footEl ? footEl.getBoundingClientRect().height : 0;
+        const theadH = theadEl ? theadEl.getBoundingClientRect().height : 0;
+        const avail = targetH - headH - footH - theadH - 46;
+        if(hItem > 0 && avail > hItem){
+          const rowH = function(t){ return t === 'sec' ? hSec : (t === 'col' ? hCol : hItem); };
+          const pages = [];
+          let i = 0, guard = 0;
+          while(i < plan.length && guard++ < 500){
+            let used = 0, col = 0;
+            const entries = [];
+            while(i < plan.length && col < 2){
+              const h = rowH(plan[i].t);
+              if(used + h > avail && used > 0){ col++; used = 0; continue; }
+              used += h; entries.push(plan[i]); i++;
+            }
+            if(!entries.length) break;
+            pages.push(entries);
+          }
+          if(pages.length > 1){
+            __pagesItems = pages.map(function(ents){
+              const arr = [];
+              ents.forEach(function(en){ if(en.t === 'item' && arr.indexOf(en.e.it) < 0) arr.push(en.e.it); });
+              return arr;
+            });
+          }
+        }
+      }
+    }
+  }catch(e){ logErr_('pagination measure failed:', e); }
+  if(__pagesItems && __pagesItems.length > 1){
+    const cvs = [];
+    for(let pi = 0; pi < __pagesItems.length; pi++){
+      if(!__pagesItems[pi].length) continue;
+      const cv1 = await buildOrderSheetCanvas_(order, Object.assign({}, opts, {
+        items: __pagesItems[pi], __noPage: true, __splitIdx: null,
+        pageNo: pi + 1, pageTotal: __pagesItems.length
+      }));
+      if(cv1) cvs.push(cv1);
+    }
+    if(cvs.length > 1){
+      const GAP = 18;
+      const wOut = Math.max.apply(null, cvs.map(function(c){ return c.width; }));
+      const hOut = cvs.reduce(function(t,c){ return t + c.height; }, 0) + GAP * (cvs.length - 1);
+      const out = document.createElement('canvas');
+      out.width = wOut; out.height = hOut;
+      const cx = out.getContext('2d');
+      cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, wOut, hOut);
+      let y = 0;
+      cvs.forEach(function(c){ cx.drawImage(c, 0, y); y += c.height + GAP; });
+      return out;
+    }
+    if(cvs.length === 1) return cvs[0];
+  }
   /* v638 (طلب القرشي 2026-12-31): البلوك اليمين يتملى لآخر الورقة بالارتفاع الفعلي
      المقيس (مش بعدد الصفوف)، والباقي ينزل الشمال — ولو القطع وقع جوه مجموعة لون
      بنقطعها وبنكرر عنوانها فوق الشمال. */
