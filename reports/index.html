@@ -10349,7 +10349,7 @@ function bonusParse(wb, fk){
          الوارد من اكسا tvin والمرتجع ليهم tvout، فالصافي = الوارد − المرتجع */
       const inI=hdr.findIndex(c=> /^t?v_?in$/i.test(c)), outI=hdr.findIndex(c=> /^t?v_?out$/i.test(c));
       let vi=-1;
-      if(inI<0){ for(const re of valRes){ vi=hdr.findIndex((c,i)=> i!==ni && re.test(c)); if(vi>=0) break; }
+      if(inI<0){ for(const re of valRes){ vi=hdr.findIndex((c,i)=> i!==ni && re.test(c) && !/كمي|عدد|qty|quantity/i.test(c)); if(vi>=0) break; }   /* v612: «صافي الكمية» كانت بتتاخد على إنها فلوس */
         if(vi<0) continue; }
       const valOf = r=> inI>=0 ? nz(r[inI]) - (outI>=0? nz(r[outI]) : 0) : nz(r[vi]);
       const ti=hdr.findIndex(c=> /^النوع$|^القطاع$|^المجموعه$|^المجموعة$|^category_?name$/i.test(c));
