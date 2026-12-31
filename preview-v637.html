@@ -15688,7 +15688,9 @@ function sheetHdrFooter_(order, opts, dateStr, items){
     +   cell('التاريخ', esc(hdrDate_), 1.4)
     + '</div>'
     + '</div>';
-  const ls = loadSummary_(order, items);
+  /* v639: الحمولة والقيمة بتوع الطلب كله، مش الصفحة الحالية */
+  const allItems_ = (order && order.items && order.items.length) ? order.items : items;
+  const ls = loadSummary_(order, allItems_);
   const chip = function(label, logo, val){
     return '<span style="display:inline-flex;align-items:center;gap:6px;border:1px solid #DCE4EC;background:#F7FAFD;border-radius:999px;padding:5px 11px;font-size:12.4px;font-weight:800;color:#0F1F38;">'
       + (logo ? '<img src="' + logo + '" alt="" style="height:15px;width:auto;max-width:60px;object-fit:contain;">' : '')
@@ -15696,7 +15698,7 @@ function sheetHdrFooter_(order, opts, dateStr, items){
       + '<span style="direction:ltr;unicode-bidi:isolate;">' + val + '</span></span>';
   };
   const totalRolls = fmtQty_(ls.total);
-  const value = Math.round((Number(invTotalSafe_(order, items)) || 0) * 100) / 100;
+  const value = Math.round((Number(invTotalSafe_(order, allItems_)) || 0) * 100) / 100;
   const footer = '<div data-sheet-part="foot" style="margin-top:12px;border:1px solid #DCE4EC;border-radius:10px;padding:9px 12px;background:#fff;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">'
     + '<span style="font-weight:800;font-size:13.6px;color:#0F1F38;">الحمولة:</span>'
     + (ls.kraft > 0 ? chip('', 'img/kraft.png', fmtQty_(ls.kraft) + ' لفة') : '')
@@ -16142,6 +16144,18 @@ async function buildOrderSheetCanvas_(order, opts){
             }
             if(!entries.length) break;
             pages.push(entries);
+          }
+          /* v639: آخر صفحة ما تطلعش شبه فاضية — بنوازن بين آخر صفحتين */
+          if(pages.length > 1){
+            const lastN = pages[pages.length - 1].length;
+            const prevN = pages[pages.length - 2].length;
+            if(lastN < prevN * 0.45){
+              const moveN = Math.round((prevN - lastN) / 2);
+              if(moveN > 0){
+                const moved = pages[pages.length - 2].splice(pages[pages.length - 2].length - moveN, moveN);
+                pages[pages.length - 1] = moved.concat(pages[pages.length - 1]);
+              }
+            }
           }
           if(pages.length > 1){
             __pagesItems = pages.map(function(ents){
