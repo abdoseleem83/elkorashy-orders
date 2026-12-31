@@ -7260,7 +7260,7 @@ function gvMapSet(codeId, stockName){
 }
 function allStockNames(){
   const out = new Set();
-  for(const w of warehouses) for(const n of Object.keys(whStock[w.id]||{})) out.add(n);
+  for(const w of warehouses) for(const n of Object.keys(wsOf_(w.id))) out.add(n);
   return [...out];
 }
 /* كلمات بتفرّق بين أنواع متشابهة في الاسم والكود (سبلونة 40 مفصلي
@@ -8030,11 +8030,13 @@ function ordDeductStock(){
   if(!confirm('هيتخصم من رصيد طنطا هنا:\n' + names.slice(0,10).map(n=> '• ' + n + ' ← ' + dem[n]).join('\n')
     + (names.length>10 ? '\n…و' + (names.length-10) + ' غيرهم' : '')
     + '\n\nده بيغيّر الرصيد عندك في التطبيق ده بس. تكمل؟')) return;
-  whStock[wh.id] = whStock[wh.id] || {};
+  /* v624: الخصم على الشيت المربوط فعلًا. الكتابة على wh.id كانت بتعمل شيت جديد يغطّي على الأرصدة كلها */
+  const key = whKeyFor_(wh.id);
+  whStock[key] = whStock[key] || {};
   names.forEach(n=>{
-    const cur = whStock[wh.id][n] || {balance:0};
+    const cur = whStock[key][n] || {balance:0};
     cur.balance = nz(cur.balance) - dem[n];
-    whStock[wh.id][n] = cur;
+    whStock[key][n] = cur;
   });
   save('whStock_v1', whStock);
   toast('اتخصم ' + names.length + ' صنف من رصيد طنطا');
@@ -13192,7 +13194,7 @@ details.v12-period>summary::after,details.v12-extra>summary::after{content:none!
   }
 })();
 /* v16.74 — رقم النسخة في الهيدر بيتكتب من مكان واحد، مش بالإيد */
-const REPORTS_VER_TXT_ = '16.92';
+const REPORTS_VER_TXT_ = '16.93';
 (function(){ try{ var el=document.getElementById('verNum'); if(el) el.textContent = 'v' + REPORTS_VER_TXT_; }catch(e){} })();
 </script>
 <!-- ===== نهاية v446 ===== -->
