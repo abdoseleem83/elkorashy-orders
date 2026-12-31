@@ -15688,8 +15688,9 @@ function sheetHdrFooter_(order, opts, dateStr, items){
     +   cell('التاريخ', esc(hdrDate_), 1.4)
     + '</div>'
     + '</div>';
-  /* v639: الحمولة والقيمة بتوع الطلب كله، مش الصفحة الحالية */
-  const allItems_ = (order && order.items && order.items.length) ? order.items : items;
+  /* v642: ورقة المصنع = مجموعة واحدة، فالحمولة بتاعتها هي حمولة المجموعة.
+     ورقة الموزع = الطلب كله. */
+  const allItems_ = (opts.factory && items && items.length) ? items : ((order && order.items && order.items.length) ? order.items : items);
   const ls = loadSummary_(order, allItems_);
   const chip = function(label, logo, val){
     return '<span style="display:inline-flex;align-items:center;gap:6px;border:1px solid #DCE4EC;background:#F7FAFD;border-radius:999px;padding:5px 11px;font-size:12.4px;font-weight:800;color:#0F1F38;">'
@@ -16131,7 +16132,8 @@ async function buildOrderSheetCanvas_(order, opts){
         const headH = headEl ? headEl.getBoundingClientRect().height : 0;
         const footH = footEl ? footEl.getBoundingClientRect().height : 0;
         const theadH = theadEl ? theadEl.getBoundingClientRect().height : 0;
-        const avail = targetH - headH - footH - theadH - 46;
+        /* v642: الورقة كانت بتطلع أطول من A4 بحوالي ٨–١٠٪ — بنسيب هامش ١٠٪ */
+        const avail = targetH * 0.90 - headH - footH - theadH - 46;
         if(hItem > 0 && avail > hItem){
           const rowH = function(t){ return t === 'sec' ? hSec : (t === 'col' ? hCol : hItem); };
           /* كام صف بيدخل في عمود واحد بالارتفاع الفعلي */
@@ -16160,12 +16162,14 @@ async function buildOrderSheetCanvas_(order, opts){
   }catch(e){ logErr_('pagination measure failed:', e); }
   if(__pagesItems && __pagesItems.length > 1){
     const cvs = [];
+    let __rowAcc = 0;   /* v642: المسلسل يكمل من صفحة لصفحة */
     for(let pi = 0; pi < __pagesItems.length; pi++){
       if(!__pagesItems[pi].length) continue;
       const cv1 = await buildOrderSheetCanvas_(order, Object.assign({}, opts, {
-        items: __pagesItems[pi], __noPage: true, __splitIdx: null,
+        items: __pagesItems[pi], __noPage: true, __splitIdx: null, rowStart: __rowAcc,
         pageNo: pi + 1, pageTotal: __pagesItems.length
       }));
+      __rowAcc += __pagesItems[pi].length;
       if(cv1) cvs.push(cv1);
     }
     if(cvs.length > 1){
@@ -16204,7 +16208,8 @@ async function buildOrderSheetCanvas_(order, opts){
         const headH = headEl ? headEl.getBoundingClientRect().height : 0;
         const footH = footEl ? footEl.getBoundingClientRect().height : 0;
         const theadH = theadEl ? theadEl.getBoundingClientRect().height : 0;
-        const avail = targetH - headH - footH - theadH - 46;
+        /* v642: الورقة كانت بتطلع أطول من A4 بحوالي ٨–١٠٪ — بنسيب هامش ١٠٪ */
+        const avail = targetH * 0.90 - headH - footH - theadH - 46;
         if(hItem > 0 && avail > hItem){
           let acc = 0, cut = 0;
           for(let i = 0; i < plan.length; i++){
