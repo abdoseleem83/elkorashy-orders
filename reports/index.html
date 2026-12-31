@@ -1689,6 +1689,89 @@ function whKnownIds_(){
 }
 let whTrash = load('whTrash_v1', []);       // مخازن اتحذفت — بتتسترجع من ♻️
 let whStock = load('whStock_v1', {});      // {whId:{itemName:{balance,rolls,rods}}}
+
+/* ═══ v16.84: خريطة المخازن — ربط معرّف المخزن بمعرّف شيت الأرصدة (قراءة بس) ═══
+   المشكلة: الجهاز بيعمل معرّف مخزن خاص بيه (wh1)، والشيتات والأرشيف بيتسجّلوا
+   بمعرّفات تانية (mv6py810ni7ss …) فالأرصدة تبان صفر والمقارنات تطلع فاضية.
+   الحل: طبقة ربط بالاسم — مفيش أي كتابة فوق أي مفتاح موجود. */
+const WH_ALIAS_KEY_ = 'whAlias_v1';
+let _whKeyMemo = {sig:'', map:{}};
+function whAliasMap_(){ try{ return JSON.parse(localStorage.getItem(WH_ALIAS_KEY_)||'{}')||{}; }catch(e){ return {}; } }
+function whAliasSet_(whId, key){
+  const m = whAliasMap_();
+  if(key) m[String(whId)] = String(key); else delete m[String(whId)];
+  try{ localStorage.setItem(WH_ALIAS_KEY_, JSON.stringify(m)); }catch(e){}
+  _whKeyMemo = {sig:'', map:{}};
+}
+function whNameOf_(id){
+  id = String(id||'');
+  const w = (warehouses||[]).find(x=>String(x.id)===id);
+  if(w && w.name) return String(w.name).trim();
+  try{ const nm=JSON.parse(localStorage.getItem('whNames_v1')||'{}')||{}; if(nm[id]) return String(nm[id]).trim(); }catch(e){}
+  try{
+    const at=JSON.parse(localStorage.getItem('whStockAt_v1')||'{}')||{};
+    const f=String(((at[id]||{}).f)||'');
+    if(f.indexOf('طنطا')>=0) return 'طنطا';
+    if(f.indexOf('سكندر')>=0) return 'الاسكندرية';
+  }catch(e){}
+  return '';
+}
+function whSheetCands_(whId){
+  whId = String(whId||'');
+  const nm = whNameOf_(whId);
+  const keys = Object.keys(whStock||{}).filter(k=>Object.keys(whStock[k]||{}).length);
+  if(!nm) return keys.filter(k=>k===whId);
+  return keys.filter(k=> k===whId || whNameOf_(k)===nm);
+}
+function whKeyFor_(whId){
+  whId = String(whId||'');
+  const sig = JSON.stringify(whAliasMap_()) + '#' + Object.keys(whStock||{}).map(k=>k+':'+Object.keys(whStock[k]||{}).length).join('|');
+  if(_whKeyMemo.sig !== sig) _whKeyMemo = {sig:sig, map:{}};
+  if(_whKeyMemo.map[whId] !== undefined) return _whKeyMemo.map[whId];
+  const al = whAliasMap_();
+  let key = whId;
+  if(al[whId] && Object.keys(whStock[al[whId]]||{}).length) key = al[whId];
+  else if(!Object.keys(whStock[whId]||{}).length){
+    const c = whSheetCands_(whId);
+    if(c.length){
+      let stAt = {};
+      try{ stAt = JSON.parse(localStorage.getItem('whStockAt_v1')||'{}')||{}; }catch(e){ stAt = {}; }
+      c.sort(function(a,b){
+        const ta = nz(((stAt[a]||{}).t)), tb = nz(((stAt[b]||{}).t));
+        if(tb!==ta) return tb-ta;
+        return Object.keys(whStock[b]||{}).length - Object.keys(whStock[a]||{}).length;
+      });
+      key = c[0];
+    }
+  }
+  _whKeyMemo.map[whId] = key;
+  return key;
+}
+function wsOf_(whId){ return whStock[whKeyFor_(whId)] || {}; }
+function wsAt_(whId){ const a=(load('whStockAt_v1',{})||{}); return a[whKeyFor_(whId)] || a[String(whId)] || null; }
+function whMapHtml_(){
+  const stAt = (load('whStockAt_v1',{})||{});
+  const rows = (warehouses||[]).map(function(w){
+    const key = whKeyFor_(w.id), cands = whSheetCands_(w.id);
+    const at = stAt[key] || {};
+    const n = Object.keys(whStock[key]||{}).length;
+    const opts = ['<option value="">تلقائي (بالاسم)</option>'].concat(cands.map(function(k){
+      const kn = Object.keys(whStock[k]||{}).length;
+      const kf = String(((stAt[k]||{}).f)||'');
+      return '<option value="'+esc(k)+'"'+(k===key?' selected':'')+'>'+esc(k)+' · '+kn+' صنف'+(kf?' · '+esc(kf):'')+'</option>';
+    })).join('');
+    return '<div class="card" style="align-items:flex-start"><div class="info" style="flex:1;min-width:0">'
+      + '<div class="name">'+esc(w.name)+'</div>'
+      + '<div class="sub">معرّف التطبيق: '+esc(w.id)+' · الشيت المستخدم: <b>'+esc(key)+'</b> · '+n+' صنف'
+      + (at && at.t ? ' · آخر رفعة: '+esc(String(at.f||'')) : '') + '</div>'
+      + (cands.length>1? '<div class="sub" style="color:#b45309;font-weight:700">⚠️ فيه أكتر من شيت بنفس الاسم ('+cands.length+') — بنستخدم الأحدث، ومفيش دمج صفوف.</div>' : '')
+      + '<select onchange="whAliasSet_('+jsArg(w.id)+', this.value); render()" style="margin-top:6px;max-width:100%">'+opts+'</select>'
+      + '</div></div>';
+  }).join('');
+  return '<div class="hsec" style="margin-top:6px">🗺️ خريطة المخازن ← شيتات الأرصدة</div>'
+    + '<div class="empty" style="margin-bottom:8px">الربط ده قراءة بس — مفيش أي تعديل على بيانات الشيتات. لو ظهر شيت غلط لمخزن، غيّره من القائمة.</div>'
+    + rows;
+}
 let whShortage = load('whShortage_v1', {}); // {whId:{itemName:{needed,note}}}
 let ordMap = load('ordMap_v1', {});        // اسمنا(مطبّع) -> اسمهم في برنامج الطلبات، '' = تجاهل
 let customers = load('customers_v1', []);
@@ -3751,6 +3834,7 @@ function setCmpView(id){ const cur=load('_cmpView_',null); save('_cmpView_', cur
 function renderCompareHub(m){
   const v = load('_cmpView_', null);
   m.innerHTML = tabStrip(CMP_VIEWS.map(x=>({k:x.id,name:x.name})), v, k=>`setCmpView('${k}')`)
+    + `<details style="margin:6px 0 10px"><summary style="cursor:pointer;font-weight:800;font-size:12.5px">🗺️ خريطة المخازن (ربط الشيتات)</summary>${whMapHtml_()}</details>`
     + `<div id="cmp_c"></div>`;
   const c = $('#cmp_c');
   if(v==='compare') renderWhCompare(c);
@@ -3792,7 +3876,7 @@ function balText(name, s){
 }
 /* آخر رفعة رصيد: «٤ أكتوبر ٢٠٢٦ في ٣:٤٥ م — من ٣ يوم — رصيد_طنطا.xls (٢٣٤ صنف)» */
 function whStockAtText(whId){
-  const a=(load('whStockAt_v1',{})||{})[whId];
+  const a=wsAt_(whId);
   if(!a||!a.t) return 'مفيش تاريخ مسجّل — بيتسجّل من أول رفعة رصيد جاية';
   const d=new Date(a.t), days=Math.floor((Date.now()-a.t)/864e5);
   const when=d.toLocaleString('ar-EG',{day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'});
@@ -3827,7 +3911,7 @@ function stockRowsHtml_(rows){
   }).join('');
 }
 function renderWhStock(m, whId){
-  const stock = whStock[whId] || {};
+  const stock = wsOf_(whId);
   let list = Object.entries(stock).filter(([name])=>!q || arMatch_(name, q));
   const allMain = [...new Set(Object.keys(stock).map(name=>(itemsByName[name]||{}).mainGroup||'غير مصنف'))];
   if(whFilterMain.size) list = list.filter(([name])=>whFilterMain.has((itemsByName[name]||{}).mainGroup||'غير مصنف'));
@@ -3975,7 +4059,7 @@ function resetShortage(whId){
 function setOrderDate(whId, val){ const d=load('whOrderDate_v1',{}); d[whId]=val; save('whOrderDate_v1',d); }
 function renderWhShortage(m, whId){
   const w=warehouses.find(x=>x.id===whId);
-  const stock = whStock[whId] || {};
+  const stock = wsOf_(whId);
   const showZero = load('_whShowZero_', true);
   const allMain = [...new Set(items.map(i=>i.mainGroup).filter(Boolean))];
   const allSub = shortMain.size? [...new Set(items.filter(i=>shortMain.has(i.mainGroup)).map(i=>i.subGroup).filter(Boolean))] : [];
@@ -4264,7 +4348,7 @@ function whStockIndex(){
   const idx = {};
   for(const w of warehouses){
     const m = idx[w.id] = {};
-    for(const n of Object.keys(whStock[w.id] || {})){
+    for(const n of Object.keys(wsOf_(w.id))){
       const f = ordNorm(n);
       if(f && m[f] === undefined) m[f] = n;
     }
@@ -4273,14 +4357,14 @@ function whStockIndex(){
   return idx;
 }
 function stockKey(whId, name){
-  const m = whStock[whId] || {};
+  const m = wsOf_(whId);
   if(m[name] !== undefined) return name;
   const hit = (whStockIndex()[whId] || {})[ordNorm(name)];
   return hit !== undefined ? hit : null;
 }
 function stockOf(whId, name){
   const k = stockKey(whId, name);
-  return k === null ? undefined : (whStock[whId] || {})[k];
+  return k === null ? undefined : wsOf_(whId)[k];
 }
 function qtyOf(whId, name){ return nz(stockOf(whId, name)?.balance); }
 // أصناف موجودة في شيت الأرصدة ومالهاش مقابل في قايمة الأصناف — دي بتختفي
@@ -4290,9 +4374,10 @@ function stockOrphans(){
   items.forEach(i=>{ known.add(i.name); known.add(ordNorm(i.name)); });
   const out = [];
   for(const w of warehouses){
-    for(const n of Object.keys(whStock[w.id] || {})){
+    const _st = wsOf_(w.id);
+    for(const n of Object.keys(_st)){
       if(known.has(n) || known.has(ordNorm(n))) continue;
-      if(!nz((whStock[w.id][n]||{}).balance)) continue;
+      if(!nz((_st[n]||{}).balance)) continue;
       out.push(n);
     }
   }
@@ -4312,7 +4397,7 @@ function tabStrip(list, active, onc, opt){
     `<button class="stab${String(t.k)===String(active)?' on':''}" onclick="${onc(t.k)}">${t.name}</button>`
   ).join('')}</div>`;
 }
-function noStockMsg(){ return !warehouses.some(w=>Object.keys(whStock[w.id]||{}).length); }
+function noStockMsg(){ return !warehouses.some(w=>Object.keys(wsOf_(w.id)).length); }
 
 function buildCompareTree(){
   const tree=[];
@@ -4358,7 +4443,7 @@ function stockWarnHtml(){
 }
 /* ═══ تقرير الأرصدة السالبة: أي صنف رصيده أقل من صفر في أي مخزن (مش داخل في إجماليات اللفف) ═══ */
 function negStockRows(){
-  const names=new Set(items.map(i=>i.name)); warehouses.forEach(w=>Object.keys(whStock[w.id]||{}).forEach(n=>names.add(n)));
+  const names=new Set(items.map(i=>i.name)); warehouses.forEach(w=>Object.keys(wsOf_(w.id)).forEach(n=>names.add(n)));
   const rows=[];
   names.forEach(n=>{ const cells=warehouses.map(w=>qtyOf(w.id,n)); if(cells.some(q=>q<0)){
     const it=itemsByName[n]||{}; rows.push({name:n, group:it.mainGroup||'غير مربوط بصنف في الأصناف', cells}); } });
@@ -4367,7 +4452,12 @@ function negStockRows(){
 }
 function renderWhNegative(m){
   const rows=negStockRows();
-  if(!rows.length){ m.innerHTML=`<div class="empty">✅ مفيش أي صنف برصيد سالب</div>`; return; }
+  if(!rows.length){
+    m.innerHTML = noStockMsg()
+      ? `<div class="empty">مفيش بيانات أرصدة مربوطة بالمخازن — التقرير ده مش بيقول «مفيش سالب»، هو بس مش لاقي شيت أرصدة. اربط الشيت من «🗺️ خريطة المخازن» فوق.</div>`
+      : `<div class="empty">✅ مفيش أي صنف برصيد سالب</div>`;
+    return;
+  }
   const by={}; rows.forEach(r=>(by[r.group]=by[r.group]||[]).push(r));
   m.innerHTML=`<div class="warn">➖ ${rows.length} صنف برصيد سالب في مخزن أو أكتر. الأرصدة دي مش داخلة في إجمالي اللفف.</div>`
     + Object.entries(by).map(([g,list])=>`<div class="hsec" style="margin-top:10px">◆ ${esc(g)} (${list.length})</div>`
@@ -7431,7 +7521,7 @@ function setInvCount(whId,itemId,kind,val){
   invRefresh(whId);
 }
 function invResult(whId){
-  const inv=invGet(whId), stock=whStock[whId]||{}, rows=[];
+  const inv=invGet(whId), stock=wsOf_(whId), rows=[];
   Object.entries(inv.counts).forEach(([name,c])=>{
     const it=itemsByName[name]||{}, prog=nz(stock[name]?.balance), act=nz(c.actual);
     rows.push({name, mg:it.mainGroup||'غير مصنف', prog, act, diff:act-prog});
@@ -7545,7 +7635,7 @@ function setInvCountDone(whId,itemId,kind,val,el){
   if(card){
     if(!c) card.remove();
     else{
-      const prog=nz((whStock[whId]||{})[it.name]?.balance), d=nz(c.actual)-prog;
+      const prog=nz(wsOf_(whId)[it.name]?.balance), d=nz(c.actual)-prog;
       const ia=card.querySelector('.ia'), idf=card.querySelector('.id');
       if(ia) ia.textContent=fmtN(nz(c.actual));
       if(idf) idf.innerHTML = invDiffHtml(d);
@@ -7562,7 +7652,7 @@ function invUncount(whId, btn){
 const invDiffHtml = d => d===0? '<span style="color:var(--ok)">مطابق ✔</span>' : `<b style="color:${d<0?'var(--danger)':'var(--ok)'}">${d<0?'-':'+'}${fmtN(Math.abs(d))}</b>`;
 function invDoneCard(whId, name){
   const c=invGet(whId).counts[name]; if(!c) return '';
-  const it=itemsByName[name], prog=nz((whStock[whId]||{})[name]?.balance), act=nz(c.actual);
+  const it=itemsByName[name], prog=nz(wsOf_(whId)[name]?.balance), act=nz(c.actual);
   return `<div class="card invc" data-nm="${esc(name)}"><div class="info"><div class="name" style="font-size:13px">${esc(name)}</div>
     <div class="sub">الرصيد: ${balNum(prog, fmtN(prog))} · فعلي: <span class="ia">${fmtN(act)}</span> · <span class="id">${invDiffHtml(act-prog)}</span></div></div>
     ${it? invInputsHtml(whId,it,c,'setInvCountDone') : ''}
@@ -7572,7 +7662,7 @@ function renderInvDone(m, whId, head){
   const inv=invGet(whId);
   let names=Object.keys(inv.counts).reverse();            // آخر اللي اتجرد يظهر الأول
   if(q) names=names.filter(n=>rsMatch(n,q));
-  if(invFltOn()){ const stk=whStock[whId]||{};
+  if(invFltOn()){ const stk=wsOf_(whId);
     names=names.filter(n=>{ const it=itemsByName[n]||{}, d=nz(inv.counts[n].actual)-nz(stk[n]?.balance);
       if(invFlt.kind==='def' && !(d<0)) return false;
       if(invFlt.kind==='exc' && !(d>0)) return false;
@@ -7592,7 +7682,7 @@ function renderWhInventory(m, whId){
   m.innerHTML = `<div class="empty" style="line-height:1.9">شاشة الجرد بقت في التطبيق نفسه.<br>
     افتح التطبيق ← «القرشي» ← «الجرد».</div>`;
   return;
-  const inv=invGet(whId), w=warehouses.find(x=>x.id===whId), stock=whStock[whId]||{};
+  const inv=invGet(whId), w=warehouses.find(x=>x.id===whId), stock=wsOf_(whId);
   const segBtn=(i,t)=>`<button class="stab${invView===i?' on':''}" style="flex:1 1 0" onclick="invView=${i};render()">${t}</button>`;
   const head=`<div class="warn" style="background:var(--panel2);color:var(--text);border-color:var(--border)">
       📝 جرد مخزن <b>${esc(w.name)}</b> بتاريخ <input type="date" value="${inv.date}" onchange="setInvDate('${whId}',this.value)" style="border:1px solid var(--border);border-radius:6px;padding:2px 6px;background:var(--panel);color:var(--text)">
@@ -7798,7 +7888,7 @@ async function ordFetchCatalog(){
 // حالة المطابقة بين أسمائنا وأسماءهم
 function ordMatch(){
   const wh = ordWh(); if(!wh) return {ok:[],auto:[],none:[],skip:[]};
-  const names = Object.keys(whStock[wh.id] || {});
+  const names = Object.keys(wsOf_(wh.id));
   const exact = new Set(ordCat || []), fp = new Map();
   (ordCat || []).forEach(n=>{ const f = ordNorm(n); if(f && !fp.has(f)) fp.set(f, n); });
   const out = {ok:[], auto:[], none:[], skip:[]};
@@ -7816,7 +7906,7 @@ function ordMatch(){
 // الصفوف اللي هتتبعت — باسمهم، ومن غير المتجاهَل
 function ordRows(){
   const wh = ordWh(); if(!wh) return [];
-  const st = whStock[wh.id] || {};
+  const st = wsOf_(wh.id);
   const rows = [];
   Object.keys(st).forEach(n=>{
     const t = ordTheirName(n);
@@ -7859,7 +7949,7 @@ async function ordSendStock(){
     const sendRows = Array.from(byName.values());
     // الأصناف اللي اتعملها «تجاهل» ما بنلمسهاش — لا بنبعتها ولا بنصفّرها
     const wh = ordWh(), keep = new Set();
-    Object.keys((wh && whStock[wh.id]) || {}).forEach(n=>{ if(ordTheirName(n) === '') keep.add(ordNorm(n)); });
+    Object.keys((wh && wsOf_(wh.id)) || {}).forEach(n=>{ if(ordTheirName(n) === '') keep.add(ordNorm(n)); });
     const sent = new Set(sendRows.map(r=> r.name));
     const zero = cat.filter(n=> !sent.has(n) && !keep.has(ordNorm(n))).map(n=> ({name:n, stock:0}));
     const all = sendRows.concat(zero);
@@ -7917,7 +8007,7 @@ function ordErr(e){
 function ordDemand(onlyOpen){
   const theirToOurs = {};
   Object.keys(ordMap).forEach(k=>{ if(ordMap[k]) theirToOurs[ordMap[k]] = k; });
-  const wh = ordWh(); const st = (wh && whStock[wh.id]) || {};
+  const wh = ordWh(); const st = (wh && wsOf_(wh.id)) || {};
   const byNorm = {}; Object.keys(st).forEach(n=> byNorm[ordNorm(n)] = n);
   const out = {};
   (ordOrders || []).forEach(o=>{
@@ -7981,7 +8071,7 @@ function renderWhOrders(box){
   const openN = orders.filter(o=> !/تم تنفيذ/.test(o.status||'')).length;
   const dem = orders.length ? ordDemand(true) : {};
   const demNames = Object.keys(dem).filter(n=> dem[n] > 0).sort((a,b)=> dem[b]-dem[a]);
-  const st = whStock[wh.id] || {};
+  const st = wsOf_(wh.id);
 
   box.innerHTML = `
   <div id="ordMsg" style="font-size:12.5px;line-height:1.8;margin-bottom:10px"></div>
@@ -9856,7 +9946,7 @@ function gvShipBalIdx(){
     const nm=String(w.name||'');
     const tag = nm.indexOf('طنطا')>=0? 't' : (nm.indexOf('سكندر')>=0? 'a' : (wi===0? 't' : (wi===1? 'a' : '')));
     if(!tag) return;
-    const st=(typeof whStock!=='undefined' && whStock[w.id])? whStock[w.id] : {};
+    const st=(typeof whStock!=='undefined')? wsOf_(w.id) : {};
     Object.keys(st).forEach(n=>{
       const v=st[n], bal=(v && typeof v==='object')? nz(v.balance!==undefined? v.balance : v) : nz(v);
       const k=gvBalNorm(n); if(!k) return;
@@ -10820,10 +10910,10 @@ function bnPendingHtml(kind){
   const noName = Object.keys(cur.files||{}).length>0 && !String(cur.period||'').trim();
   if(!pend.length && !noName) return '';
   return `<div class="bnpend">
-    <div class="bnhd"><span class="t">${lbl} — لسه ما اتصرفش</span><span class="c">${all.length? all.length+' فترة' : ''}</span></div>
+    <div class="bnhd"><span class="t">${lbl} — فترات محفوظة مش معلّمة مدفوعة</span><span class="c">${all.length? all.length+' فترة' : ''}</span></div>
     ${pend.map(e=>`<div class="bnprow"><div class="bnpinfo"><div class="name">${esc(e.period)}</div>
       <div class="sub">${bnAmtLine(kind,e)}</div></div>
-      <button class="bnpay" onclick="bnPay('${kind}',${jsArg(e.id)})">✅ تم الصرف</button></div>`).join('')}
+      <button class="bnpay" onclick="bnPay('${kind}',${jsArg(e.id)})">علّم كمدفوع</button></div>`).join('')}
     ${hidden? `<div class="bnprow" style="justify-content:center;cursor:pointer" onclick="bnPendMore()"><div class="bnpinfo" style="text-align:center"><div class="sub" style="font-weight:800;color:var(--text)">+ ${hidden} فترة أقدم لسه ما اتصرفتش — اعرضها</div></div></div>` : ''}
     ${noName? `<div class="bnprow"><div class="bnpinfo"><div class="name">الفترة الحالية مالهاش اسم</div>
       <div class="sub">اكتب اسمها في خانة «الفترة» فوق عشان تتحفظ في الأرشيف وتنفع تتعلّم «تم الصرف»</div></div></div>` : ''}
@@ -10831,6 +10921,9 @@ function bnPendingHtml(kind){
 }
 function bnPay(kind, id){
   const e = bnArr(kind).find(x=>x.id===id); if(!e) return;
+  /* v16.84: ضغطة واحدة كانت بتعلّم الفترة مدفوعة وتنزّلها الأرشيف — بقى فيه تأكيد صريح */
+  const _amt = (function(){ try{ return bnAmtLine(kind, e).replace(/<[^>]+>/g,''); }catch(_){ return ''; } })();
+  if(!confirm('تعلّم فترة «' + String(e.period||'') + '» كمدفوعة؟\n' + _amt + '\n\nهتتنقل الأرشيف على طول.')) return;
   const cur = kind==='aksa'? bonusData : distBonus;
   if(String(cur.period||'').trim()===String(e.period||'').trim() && Object.keys(cur.files||{}).length) bnArchUpsert(kind);
   const t = bnArr(kind).find(x=>x.id===id); if(!t) return;
@@ -10844,7 +10937,7 @@ function bnPay(kind, id){
       <div class="sub">${bnAmtLine(kind,t)}</div></div></div>
     <div style="font-size:12px;color:var(--muted);line-height:1.7;margin:8px 2px">«${esc(t.period)}» هينزل الأرشيف على إنه متصرف، والفترات اللي فوق هتفضل ظاهرة على إنها لسه ما اتصرفتش.</div>
     <div class="f-actions"><button class="btn-cancel" onclick="closeSheet()">إلغاء</button>
-      <button class="btn-save" onclick="bnPayDo('${kind}',${jsArg(id)})">✅ تم الصرف</button></div>`);
+      <button class="btn-save" onclick="bnPayDo('${kind}',${jsArg(id)})">علّم كمدفوع</button></div>`);
 }
 function bnPayDo(kind, id){
   const arr=bnArr(kind), e=arr.find(x=>x.id===id); if(!e) return;
@@ -10959,7 +11052,7 @@ function renderBnArchive(c, kind){
         <div class="sub">${esc(bnSummary(kind,e))} · اتحفظ <bdi>${esc(e.at)}</bdi></div></div>
       <div style="display:flex;flex-direction:column;gap:6px;align-items:stretch;flex:none">
         ${paid? `<button onclick="bnUnpay('${kind}',${jsArg(e.id)})" style="padding:7px 9px;border-radius:10px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-weight:800;font-size:11.5px;cursor:pointer;white-space:nowrap">↩️ إلغاء الصرف</button>`
-              : `<button class="bnpay" onclick="bnPay('${kind}',${jsArg(e.id)})" style="padding:7px 10px;font-size:11.5px">✅ تم الصرف</button>`}
+              : `<button class="bnpay" onclick="bnPay('${kind}',${jsArg(e.id)})" style="padding:7px 10px;font-size:11.5px">علّم كمدفوع</button>`}
         <div style="display:flex;gap:5px">
           <button onclick="bnPreview('${kind}',${jsArg(e.id)})" style="padding:7px 8px;border-radius:10px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-weight:800;font-size:11.5px;cursor:pointer">👁</button>
           <button onclick="bnRestore('${kind}',${jsArg(e.id)})" style="padding:7px 8px;border-radius:10px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-weight:800;font-size:11.5px;cursor:pointer">♻️</button>
@@ -11186,7 +11279,7 @@ function ioRow(t1,t2,ok,go,stTxt){ return `<div class="ior" onclick="closeSheet(
 function openIOCenter(){
   const up=[], ex=[];
   const stAt=(load('whStockAt_v1',{})||{});
-  warehouses.forEach(w=>{ const a=stAt[w.id], n=Object.keys(whStock[w.id]||{}).length;
+  warehouses.forEach(w=>{ const a=stAt[whKeyFor_(w.id)]||stAt[w.id], n=Object.keys(wsOf_(w.id)).length;
     up.push(ioRow('رصيد '+w.name, n? n+' صنف'+(a&&a.f?' · '+a.f:'') : 'لسه ما اترفعش', n>0, `navTo('warehouses',{_whTab_:'${w.id}'})`, n?'مرفوع':'ناقص')); });
   const mos=moSort(Object.keys(monthlySales));
   up.push(ioRow('شيت المبيعات الشهري', mos.length? mos.length+' شهر · آخر شهر '+moName(mos[mos.length-1]) : 'لسه ما اترفعش', mos.length>0, "navTo('sales',{_salesTab_:0})", mos.length?'مرفوع':'ناقص'));
@@ -11231,7 +11324,7 @@ function searchResults(qs){
     go:`navTo('sales',{_salesTab_:1},null,${jsArg(c.name)})`})));
   grp('الموظفين', employees.filter(e=> hit(e.name) || hit(e.branch||'') || hit(e.job||'')).map(e=>({ic:'🧑‍💼', t1:e.name,
     t2:(e.branch||'')+(e.job? ' · '+e.job : '')+' · '+fmtN(nz(e.salary))+' ج', go:`navTo('payroll',{_payTab_:0});editEmployee('${e.id}')`})));
-  grp('المخازن', warehouses.filter(w=> hit(w.name)).map(w=>({ic:'🏭', t1:w.name, t2:fmtN(Object.keys(whStock[w.id]||{}).length)+' رصيد',
+  grp('المخازن', warehouses.filter(w=> hit(w.name)).map(w=>({ic:'🏭', t1:w.name, t2:fmtN(Object.keys(wsOf_(w.id)).length)+' رصيد',
     go:`navTo('warehouses',{_whTab_:'${w.id}'})`})));
   grp('أكواد جيفز', gvcodes.filter(g=> hit(g.name) || hit(g.code||'')).map(g=>({ic:'🔖', t1:g.name, t2:g.code||'',
     go:`navTo('items',{_itemsTab_:1},null,${jsArg(g.name)})`})));
@@ -11269,13 +11362,13 @@ function homeStats(){
   const unc=customers.filter(c=>!c.cls).length;
   // الأصناف اللي فيها كمية فعلاً في مخازن موجودة — مش أي صنف اتفتح وسابوه فاضي
   const short=warehouses.reduce((a,w)=> a+shortTotals(w.id).items, 0);
-  const stockItems=warehouses.reduce((a,w)=> a+Object.keys(whStock[w.id]||{}).length, 0);
+  const stockItems=warehouses.reduce((a,w)=> a+Object.keys(wsOf_(w.id)).length, 0);
   return {last, lastVal, unc, short, stockItems, months:mos.length};
 }
 function shortNum(n){
   n=Math.round(n||0);
-  if(n>=1e6) return (n/1e6).toFixed(n>=1e8?0:1).replace(/\.0$/,'')+' م';
-  if(n>=1e3) return (n/1e3).toFixed(n>=1e4?0:1).replace(/\.0$/,'')+' ألف';
+  /* v16.84: تحت المليون بنكتب الرقم بالظبط — «61 ألف» جنب «60,910» في نفس الشاشة كان بيلخبط */
+  if(Math.abs(n)>=1e6) return (n/1e6).toFixed(Math.abs(n)>=1e8?0:1).replace(/\.0$/,'')+' م';
   return n.toLocaleString('en-US');
 }
 function renderHome(m){
@@ -12077,7 +12170,7 @@ details.v12-extra[open]{display:block}
     var add = function(html, ok){ total++; if(ok) done++; up.push(html); };
 
     warehouses.forEach(function(w){
-      var a = stAt[w.id], n = Object.keys(whStock[w.id]||{}).length;
+      var a = stAt[whKeyFor_(w.id)]||stAt[w.id], n = Object.keys(wsOf_(w.id)).length;
       add(v15ioRow('رصيد ' + w.name, n ? n + ' صنف' + (a&&a.f ? ' · ' + a.f : '') : 'لسه ما اترفعش', n>0,
         "navTo('warehouses',{_whTab_:'" + w.id + "'})", n ? 'مرفوع' : 'ناقص'), n>0);
     });
@@ -12653,7 +12746,7 @@ details.v12-extra[open]{display:block}
     var add=function(html, ok){ tot++; if(ok) done++; up.push(html); };
 
     warehouses.forEach(function(w){
-      var a=stAt[w.id], n=Object.keys(whStock[w.id]||{}).length;
+      var a=stAt[whKeyFor_(w.id)]||stAt[w.id], n=Object.keys(wsOf_(w.id)).length;
       add(ioRow('رصيد '+w.name, n? n+' صنف'+(a&&a.f? ' · '+a.f : '') : 'لسه ما اترفعش', n>0,
         "navTo('warehouses',{_whTab_:'"+w.id+"'})", n?'مرفوع':'ناقص', 'warehouse'), n>0);
     });
@@ -13062,7 +13155,7 @@ html[data-embed="1"] body{padding-bottom:0!important}
   }
 })();
 /* v16.74 — رقم النسخة في الهيدر بيتكتب من مكان واحد، مش بالإيد */
-const REPORTS_VER_TXT_ = '16.83';
+const REPORTS_VER_TXT_ = '16.84';
 (function(){ try{ var el=document.getElementById('verNum'); if(el) el.textContent = 'v' + REPORTS_VER_TXT_; }catch(e){} })();
 </script>
 <!-- ===== نهاية v446 ===== -->
