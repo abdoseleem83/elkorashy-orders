@@ -15665,7 +15665,7 @@ function sheetHdrFooter_(order, opts, dateStr, items){
       + '<div style="font-size:14.2px;font-weight:800;margin-top:3px;line-height:1.3;overflow-wrap:anywhere;">' + val + '</div>'
       + '</div>';
   };
-  const header = '<div style="position:relative;padding-top:2px;">'
+  const header = '<div data-sheet-part="head" style="position:relative;padding-top:2px;">'
     + '<div style="position:absolute;inset-inline-start:0;top:0;border:1px solid #C9D6E3;border-radius:10px;padding:7px 12px;background:#F7FBFE;min-width:132px;">'
     +   '<div style="font-size:13px;font-weight:800;color:#0F1F38;">طلب رقم <b>' + esc(no) + '</b></div>'
     +   '<div style="font-size:12.4px;font-weight:700;color:#0F1F38;margin-top:2px;">' + esc(hdrDate_) + '</div>'
@@ -15697,7 +15697,7 @@ function sheetHdrFooter_(order, opts, dateStr, items){
   };
   const totalRolls = fmtQty_(ls.total);
   const value = Math.round((Number(invTotalSafe_(order, items)) || 0) * 100) / 100;
-  const footer = '<div style="margin-top:12px;border:1px solid #DCE4EC;border-radius:10px;padding:9px 12px;background:#fff;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">'
+  const footer = '<div data-sheet-part="foot" style="margin-top:12px;border:1px solid #DCE4EC;border-radius:10px;padding:9px 12px;background:#fff;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">'
     + '<span style="font-weight:800;font-size:13.6px;color:#0F1F38;">الحمولة:</span>'
     + (ls.kraft > 0 ? chip('', 'img/kraft.png', fmtQty_(ls.kraft) + ' لفة') : '')
     + (ls.newline > 0 ? chip('', 'img/newline.png', fmtQty_(ls.newline) + ' لفة') : '')
@@ -15868,7 +15868,7 @@ function orderSheetHTMLRaw_(order, opts){
     const _colCell = (_col && _col !== '—')
       ? '<span style="font-weight:900;color:' + colorInk_(_col) + ';">' + esc(_col) + '</span>'
       : '<span style="color:#9AA7B4;">—</span>';
-    return '<tr' + (isRod ? ' style="background:#FFF0C2;"' : (un_ ? ' style="background:' + SHEET_UNAVAIL_BG_ + ';"' : '')) + '>'
+    return '<tr data-r="item"' + (isRod ? ' style="background:#FFF0C2;"' : (un_ ? ' style="background:' + SHEET_UNAVAIL_BG_ + ';"' : '')) + '>'
       + '<td style="' + tdr + ';font-weight:800;font-size:12.2px;text-align:center;">' + esc(String(++twoUpNo_)) + '</td>'
       + '<td style="' + tdr + ';text-align:right;padding:' + P_CELL_ + ';font-weight:800;font-size:12.6px;line-height:1.35;white-space:normal;overflow-wrap:anywhere;word-break:break-word;letter-spacing:normal;word-spacing:normal;">'
       +   (shape || '') + sheetColorWordsHtml_(twoUpNameNoColor_(mergedProductName_(it.product), it.color))
@@ -15909,6 +15909,7 @@ function orderSheetHTMLRaw_(order, opts){
         cells.forEach(function(e){ out.push({ t: 'item', e: e }); });
       });
     });
+    try{ window.__lastTwoUpPlan = out; }catch(e){}
     return out;
   })();
   const twoUpBlock_ = function(entries){
@@ -15922,7 +15923,7 @@ function orderSheetHTMLRaw_(order, opts){
         const onlyCol = secItems.length && secItems.every(function(e){ return asText(e.color).trim() === firstCol; }) ? firstCol : '';
         const onlyColTxt = (onlyCol && onlyCol !== '—') ? ' · ' + onlyCol : '';
         const units = secItems.reduce(function(t,e){ return t + (Number(e.it.qty)||0); }, 0);
-        html += '<tr><td colspan="5" style="border:1px solid #DCE4EC;border-right:8px solid ' + thm.bar + ';background:' + thm.sec + ';padding:4px 7px;text-align:right;font-size:12.8px;font-weight:800;line-height:1.35;color:' + thm.txt + ';">'
+        html += '<tr data-r="sec"><td colspan="5" style="border:1px solid #DCE4EC;border-right:8px solid ' + thm.bar + ';background:' + thm.sec + ';padding:4px 7px;text-align:right;font-size:12.8px;font-weight:800;line-height:1.35;color:' + thm.txt + ';">'
           + esc(en.main + onlyColTxt)
           + ' <span style="color:#6B7A8C;font-weight:800;font-size:11.2px;">· ' + arPlural_(secItems.length, ['صنف واحد','صنفين','أصناف','صنف']) + ' · ' + arPlural_(units, ['وحدة واحدة','وحدتين','وحدات','وحدة']) + '</span></td></tr>';
         return;
@@ -15931,7 +15932,7 @@ function orderSheetHTMLRaw_(order, opts){
         const thm = sheetSectorTheme_(en.main);
         const hasColor = en.color && en.color !== '—';
         const gUnits = en.items.reduce(function(t,e){ return t + (Number(e.it.qty)||0); }, 0);
-        html += '<tr><td colspan="5" style="border:1px solid #DCE4EC;border-top:2px solid ' + thm.bar + ';border-right:8px solid ' + thm.bar + ';background:' + thm.sub + ';padding:3px 7px;text-align:right;font-size:12.4px;font-weight:800;line-height:1.3;color:' + thm.txt + ';">'
+        html += '<tr data-r="col"><td colspan="5" style="border:1px solid #DCE4EC;border-top:2px solid ' + thm.bar + ';border-right:8px solid ' + thm.bar + ';background:' + thm.sub + ';padding:3px 7px;text-align:right;font-size:12.4px;font-weight:800;line-height:1.3;color:' + thm.txt + ';">'
           + sheetColorChip_(hasColor ? en.color : '') + esc(sheetSectorShort_(en.main) + (hasColor ? ' ' + en.color : ''))
           + ' <span style="color:#6B7A8C;font-weight:800;font-size:11px;">· ' + arPlural_(en.items.length, ['صنف واحد','صنفين','أصناف','صنف']) + ' · ' + arPlural_(gUnits, ['وحدة واحدة','وحدتين','وحدات','وحدة']) + '</span></td></tr>';
         return;
@@ -15945,9 +15946,20 @@ function orderSheetHTMLRaw_(order, opts){
     /* نصّين بالظبط على قد بعض بعدد الصفوف، وآخر صف في اليمين لازم يكون صنف
        (مش عنوان) — العنوان بينزل مع أول صف بتاعه في الشمال. */
     let cut = Math.ceil(total / 2);
-    while(cut > 0 && twoUpPlan_[cut - 1] && twoUpPlan_[cut - 1].t !== 'item') cut--;
+    if(opts.__splitIdx != null){ cut = Math.max(0, Math.min(total, Number(opts.__splitIdx) || 0)); }
+    else { while(cut > 0 && twoUpPlan_[cut - 1] && twoUpPlan_[cut - 1].t !== 'item') cut--; }
     if(cut < 1) cut = Math.min(total, Math.ceil(total / 2));
-    const A = twoUpPlan_.slice(0, cut), B = twoUpPlan_.slice(cut);
+    const A = twoUpPlan_.slice(0, cut);
+    let B = twoUpPlan_.slice(cut);
+    /* لو القطع وقع جوه مجموعة لون، بنكرر عنوان اللون فوق النص الشمال
+       عشان اللي بيقرا يعرف هو فين. */
+    if(B.length && B[0].t === 'item'){
+      const e0 = B[0].e;
+      const rep = (e0.multiColor && e0.color)
+        ? { t:'col', main:e0.main, color:e0.color, items: B.filter(function(x){ return x.t === 'item' && x.e.main === e0.main && asText(x.e.color).trim() === asText(e0.color).trim(); }) }
+        : { t:'sec', main:e0.main, items: B.filter(function(x){ return x.t === 'item' && x.e.main === e0.main; }) };
+      B = [rep].concat(B);
+    }
     const tbl = function(blk){
       return '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">'
         + '<thead><tr>'
@@ -16094,6 +16106,42 @@ async function buildOrderSheetCanvas_(order, opts){
       }
     }catch(e){ logErr_('fillPage failed:', e); }
   }
+  /* v638 (طلب القرشي 2026-12-31): البلوك اليمين يتملى لآخر الورقة بالارتفاع الفعلي
+     المقيس (مش بعدد الصفوف)، والباقي ينزل الشمال — ولو القطع وقع جوه مجموعة لون
+     بنقطعها وبنكرر عنوانها فوق الشمال. */
+  try{
+    if(opts.twoUp !== false && opts.__splitIdx == null){
+      const root0 = wrap.firstElementChild;
+      const plan = window.__lastTwoUpPlan || [];
+      const tA = root0 ? root0.querySelector('table') : null;
+      if(root0 && tA && plan.length){
+        const headEl = root0.querySelector('[data-sheet-part="head"]');
+        const footEl = root0.querySelector('[data-sheet-part="foot"]');
+        const theadEl = tA.querySelector('thead');
+        const rowsAll = Array.prototype.slice.call(tA.querySelectorAll('tbody tr'));
+        const hOf = function(tp){ const r = rowsAll.filter(function(x){ return x.getAttribute('data-r') === tp; })[0]; return r ? r.getBoundingClientRect().height : 0; };
+        const hSec = hOf('sec'), hCol = hOf('col'), hItem = hOf('item');
+        const cssW = wrap.clientWidth || (opts.width || 760);
+        const targetH = cssW * 297 / 210;
+        const headH = headEl ? headEl.getBoundingClientRect().height : 0;
+        const footH = footEl ? footEl.getBoundingClientRect().height : 0;
+        const theadH = theadEl ? theadEl.getBoundingClientRect().height : 0;
+        const avail = targetH - headH - footH - theadH - 46;
+        if(hItem > 0 && avail > hItem){
+          let acc = 0, cut = 0;
+          for(let i = 0; i < plan.length; i++){
+            const h = plan[i].t === 'sec' ? hSec : (plan[i].t === 'col' ? hCol : hItem);
+            if(acc + h > avail) break;
+            acc += h; cut = i + 1;
+          }
+          if(cut > 0 && cut < plan.length){
+            wrap.innerHTML = orderSheetHTML_(order, Object.assign({}, opts, { __splitIdx: cut }));
+            pvcFixDom_(wrap);
+          }
+        }
+      }
+    }
+  }catch(e){ logErr_('twoUp measure failed:', e); }
   try{
     /* v549: الدقة من مقاس الورقة الفعلي بعد fillPage — 2 افتراضيًا وأرضيتها 1.75،
        ولو الجهاز فشل (ذاكرة/مهلة) محاولة أخف بدل ما التصدير يفشل خالص. */
