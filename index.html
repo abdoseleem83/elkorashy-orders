@@ -2937,6 +2937,10 @@ html body dialog.ovhost::backdrop{background:transparent!important}
 @keyframes viewin571{from{opacity:.55}to{opacity:1}}
 #app.vfx{animation:viewin571 .18s ease-out both}
 @media (prefers-reduced-motion:reduce){#app.vfx{animation:none!important}}
+
+/* v622: الصنف المجرود بيفضل في القايمة بشكل باهت بدل ما يختفي */
+.inv-row.done{opacity:.55}
+.inv-donechip{display:inline-block;font-size:10.5px;font-weight:800;color:#0B7A3B;background:#E6F6EC;border:1px solid #B7E3C7;border-radius:8px;padding:1px 6px;margin-inline-start:6px}
 </style>
 
 </head>
@@ -13893,6 +13897,8 @@ function renderInventoryView(){
     return `<button type="button" class="chip ${on?'active':''}" data-act="inv-group" data-val="${esc(g)}" aria-pressed="${on?'true':'false'}">${esc(g)}${on?'<b class="shq-tick" aria-hidden="true">✓</b>':''}</button>`;
   }).join('');
   const ssel = state.inv.subs||[];
+  const clearChip = (gsel.length||ssel.length)
+    ? `<button type="button" class="chip" data-act="inv-clear-filters" style="border-color:#B3261E;color:#B3261E;font-weight:800">مسح الفلاتر ✕</button>` : '';
   const subsAvail = invSubsAvail_();
   const subsHtml = (gsel.length && subsAvail.length>1)
     ? `<div class="shq-chipwrap"><div class="chips shq-chips inv-subrow">${subsAvail.map(v=>{
@@ -14038,15 +14044,18 @@ function invPendingDrafts_(){
   return { all: all, inFilter: all.filter(n=>inFilter.has(n)) };
 }
 
-function invEntryCardHtml_(r, wh, srcLabel){
+function invEntryCardHtml_(r, wh, srcLabel, done){
+  /* v622: الصنف اللي اتجرد بيفضل ظاهر في نفس القايمة (باهت وعليه ✅) بدل ما يختفي
+     ويعمل مكانه للي بعده — عشان القايمة ما تتزحلقش وأنت بتعدّ. الترتيب والأرقام زي ما هي. */
+  const dd = done || r.done;
   return `
-    <div class="shq-row inv-row">
+    <div class="shq-row inv-row${dd?' done':''}">
       <div class="inv-main">
-        <div class="inv-name">${invColorName_(r.it.name, r.it)}${srcLabel ? `<span class="inv-src">${esc(srcLabel)}</span>` : ''}</div>
+        <div class="inv-name">${invColorName_(r.it.name, r.it)}${dd?' <span class="inv-donechip">✅ اتجرد</span>':''}${srcLabel ? `<span class="inv-src">${esc(srcLabel)}</span>` : ''}</div>
         <div class="inv-bal">${invBalHtml_(r.book, r.it.rollQty, r.it)}<span class="inv-diffbox" data-diffname="${esc(r.it.name)}">${invDiffHtml_(r.book, invActualOf_(r.val), r.it)}</span></div>
-        ${invInputsHtml_(r, wh.id, false)}
+        ${dd? '' : invInputsHtml_(r, wh.id, false)}
       </div>
-      <button type="button" class="inv-save" data-act="inv-save" data-name="${esc(r.it.name)}" title="حفظ ونقله لتم الجرد" aria-label="حفظ">${ico_('checkCircle',19)}</button>
+      ${dd? '' : `<button type="button" class="inv-save" data-act="inv-save" data-name="${esc(r.it.name)}" title="حفظ ونقله لتم الجرد" aria-label="حفظ">${ico_('checkCircle',19)}</button>`}
     </div>`;
 }
 
@@ -14074,13 +14083,13 @@ function renderInvPendingList_(){
 function renderInvEntryList_(){
   const wh = invWhSel_();
   if((state.inv||{}).pendingOnly) return renderInvPendingList_();
-  const all = invRows_().filter(r=>!r.done);
-  if(!all.length) return `<div class="shq-empty">${invRows_().length? 'كل أصناف الاختيار ده اتجردت — شوفها في «تم الجرد»' : 'مفيش أصناف مطابقة'}</div>`;
+  const all = invRows_();
+  if(!all.length) return `<div class="shq-empty">مفيش أصناف مطابقة</div>`;
   const lim = Math.max(40, Number((state.inv||{}).limit)||80);
   const rows = all.slice(0, lim);
   const more = all.length > rows.length
     ? `<button type="button" class="inv-more" data-act="inv-more">عرض المزيد (${rows.length} من ${all.length})</button>` : '';
-  return invGroupedHtml_(rows, (r, src)=>invEntryCardHtml_(r, wh, src)) + more;
+  return invGroupedHtml_(rows, (r, src)=>invEntryCardHtml_(r, wh, src, r.done)) + more;
 }
 
 // v524: نص نتيجة الصنف في «تم الجرد» بدل «اتجرد» — عجز / زيادة / مطابق بلون واضح
@@ -14489,7 +14498,7 @@ function renderShortageView(){
       </div>
     </div>
     ${invSyncPillHtml_() ? `<div id="invSyncHost" style="display:flex;justify-content:flex-start;margin:6px 0 0;">${invSyncPillHtml_()}</div>` : ''}
-    <div class="shq-chipwrap"><div class="chips shq-chips">${groups}</div></div>
+    <div class="shq-chipwrap"><div class="chips shq-chips">${groups}${clearChip}</div></div>
     <div class="shq-chipwrap">${colorsHtml}</div>
     <div class="shq-list">
       ${shown.length ? shqGroupedHtml_(page) : '<div class="shq-empty">مفيش أصناف بالفلتر ده</div>'}
@@ -17458,6 +17467,7 @@ async function onActionInner(act, el){
     case 'inv-wh': state.inv = state.inv||{}; state.inv.wh = el.getAttribute('data-val')||''; state.inv.limit=80; render(); break;
     case 'inv-more': state.inv = state.inv||{}; state.inv.limit = (Number(state.inv.limit)||80) + 120; render(); break;
     case 'inv-tab': state.inv = state.inv||{}; state.inv.tab = Number(el.getAttribute('data-val'))||0; state.inv.pendingOnly = false; render(); break;
+    case 'inv-clear-filters':{ state.inv = state.inv||{}; state.inv.groups=[]; state.inv.subs=[]; state.inv.q=''; render(); break; }
     case 'inv-group':{
       state.inv = state.inv||{}; const g = el.getAttribute('data-val')||'';
       const arr = (state.inv.groups||[]).slice(); const i = arr.indexOf(g);
