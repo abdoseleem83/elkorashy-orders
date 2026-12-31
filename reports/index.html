@@ -2120,9 +2120,11 @@ let shortMain=new Set(), shortSub=new Set();
                             على الجهاز** ونقولك بالاسم إيه اللي اتغيّر.
    البيانات كلها صغيرة (كيلوبايتات) فكل مفتاح بيترفع رفعة واحدة — مفيش تقطيع
    ولا نص بيانات. ولو الشبكة وقعت، المزامنة بتفضل «مستنية» وبتتعاد لوحدها. */
+/* v16.82: invCounts_v1 و invDraft_v1 اتشالوا من هنا — محرك الجرد في التطبيق هو المسؤول
+   عنهم. وجود محركين على نفس المفتاح كان بيستبدل مسودة الجرد ويضيّع أرقام الموظفين. */
 const SYNC_KEYS = ['items_v1','gvcodes_v1','units_v1','warehouses_v1','whStock_v1','whShortage_v1','ordMap_v1','gvMap_v1',
   'whOrderDate_v1','whStockAt_v1','customers_v1','monthlySales_v1','monthlySector_v1','monthlyDoors_v1','employees_v1','payData_v1','empDel_v1','payDel_v1',
-  'paySendCols_v1','payFullCols_v1','invCounts_v1','invDraft_v1','gvOrders_v1','monthlyItems_v1','monthlyWh_v1','salesArchive_v1','custAlias_v1','secCfg_v1','secMove_v1','secMerge_v1','doorCodeMap_v1','doorHide_v1','trialBal_v1','finSeg_v1','finAdj_v1','bonusAksa_v1','distBonus_v1','bonusArchive_v1','distBonusArchive_v1','whTrash_v1','bktMove_v1','gvShip_v1','unkMoves_v1','distBlkHide_v1'];
+  'paySendCols_v1','payFullCols_v1','gvOrders_v1','monthlyItems_v1','monthlyWh_v1','salesArchive_v1','custAlias_v1','secCfg_v1','secMove_v1','secMerge_v1','doorCodeMap_v1','doorHide_v1','trialBal_v1','finSeg_v1','finAdj_v1','bonusAksa_v1','distBonus_v1','bonusArchive_v1','distBonusArchive_v1','whTrash_v1','bktMove_v1','gvShip_v1','unkMoves_v1','distBlkHide_v1'];
 /* v16.61 — مفاتيح بتتزامن كملف واحد: الأحدث يكسب والنسخة القديمة تتحفظ، من غير
    دمج بند ببند. gvShip_v1 (خطة الحاويتين) صفوفها مالهاش id، فدمجها بند ببند
    كان ممكن يكرر نفس الصف مرتين لو الجهازين عدّلوا نفس السطر. */
@@ -13005,7 +13007,7 @@ html[data-embed="1"] body{padding-bottom:0!important}
   }
 })();
 /* v16.74 — رقم النسخة في الهيدر بيتكتب من مكان واحد، مش بالإيد */
-const REPORTS_VER_TXT_ = '16.81';
+const REPORTS_VER_TXT_ = '16.82';
 (function(){ try{ var el=document.getElementById('verNum'); if(el) el.textContent = 'v' + REPORTS_VER_TXT_; }catch(e){} })();
 </script>
 <!-- ===== نهاية v446 ===== -->
