@@ -16124,7 +16124,9 @@ async function buildOrderSheetCanvas_(order, opts){
         const rowsAll = Array.prototype.slice.call(tA.querySelectorAll('tbody tr'));
         const hOf = function(tp){ const r = rowsAll.filter(function(x){ return x.getAttribute('data-r') === tp; })[0]; return r ? r.getBoundingClientRect().height : 0; };
         const hSec = hOf('sec'), hCol = hOf('col'), hItem = hOf('item');
-        const cssW = wrap.clientWidth || (opts.width || 760);
+        /* v641: عرض الورقة هو اللي بنرسم بيه فعلاً (opts.width) — كان بياخد
+           clientWidth بتاع الحاوية فيطلع ارتفاع الورقة أكبر من A4. */
+        const cssW = opts.width || wrap.clientWidth || 760;
         const targetH = cssW * 297 / 210;
         const headH = headEl ? headEl.getBoundingClientRect().height : 0;
         const footH = footEl ? footEl.getBoundingClientRect().height : 0;
@@ -16195,7 +16197,9 @@ async function buildOrderSheetCanvas_(order, opts){
         const rowsAll = Array.prototype.slice.call(tA.querySelectorAll('tbody tr'));
         const hOf = function(tp){ const r = rowsAll.filter(function(x){ return x.getAttribute('data-r') === tp; })[0]; return r ? r.getBoundingClientRect().height : 0; };
         const hSec = hOf('sec'), hCol = hOf('col'), hItem = hOf('item');
-        const cssW = wrap.clientWidth || (opts.width || 760);
+        /* v641: عرض الورقة هو اللي بنرسم بيه فعلاً (opts.width) — كان بياخد
+           clientWidth بتاع الحاوية فيطلع ارتفاع الورقة أكبر من A4. */
+        const cssW = opts.width || wrap.clientWidth || 760;
         const targetH = cssW * 297 / 210;
         const headH = headEl ? headEl.getBoundingClientRect().height : 0;
         const footH = footEl ? footEl.getBoundingClientRect().height : 0;
@@ -16220,7 +16224,7 @@ async function buildOrderSheetCanvas_(order, opts){
     /* v549: الدقة من مقاس الورقة الفعلي بعد fillPage — 2 افتراضيًا وأرضيتها 1.75،
        ولو الجهاز فشل (ذاكرة/مهلة) محاولة أخف بدل ما التصدير يفشل خالص. */
     const sheetEl0 = wrap.firstElementChild;
-    const cssW = wrap.clientWidth || (opts.width || 760);
+    const cssW = opts.width || wrap.clientWidth || 760;
     const cssH = sheetEl0 ? sheetEl0.getBoundingClientRect().height : wrap.getBoundingClientRect().height;
     const wantScale = Number(opts.scale) || orderSheetScale_(cssW, cssH);
     let cv = null, usedScale = wantScale;
