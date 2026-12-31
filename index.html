@@ -13934,7 +13934,7 @@ function renderInventoryView(){
       ${tab===0?`<div class="inv-search"><input type="text" value="${esc(state.inv.q||'')}" placeholder="ابحث باسم الصنف…" data-act="inv-q" aria-label="بحث"></div>`:''}
       ${tab===0?(()=>{ const p = invPendingDrafts_(); const n = p.all.length;   /* v528: الرقم = نفس عدد اللي بيظهروا لما تدوس */ return n? `<div data-act="inv-pending" role="button" tabindex="0" style="display:flex;align-items:center;gap:8px;margin:6px 0 2px;padding:7px 10px;border:1.5px solid #1080C0;border-radius:10px;background:#F2F9FF;cursor:pointer;"><span style="flex:1;font-size:12.6px;font-weight:800;color:#002050;">${n} صنف مكتوب لسه ما اترحلش <small style="font-weight:700;color:#4A6C8F;">— دوس تشوفهم</small></span><button type="button" data-act="inv-commit-all" style="border:0;border-radius:9px;background:#1080C0;color:#fff;font-weight:800;font-size:12.6px;padding:7px 12px;">تم الجرد — ترحيل الكل</button></div>` : ''; })():''}
     </div>
-    ${tab===0?`<div class="shq-chipwrap"><div class="chips shq-chips">${groups||'<span class="lbl">مفيش مجموعات</span>'}</div></div>${subsHtml}`:''}
+    ${tab===0?`<div class="shq-chipwrap"><div class="chips shq-chips">${groups||'<span class="lbl">مفيش مجموعات</span>'}${clearChip}</div></div>${subsHtml}`:''}
     <div class="shq-list">${body}</div>
     ${renderInvSyncSheet_()}
     ${renderInvSwapSheet_()}
@@ -14498,7 +14498,7 @@ function renderShortageView(){
       </div>
     </div>
     ${invSyncPillHtml_() ? `<div id="invSyncHost" style="display:flex;justify-content:flex-start;margin:6px 0 0;">${invSyncPillHtml_()}</div>` : ''}
-    <div class="shq-chipwrap"><div class="chips shq-chips">${groups}${clearChip}</div></div>
+    <div class="shq-chipwrap"><div class="chips shq-chips">${groups}</div></div>
     <div class="shq-chipwrap">${colorsHtml}</div>
     <div class="shq-list">
       ${shown.length ? shqGroupedHtml_(page) : '<div class="shq-empty">مفيش أصناف بالفلتر ده</div>'}
