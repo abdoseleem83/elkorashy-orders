@@ -2937,10 +2937,6 @@ html body dialog.ovhost::backdrop{background:transparent!important}
 @keyframes viewin571{from{opacity:.55}to{opacity:1}}
 #app.vfx{animation:viewin571 .18s ease-out both}
 @media (prefers-reduced-motion:reduce){#app.vfx{animation:none!important}}
-
-/* v622: الصنف المجرود بيفضل في القايمة بشكل باهت بدل ما يختفي */
-.inv-row.doneentry{opacity:.55}
-.inv-donechip{display:inline-block;font-size:10.5px;font-weight:800;color:#0B7A3B;background:#E6F6EC;border:1px solid #B7E3C7;border-radius:8px;padding:1px 6px;margin-inline-start:6px}
 </style>
 
 </head>
@@ -14047,18 +14043,15 @@ function invPendingDrafts_(){
   return { all: all, inFilter: all.filter(n=>inFilter.has(n)) };
 }
 
-function invEntryCardHtml_(r, wh, srcLabel, done){
-  /* v622: الصنف اللي اتجرد بيفضل ظاهر في نفس القايمة (باهت وعليه ✅) بدل ما يختفي
-     ويعمل مكانه للي بعده — عشان القايمة ما تتزحلقش وأنت بتعدّ. الترتيب والأرقام زي ما هي. */
-  const dd = done || r.done;
+function invEntryCardHtml_(r, wh, srcLabel){
   return `
-    <div class="shq-row inv-row${dd?' doneentry':''}">
+    <div class="shq-row inv-row">
       <div class="inv-main">
-        <div class="inv-name">${invColorName_(r.it.name, r.it)}${dd?' <span class="inv-donechip">✅ اتجرد</span>':''}${srcLabel ? `<span class="inv-src">${esc(srcLabel)}</span>` : ''}</div>
+        <div class="inv-name">${invColorName_(r.it.name, r.it)}${srcLabel ? `<span class="inv-src">${esc(srcLabel)}</span>` : ''}</div>
         <div class="inv-bal">${invBalHtml_(r.book, r.it.rollQty, r.it)}<span class="inv-diffbox" data-diffname="${esc(r.it.name)}">${invDiffHtml_(r.book, invActualOf_(r.val), r.it)}</span></div>
-        ${dd? '' : invInputsHtml_(r, wh.id, false)}
+        ${invInputsHtml_(r, wh.id, false)}
       </div>
-      ${dd? '' : `<button type="button" class="inv-save" data-act="inv-save" data-name="${esc(r.it.name)}" title="حفظ ونقله لتم الجرد" aria-label="حفظ">${ico_('checkCircle',19)}</button>`}
+      <button type="button" class="inv-save" data-act="inv-save" data-name="${esc(r.it.name)}" title="حفظ ونقله لتم الجرد" aria-label="حفظ">${ico_('checkCircle',19)}</button>
     </div>`;
 }
 
@@ -14086,13 +14079,13 @@ function renderInvPendingList_(){
 function renderInvEntryList_(){
   const wh = invWhSel_();
   if((state.inv||{}).pendingOnly) return renderInvPendingList_();
-  const all = invRows_();
-  if(!all.length) return `<div class="shq-empty">مفيش أصناف مطابقة</div>`;
+  const all = invRows_().filter(r=>!r.done);
+  if(!all.length) return `<div class="shq-empty">${invRows_().length? 'كل أصناف الاختيار ده اتجردت — شوفها في «تم الجرد»' : 'مفيش أصناف مطابقة'}</div>`;
   const lim = Math.max(40, Number((state.inv||{}).limit)||80);
   const rows = all.slice(0, lim);
   const more = all.length > rows.length
     ? `<button type="button" class="inv-more" data-act="inv-more">عرض المزيد (${rows.length} من ${all.length})</button>` : '';
-  return invGroupedHtml_(rows, (r, src)=>invEntryCardHtml_(r, wh, src, r.done)) + more;
+  return invGroupedHtml_(rows, (r, src)=>invEntryCardHtml_(r, wh, src)) + more;
 }
 
 // v524: نص نتيجة الصنف في «تم الجرد» بدل «اتجرد» — عجز / زيادة / مطابق بلون واضح
