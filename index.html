@@ -2939,7 +2939,7 @@ html body dialog.ovhost::backdrop{background:transparent!important}
 @media (prefers-reduced-motion:reduce){#app.vfx{animation:none!important}}
 
 /* v622: الصنف المجرود بيفضل في القايمة بشكل باهت بدل ما يختفي */
-.inv-row.done{opacity:.55}
+.inv-row.doneentry{opacity:.55}
 .inv-donechip{display:inline-block;font-size:10.5px;font-weight:800;color:#0B7A3B;background:#E6F6EC;border:1px solid #B7E3C7;border-radius:8px;padding:1px 6px;margin-inline-start:6px}
 </style>
 
@@ -14049,7 +14049,7 @@ function invEntryCardHtml_(r, wh, srcLabel, done){
      ويعمل مكانه للي بعده — عشان القايمة ما تتزحلقش وأنت بتعدّ. الترتيب والأرقام زي ما هي. */
   const dd = done || r.done;
   return `
-    <div class="shq-row inv-row${dd?' done':''}">
+    <div class="shq-row inv-row${dd?' doneentry':''}">
       <div class="inv-main">
         <div class="inv-name">${invColorName_(r.it.name, r.it)}${dd?' <span class="inv-donechip">✅ اتجرد</span>':''}${srcLabel ? `<span class="inv-src">${esc(srcLabel)}</span>` : ''}</div>
         <div class="inv-bal">${invBalHtml_(r.book, r.it.rollQty, r.it)}<span class="inv-diffbox" data-diffname="${esc(r.it.name)}">${invDiffHtml_(r.book, invActualOf_(r.val), r.it)}</span></div>
