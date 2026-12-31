@@ -1356,6 +1356,20 @@ html[data-theme="dark"] .card,html[data-theme="dark"] .panelbox{border:1px solid
 .lencard .lenunit{width:54px;font-size:10.5px;font-weight:800;color:var(--muted);text-align:center}
 .lencard .lencnt{font-size:11px;font-weight:700;color:var(--muted);background:var(--panel2);border:1px solid var(--border);border-radius:20px;padding:1px 7px;margin-inline-start:6px}
 </style>
+<script>
+/* v626: خانات type=number بترفض الأرقام العربي وبترجّع فاضي. بقت خانات نص، وبنوحّد
+   الأرقام هنا قبل ما أي معالج يقرا القيمة (capture على window بيشتغل الأول). */
+(function(){
+  function fix(ev){
+    var el=ev.target; if(!el || !el.hasAttribute || !el.hasAttribute('data-num')) return;
+    var v=String(el.value);
+    var c=v.replace(/[٠-٩]/g,function(d){return d.charCodeAt(0)-1632;}).replace(/[۰-۹]/g,function(d){return d.charCodeAt(0)-1776;})
+           .replace(/[٫،]/g,'.').replace(/[^0-9.\-]/g,'');
+    if(c!==v) el.value=c;
+  }
+  window.addEventListener('input',fix,true); window.addEventListener('change',fix,true);
+})();
+</script>
 </head>
 <body>
 <header><h1 onclick="goHome()"><button id="menuBtn" class="hdr-btn" title="القايمة" aria-label="القايمة" onclick="event.stopPropagation();toggleMenu()" style="margin-inline-end:10px;vertical-align:middle;width:34px;height:32px"></button><img id="hdrLogo" alt="ELKORASHI" style="height:26px;width:auto;background:#fff;border-radius:6px;padding:2px 5px;vertical-align:middle;margin-inline-end:8px"><span class="ttl"> تقارير القرشي</span></h1><span style="display:flex;align-items:center;gap:8px"><span class="ver" id="verTxt"><span id="verNum"></span> · داخل القرشي</span><span id="syncPill" role="button" tabindex="0" aria-label="حالة المزامنة" title="حالة المزامنة" onclick="syncPillClick()" style="font-size:11px;padding:3px 8px;border-radius:20px;background:rgba(255,255,255,.18);cursor:pointer">☁️</span><button id="hdrSearch" class="hdr-btn" title="بحث في كل حاجة" aria-label="بحث في كل حاجة" onclick="openSearch()"></button><button id="syncBtn" class="hdr-btn" title="إعدادات المزامنة" aria-label="إعدادات المزامنة" onclick="openSyncSheet()"></button><button id="refreshBtn" class="hdr-btn" title="تحديث" aria-label="تحديث"></button></span></header>
@@ -3457,7 +3471,7 @@ function editItem(id){
     <div class="f-row"><label>الصنف (النوع الأساسي)</label><input id="f_base" value="${esc(it.baseName)}"></div>
     <div class="f-row"><label>اللون</label><input id="f_color" value="${esc(it.color)}"></div>
     <div class="f-row"><label>الوحدة *</label><select id="f_unit">${units.map(u=>`<option ${u===it.unit?'selected':''}>${esc(u)}</option>`).join('')}</select></div>
-    <div class="f-row"><label>محتوى اللفة</label><input id="f_roll" type="number" value="${esc(it.rollQty)}"></div>
+    <div class="f-row"><label>محتوى اللفة</label><input id="f_roll" type="text" data-num inputmode="decimal" value="${esc(it.rollQty)}"></div>
     <div class="f-actions"><button class="btn-cancel" onclick="closeSheet()">إلغاء</button><button class="btn-save" onclick="saveItem('${id}')">حفظ</button></div>`);
 }
 function saveItem(id){
@@ -3566,9 +3580,9 @@ function editGvCode(id){
     <div id="g_find_res" style="max-height:190px;overflow:auto"></div>`}
     <div class="f-row"><label>اسم الصنف *</label><input id="g_name" value="${esc(it.name)}"></div>
     <div class="f-row"><label>الكود</label><input id="g_code" value="${esc(it.code)}"></div>
-    <div class="f-row"><label>عدد القطع بالكرتونة</label><input id="g_pc" type="number" value="${esc(it.perCarton)}"></div>
-    <div class="f-row"><label>وزن القطعة (كجم)</label><input id="g_w" type="number" step="0.001" value="${esc(it.weight)}"></div>
-    <div class="f-row"><label>سعر القطعة ($)</label><input id="g_p" type="number" step="0.001" value="${esc(it.price)}"></div>
+    <div class="f-row"><label>عدد القطع بالكرتونة</label><input id="g_pc" type="text" data-num inputmode="decimal" value="${esc(it.perCarton)}"></div>
+    <div class="f-row"><label>وزن القطعة (كجم)</label><input id="g_w" type="text" data-num inputmode="decimal" step="0.001" value="${esc(it.weight)}"></div>
+    <div class="f-row"><label>سعر القطعة ($)</label><input id="g_p" type="text" data-num inputmode="decimal" step="0.001" value="${esc(it.price)}"></div>
     <div class="f-actions"><button class="btn-cancel" onclick="closeSheet()">إلغاء</button>
     <button class="btn-save" onclick="saveGvCode('${id}')">حفظ</button></div>`);
 }
@@ -4192,7 +4206,7 @@ function shortCardHtml_(it, whId){
   const rec = shortRec(whId, it.name);
   const box = (field, label, val, color)=>`<label style="display:flex;flex-direction:column;align-items:center;gap:2px">
       <span style="font-size:10.5px;color:${color};font-weight:700">${esc(label)}</span>
-      <input type="number" inputmode="numeric" min="0" placeholder="0" value="${esc(val)}"
+      <input type="text" data-num inputmode="decimal" inputmode="numeric" min="0" placeholder="0" value="${esc(val)}"
         onchange="setShortQty('${whId}',${jsArg(it.name)},'${field}', this.value)"
         style="width:62px;padding:7px;border-radius:8px;border:1px solid ${val? color : 'var(--border)'};background:var(--panel2);color:var(--text);font-size:13.5px;text-align:center;font-weight:${val?'700':'400'}">
     </label>`;
@@ -4214,7 +4228,7 @@ function shortGroupCardHtml_(g, whId){
     const rec = shortRec(whId, it.name);
     const q = qtyOf(whId, it.name);
     const hint = (nolen && dupOf(r)) ? ' <span class="lenhint">(الاسم بدون طول)</span>' : '';
-    const box = (field, label, val, color)=>`<input type="number" inputmode="numeric" min="0" placeholder="0" value="${esc(val)}" title="${esc(label)}"
+    const box = (field, label, val, color)=>`<input type="text" data-num inputmode="decimal" inputmode="numeric" min="0" placeholder="0" value="${esc(val)}" title="${esc(label)}"
         onchange="setShortQty('${whId}',${jsArg(it.name)},'${field}', this.value)"
         style="width:54px;padding:6px;border-radius:7px;border:1px solid ${val? color : 'var(--border)'};background:var(--panel2);color:var(--text);font-size:13px;text-align:center;font-weight:${val?'700':'400'}">`;
     return `<div class="lenrow">
@@ -7410,7 +7424,7 @@ function renderGvCompare(m){
       <b>${noPc.length}</b> صنف مالوش «عدد القطع بالكرتونة» فالكراتين مش محسوبة ليه — اكتب الرقم هنا على طول:
       ${noPc.map(r=>`<div style="display:flex;gap:8px;align-items:center;border-top:1px solid var(--border);padding:7px 0;margin-top:6px">
         <span style="flex:1;font-size:13px">${esc(r.name)}${r.code?` <span style="color:var(--muted);font-size:11.5px">${esc(r.code)}</span>`:''}</span>
-        <input type="number" inputmode="numeric" placeholder="ق/كرتونة" value=""
+        <input type="text" data-num inputmode="decimal" inputmode="numeric" placeholder="ق/كرتونة" value=""
           onchange="gvSetPerCarton('${r.id}', this.value)"
           style="width:96px;padding:7px;border-radius:8px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:13.5px;text-align:center">
       </div>`).join('')}</div>`:''}
@@ -7495,7 +7509,7 @@ function invSave(whId,itemId,btn){
   const it=items.find(x=>x.id===itemId); if(!it) return;
   const card=btn.closest('.invc'), d=invDraftGet(whId), c=d[it.name];
   /* لو لسه ماخرجش من الخانة، onchange ممكن ما اتنفذش — نقرا القيم من الكارت مباشرة */
-  if(card){ const ins=[...card.querySelectorAll('input[type=number]')], rq=nz(it.rollQty);
+  if(card){ const ins=[...card.querySelectorAll('input[data-num]')], rq=nz(it.rollQty);
     if(rq>1){ ins.forEach((el,i)=>setInvDraft(whId,itemId,i===0?'big':'small',el.value)); } else if(ins[0]) setInvDraft(whId,itemId,'q',ins[0].value); }
   const cc=invDraftGet(whId)[it.name];
   if(!cc || cc.actual===undefined){ toast('اكتب الكمية الأول'); return; }
@@ -7609,9 +7623,9 @@ function invInputsHtml(whId, it, c, fn){
   const rq=nz(it.rollQty), b=pieceBreakdown(it.name,{balance:0});
   const call=k=>`${fn}('${whId}','${it.id}','${k}',this.value,this)`;
   return rq>1
-    ? `<input type="number" inputmode="numeric" placeholder="${b.bigLbl}" value="${c.big??''}" style="${inp}" onchange="${call('big')}">
-       <input type="number" inputmode="numeric" placeholder="${b.smallLbl}" value="${c.small??''}" style="${inp}" onchange="${call('small')}">`
-    : `<input type="number" inputmode="numeric" placeholder="الفعلي" value="${c.actual??''}" style="${inp};width:84px" onchange="${call('q')}">`;
+    ? `<input type="text" data-num inputmode="decimal" inputmode="numeric" placeholder="${b.bigLbl}" value="${c.big??''}" style="${inp}" onchange="${call('big')}">
+       <input type="text" data-num inputmode="decimal" inputmode="numeric" placeholder="${b.smallLbl}" value="${c.small??''}" style="${inp}" onchange="${call('small')}">`
+    : `<input type="text" data-num inputmode="decimal" inputmode="numeric" placeholder="الفعلي" value="${c.actual??''}" style="${inp};width:84px" onchange="${call('q')}">`;
 }
 /* العدّادات: «مجرود» فوق + رقم تبويب «تم الجرد» + المتبقي في الاختيار الحالي */
 function invRefresh(whId){
@@ -9141,7 +9155,7 @@ function bsAdjEdit(i, code){
   const orig = a.adj? a.orig : a.bal;
   openSheet(`<h3>✏️ تعديل رصيد حساب</h3>
     <div style="font-weight:800">${esc(a.name)}</div><div style="color:var(--muted);font-size:12px;margin-bottom:8px"><bdi>${esc(a.code)}</bdi> · الرصيد الأصلي <bdi dir="ltr">${bsFmt(orig)}</bdi> (مدين موجب / دائن بالسالب)</div>
-    <div class="f-row"><label>الرصيد الجديد (مدين +، دائن −)</label><input id="adj_v" type="number" inputmode="decimal" value="${Math.round(a.bal*100)/100}"></div>
+    <div class="f-row"><label>الرصيد الجديد (مدين +، دائن −)</label><input id="adj_v" type="text" data-num inputmode="decimal" value="${Math.round(a.bal*100)/100}"></div>
     <div style="font-size:11.5px;color:var(--muted)">التعديل بيتحسب في المركز المالي بس، وبيعيد تقسيم الحساب مدين/دائن تلقائي. ملف الميزان نفسه مش بيتغيّر.</div>
     <div class="f-actions">${a.adj? `<button class="btn-cancel" onclick="bsAdjSave(${i},${jsArg(code)},true)">↩️ رجّع الأصلي</button>`:''}
       <button class="btn-cancel" onclick="bsRowOpen(${i})">إلغاء</button><button class="btn-save" onclick="bsAdjSave(${i},${jsArg(code)},false)">حفظ</button></div>`);
@@ -10010,9 +10024,9 @@ function gvShipRowHtml(r, i, seq){
       <div class="sub"><span dir="ltr" style="unicode-bidi:isolate;display:inline-block">${esc(r.code||'—')}</span> · ${pc? pc+' قطعة/كرتونة':'بدون قطع/كرتونة'} · ${w? fmtW(w)+' كجم':'<span style="color:var(--danger)">بدون وزن</span>'}</div></div>
     ${gvShipBalLineHtml(r, q)}
     <label style="display:flex;flex-direction:column;align-items:center;gap:2px"><span style="font-size:10.5px;color:var(--blue);font-weight:700">كراتين</span>
-      <input type="number" inputmode="decimal" data-ship="c${i}" value="${(pc&&q)? Math.round(q/pc*100)/100 : ''}" style="${qi}" onchange="gvShipSet(${i},'c',this.value)"></label>
+      <input type="text" data-num inputmode="decimal" data-ship="c${i}" value="${(pc&&q)? Math.round(q/pc*100)/100 : ''}" style="${qi}" onchange="gvShipSet(${i},'c',this.value)"></label>
     <label style="display:flex;flex-direction:column;align-items:center;gap:2px"><span style="font-size:10.5px;color:var(--ok);font-weight:700">قطع</span>
-      <input type="number" inputmode="numeric" data-ship="q${i}" value="${q||''}" style="${qi}" onchange="gvShipSet(${i},'q',this.value)"></label>
+      <input type="text" data-num inputmode="decimal" inputmode="numeric" data-ship="q${i}" value="${q||''}" style="${qi}" onchange="gvShipSet(${i},'q',this.value)"></label>
     <div class="sub" style="flex:1;min-width:104px;font-weight:700" data-ship="w${i}">${fmt1(kg)} كجم · ${fmt1(cart)} كرتونة</div>
     <button onclick="gvShipMove(${i})" title="انقل للحاوية التانية" style="border:none;background:none;color:var(--blue);font-size:15px">⇄</button>
     <button onclick="gvShipDel(${i})" style="border:none;background:none;color:var(--danger);font-size:16px">✕</button>
@@ -10250,8 +10264,8 @@ function gvOrderEditor(m){
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
       <div style="grid-column:1/-1"><label style="font-size:11.5px;color:var(--muted)">اسم الطلبية</label><input style="${inp}" value="${esc(o.name)}" onchange="gvField('name',this.value)"></div>
       <div><label style="font-size:11.5px;color:var(--muted)">التاريخ</label><input type="date" style="${inp}" value="${o.date}" onchange="gvField('date',this.value)"></div>
-      <div><label style="font-size:11.5px;color:var(--muted)">عدد الحاويات</label><input type="number" inputmode="numeric" style="${inp}" value="${o.containers}" onchange="gvField('containers',this.value)"></div>
-      <div style="grid-column:1/-1"><label style="font-size:11.5px;color:var(--muted)">حمولة الحاوية الواحدة (كجم)</label><input type="number" inputmode="numeric" style="${inp}" value="${o.cap}" onchange="gvField('cap',this.value)"></div>
+      <div><label style="font-size:11.5px;color:var(--muted)">عدد الحاويات</label><input type="text" data-num inputmode="decimal" inputmode="numeric" style="${inp}" value="${o.containers}" onchange="gvField('containers',this.value)"></div>
+      <div style="grid-column:1/-1"><label style="font-size:11.5px;color:var(--muted)">حمولة الحاوية الواحدة (كجم)</label><input type="text" data-num inputmode="decimal" inputmode="numeric" style="${inp}" value="${o.cap}" onchange="gvField('cap',this.value)"></div>
     </div>
     <div style="background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px">
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center">
@@ -10602,7 +10616,7 @@ function bonusLineSheet(line){
       <div style="flex:1;font-size:13px;color:var(--muted)">${o.items.length} صنف · صافي <b style="color:var(--text)">${fmtN(Math.round(o.net))}</b>
         · بونص <b style="color:var(--ok)">${fmtN(Math.round(o.bonus))}</b></div></div>
     <div class="f-row"><label>نسبة البونص %</label>
-      <input id="bn_rate" type="number" inputmode="decimal" step="0.01" value="${Math.round(o.rate*10000)/100}"></div>
+      <input id="bn_rate" type="text" data-num inputmode="decimal" step="0.01" value="${Math.round(o.rate*10000)/100}"></div>
     ${acc? `<div class="t3lbl">دوس ✏️ جنب الصنف عشان تنقله لسطر تاني (عام · بلسيه · سيلكون وفوم · خارج البونص)</div>`:''}
     <div style="max-height:46vh;overflow:auto">${o.items.slice().sort((a,b)=>b.val-a.val).map(r=>
       `<div class="card" style="flex-wrap:wrap"><div class="info"><div class="name" style="font-size:12.5px">${esc(r.name)}</div></div>
@@ -13195,7 +13209,7 @@ details.v12-period>summary::after,details.v12-extra>summary::after{content:none!
   }
 })();
 /* v16.74 — رقم النسخة في الهيدر بيتكتب من مكان واحد، مش بالإيد */
-const REPORTS_VER_TXT_ = '16.94';
+const REPORTS_VER_TXT_ = '16.95';
 (function(){ try{ var el=document.getElementById('verNum'); if(el) el.textContent = 'v' + REPORTS_VER_TXT_; }catch(e){} })();
 </script>
 <!-- ===== نهاية v446 ===== -->
