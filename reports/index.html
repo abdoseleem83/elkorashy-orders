@@ -9028,15 +9028,17 @@ const FIN_DOC_CSS=`<style>
    والمجموعة بتتاخد من أبو الحساب في دليل الحسابات نفسه (أول ٤ أرقام من الكود)،
    والحسابات المسطحة اللي مالهاش أب بتتجمّع بالاسم (خصم مكتسب · فروق عملات · عجز الدرج). */
 function finParentKey(code){ const c=String(code||''); return c.length>4? c.slice(0,4) : c; }
+const FIN_TANTA_RE=/طنطا|شتر|بلسيه/;      /* v17.00 — شتر وبليسيه وطنطا مجموعة واحدة اسمها «طنطا» */
 function finGroupsOf(per, line, seg){
   const accts=finAccounts(per, line, seg), map=new Map();
+  const pmap={}; finParents(per).forEach(function(x){ pmap[String(x.code)]=x; });
   accts.forEach(function(a){
-    const nm=a.name||''; let key=finParentKey(a.code), label='';
-    if(String(a.code).length<=4){
-      if(/خصم مكتسب/.test(nm)){ key='G-DISC'; label='خصم مكتسب'; }
-      else if(/تغيير عملات|فروق تحويلات|فروق قروش/.test(nm)){ key='G-FX'; label='فروق عملات وتحويلات'; }
-      else if(/عجز الدرج/.test(nm)){ key='G-DRAWER'; label='فروق الخزائن (زيادة/عجز الدرج)'; }
-    }
+    const nm=a.name||'', pk=finParentKey(a.code), pn=(pmap[pk]&&pmap[pk].name)||'';
+    let key=pk, label='';
+    if(String(a.code).length<=4 && /خصم مكتسب/.test(nm)){ key='G-DISC'; label='خصم مكتسب'; }
+    else if(String(a.code).length<=4 && /تغيير عملات|فروق تحويلات|فروق قروش/.test(nm)){ key='G-FX'; label='فروق عملات وتحويلات'; }
+    else if(String(a.code).length<=4 && /عجز الدرج/.test(nm)){ key='G-DRAWER'; label='فروق الخزائن (زيادة/عجز الدرج)'; }
+    else if(FIN_TANTA_RE.test(nm) || FIN_TANTA_RE.test(pn)){ key='G-TANTA'; label='طنطا'; }
     if(!map.has(key)) map.set(key,{key:key, label:label, accts:[], total:0});
     const g=map.get(key); g.accts.push(a); g.total += (line.flip? -a.bal : a.bal);
   });
@@ -13377,7 +13379,7 @@ details.v12-period>summary::after,details.v12-extra>summary::after{content:none!
   }
 })();
 /* v16.74 — رقم النسخة في الهيدر بيتكتب من مكان واحد، مش بالإيد */
-const REPORTS_VER_TXT_ = '16.99';
+const REPORTS_VER_TXT_ = '17.00';
 (function(){ try{ var el=document.getElementById('verNum'); if(el) el.textContent = 'v' + REPORTS_VER_TXT_; }catch(e){} })();
 </script>
 <!-- ===== نهاية v446 ===== -->
