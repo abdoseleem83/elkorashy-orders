@@ -328,7 +328,7 @@ table.rep th,table.rep td{padding:4px 5px;border-bottom:1px solid var(--border);
   white-space:nowrap;width:1%}
 table.rep th{background:var(--panel2);font-size:13.5px;font-weight:800;color:var(--text)}
 table.rep td:first-child,table.rep th:first-child{text-align:right;white-space:normal;width:auto}
-table.rep.stk{width:max-content;min-width:100%;overflow:visible}
+table.rep.stk{width:max-content;min-width:100%;overflow:visible}   /* v16.97: عمود «م» بقى width:1% فوق — كان بياخد الفراغ كله */
 table.rep.stk td:first-child:not(.mcol),table.rep.stk th:first-child:not(.mcol){position:sticky;right:0;z-index:1;background:var(--panel);min-width:120px;max-width:190px}
 table.rep.stk th:first-child:not(.mcol){background:var(--panel2)}
 /* v16.15 — عمود «م» (مسلسل) أول كل جدول تقرير، ثابت مش بيتحرك مع السكرول الأفقي */
@@ -337,7 +337,7 @@ table.rep td{white-space:nowrap}
 .repwrap::-webkit-scrollbar{height:7px}
 .repwrap::-webkit-scrollbar-thumb{background:var(--blue);border-radius:4px}
 .repwrap::-webkit-scrollbar-track{background:var(--panel2);border-radius:4px}
-table.rep td.mcol,table.rep th.mcol{width:38px;min-width:38px;max-width:38px;padding:4px 4px;text-align:center;white-space:nowrap;
+table.rep td.mcol,table.rep th.mcol{width:1%!important;min-width:0!important;max-width:46px!important;padding:4px 4px;text-align:center;white-space:nowrap;
   color:var(--muted);font-weight:800;font-variant-numeric:tabular-nums}
 table.rep.stk td.mcol,table.rep.stk th.mcol{position:sticky;right:0;z-index:3;background:var(--panel);
   box-shadow:-7px 0 9px -7px rgba(0,0,0,.45)}
@@ -348,7 +348,7 @@ table.rep.stk td.mcol+td,table.rep.stk th.mcol+th{min-width:118px;max-width:185p
   table.rep{font-size:11.5px}
   table.rep th,table.rep td{padding:3px 3px}
   table.rep.stk td.mcol+td,table.rep.stk th.mcol+th{min-width:78px;max-width:104px}
-  table.rep td.mcol,table.rep th.mcol{width:26px;min-width:26px;max-width:26px;padding:5px 2px;font-size:11px}
+  table.rep td.mcol,table.rep th.mcol{width:1%!important;min-width:0!important;max-width:30px!important;padding:5px 2px;font-size:11px}
 }
 /* تقرير البونص ٤ أعمدة بس — لازم كلهم يبانوا على الموبايل من غير سحب */
 table.rep.bon{width:100%;font-size:13px}
@@ -10695,12 +10695,15 @@ function renderBonusReport(c){
   // عمود «بونص اكسا» خانات كتابة، والفرق ملوّن (موجب أخضر / سالب أحمر)
   if(t){
     const lines=md.lines, trs=[...t.querySelectorAll('tr')].filter(r=>!r.classList.contains('dcexp')&&r.querySelector('td'));
-    lines.forEach((o,i)=>{ const tr=trs[i]; if(!tr) return; const tds=tr.querySelectorAll('td'); if(tds.length<6) return;
-      tds[4].innerHTML=`<input class="dbn dba" inputmode="decimal" placeholder="—" value="${o.aksa!==null?o.aksa:''}" onchange="bonusSetAksa(${jsArg(o.line)},this.value)">`;
-      if(o.diff!==null) tds[5].className = Math.round(o.diff)>0 ? 'plus' : (Math.round(o.diff)<0 ? 'minus' : ''); });
+    /* v16.97: أول خلية في الصف هي عمود المسلسل (mcol) — فالبونص المستحق = 4،
+       خانة بونص اكسا = 5، والفرق = 6. كانت الإزاحة ناقصة خانة فمربع الكتابة
+       كان بيقع مكان عمود البونص المستحق ويمسحه. */
+    lines.forEach((o,i)=>{ const tr=trs[i]; if(!tr) return; const tds=tr.querySelectorAll('td'); if(tds.length<7) return;
+      tds[5].innerHTML=`<input class="dbn dba" inputmode="decimal" placeholder="—" value="${o.aksa!==null?o.aksa:''}" onchange="bonusSetAksa(${jsArg(o.line)},this.value)">`;
+      if(o.diff!==null) tds[6].className = Math.round(o.diff)>0 ? 'plus' : (Math.round(o.diff)<0 ? 'minus' : ''); });
     const last=trs[trs.length-1];
     if(last && last.classList.contains('m')){ const d=md.body[md.body.length-1].cells[5], tds=last.querySelectorAll('td');
-      if(d!=='' && tds[5]) tds[5].className = d>0?'plus':(d<0?'minus':''); }
+      if(d!=='' && tds[6]) tds[6].className = d>0?'plus':(d<0?'minus':''); }
   }
 }
 
@@ -13211,7 +13214,7 @@ details.v12-period>summary::after,details.v12-extra>summary::after{content:none!
   }
 })();
 /* v16.74 — رقم النسخة في الهيدر بيتكتب من مكان واحد، مش بالإيد */
-const REPORTS_VER_TXT_ = '16.96';
+const REPORTS_VER_TXT_ = '16.97';
 (function(){ try{ var el=document.getElementById('verNum'); if(el) el.textContent = 'v' + REPORTS_VER_TXT_; }catch(e){} })();
 </script>
 <!-- ===== نهاية v446 ===== -->
