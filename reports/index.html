@@ -5398,6 +5398,7 @@ function exportRep(id, kind){
   if(id==='distblk') return exportDistBlk(kind);
   if(id==='yearcmp') return exportYearCmp(kind);
   if(id==='fin_bs') return exportBsDetail(kind);
+  if(/^fin_(isco|ispvc|isfac)$/.test(id)) return exportFinDoc(id, kind);
   const md = repModel(id);
   if(!md || !md.body.length){ toast('لا توجد بيانات'); return; }
   const file = md.title.replace(/[\/:*?"<>|—]/g,'').trim().replace(/\s+/g,'_');
@@ -8997,6 +8998,146 @@ function finModel(per, id, detail){
     tapCol:0, tapIcon:'▸',
     expand: detail? null : R.lines.filter(l=>!l.sub).map(l=> finOpen[id+'|'+l.k]? finLineHtml(id, l.k) : ''),
     R};
+}
+/* ═══ v16.99 — مستند القوائم المالية: تصميم ورقي أبيض ═══
+   طلب المستخدم 2027-01-01: تاريخ واحد بس، رأس جدول لون واحد، خطوط رفيعة
+   بدل التخطيط الملوّن، مفيش ألوان على بنود عادية، الأرقام في عمود واحد جنب
+   البيان، والإجماليات بس اللي عليها خط فوق وتحتها ووزن أثقل.
+   والجدول 75% من عرض الورقة مترص على اليمين، والتقسيم على الصفحات متوازن
+   واسم البند بيتكرر فوق الصفحة اللي بتكمّل حساباته. */
+const FIN_DOC_CSS=`<style>
+.fin2{font-family:Arial,"LatinPDF","ArabicPDF",sans-serif;direction:rtl;color:#111}
+.fin2 h2{font-size:19px;font-weight:700;margin:0 0 12px;color:#111;text-align:right}
+.fin2 table{width:75%;border-collapse:collapse;table-layout:fixed;margin:0 0 0 auto}
+.fin2 th{background:#eceff4;color:#1f2937;font-weight:700;font-size:12.5px;padding:6px 8px;border:0;border-bottom:1.2px solid #8d96a5}
+.fin2 td{padding:5px 8px;font-size:12.5px;border:0;border-bottom:.6px solid #e4e7ec;background:#fff;font-weight:400;color:#111}
+.fin2 th.c,.fin2 td.c{width:34px;text-align:center;color:#6b7280;font-size:12.5px;padding-left:3px;padding-right:3px}
+.fin2 th.nm,.fin2 td.nm{text-align:right;white-space:normal}
+.fin2 th.amt,.fin2 td.amt{width:40%;text-align:right;direction:ltr;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fin2 tr.row td{background:#e9effb}
+.fin2 tr.tot td{background:#d3e0f8;border-top:1.2px solid #26364d;border-bottom:1.2px solid #26364d;font-weight:700;color:#1b2a40}
+.fin2 tr.grand td{background:#c4d5f4;border-top:1.2px solid #26364d;border-bottom:3px double #26364d;font-weight:700;font-size:13.5px;color:#12233a}
+.fin2 tr.sub td{background:#fff;font-size:11.5px;color:#5b6472;border-bottom:.4px solid #f0f2f5;padding-top:3px;padding-bottom:3px}
+.fin2 tr.sub td.nm{padding-right:26px}
+.fin2 tr.sub td.c{color:#aab1bb}
+.fin2 tr.cont td{font-size:11.5px;color:#374151;font-weight:700;background:#f7f8fa;border-bottom:.6px solid #d9dde3}
+.fin2 tr.cont td.nm{padding-right:8px}
+</style>`;
+/* v16.99 — المفصّل بيتجمّع على مستوى واحد تحت البند الرئيسي:
+   كل مجموعة سطر واحد بإجماليها (فرع طنطا · فرع الإسكندرية · السيارات · الموتوسيكل …)،
+   والمجموعة بتتاخد من أبو الحساب في دليل الحسابات نفسه (أول ٤ أرقام من الكود)،
+   والحسابات المسطحة اللي مالهاش أب بتتجمّع بالاسم (خصم مكتسب · فروق عملات · عجز الدرج). */
+function finParentKey(code){ const c=String(code||''); return c.length>4? c.slice(0,4) : c; }
+function finGroupsOf(per, line, seg){
+  const accts=finAccounts(per, line, seg), map=new Map();
+  accts.forEach(function(a){
+    const nm=a.name||''; let key=finParentKey(a.code), label='';
+    if(String(a.code).length<=4){
+      if(/خصم مكتسب/.test(nm)){ key='G-DISC'; label='خصم مكتسب'; }
+      else if(/تغيير عملات|فروق تحويلات|فروق قروش/.test(nm)){ key='G-FX'; label='فروق عملات وتحويلات'; }
+      else if(/عجز الدرج/.test(nm)){ key='G-DRAWER'; label='فروق الخزائن (زيادة/عجز الدرج)'; }
+    }
+    if(!map.has(key)) map.set(key,{key:key, label:label, accts:[], total:0});
+    const g=map.get(key); g.accts.push(a); g.total += (line.flip? -a.bal : a.bal);
+  });
+  return [...map.values()].map(function(g){
+    let name=g.label;
+    if(!name){
+      const ps=finParents(per).filter(function(x){ return String(x.code)===g.key; })[0];
+      name=(g.accts.length>1 && ps && ps.name)? ps.name : g.accts[0].name;
+    }
+    return {label:name, total:g.total, n:g.accts.length};
+  });
+}
+function finGroupedModel(per, id){
+  const R=finStatement(per, id), body=[];
+  R.lines.forEach(function(l){
+    body.push({type: l.sub?'tot':'row', cells:[(l.neg?'( ناقص ) ':'')+l.n, Math.round(R.V[l.k]||0)]});
+    if(!l.sub){
+      const seg=R.isBS? '' : R.seg;
+      finGroupsOf(per, l, seg).forEach(function(g){ body.push({type:'sub', cells:[g.label, Math.round(g.total)], grp:1}); });
+    }
+  });
+  return {title:(FIN_TITLES[id]||'')+' — '+moName(per), header:['البيان','المبلغ'], body:body, R:R};
+}
+function finDocRows(md){
+  let lastTot=-1; md.body.forEach((r,i)=>{ if(r.type==='tot') lastTot=i; });
+  let seq=0, parent='';
+  return md.body.map((r,i)=>{
+    const cls = r.type==='tot' ? (i===lastTot?'grand':'tot') : (r.type==='sub'?'sub':'row');
+    const label=String(r.cells[0]||''), v=r.cells[1];
+    if(r.type!=='sub') parent=label;
+    return {cls, isSub:r.type==='sub', label, val:v, parent, seq: r.type==='sub'? '' : (++seq)};
+  });
+}
+function finRowHtml(r){
+  const num = typeof r.val==='number' ? fmtN(Math.round(r.val)) : esc(String(r.val==null?'':r.val));
+  return `<tr class="${r.cls}"><td class="c">${r.seq}</td><td class="nm">${esc(r.label)}</td><td class="amt">${num}</td></tr>`;
+}
+function finTableHtml(rows, contLabel){
+  const head=`<thead><tr><th class="c">م</th><th class="nm">البيان</th><th class="amt">المبلغ</th></tr></thead>`;
+  const cont=contLabel? `<tr class="cont"><td class="c"></td><td class="nm" colspan="2">تابع: ${esc(contLabel)}</td></tr>`:'';
+  return `<table>${head}<tbody>${cont}${rows.map(finRowHtml).join('')}</tbody></table>`;
+}
+function finDocBodyHtml(per, id, detail){
+  const md=detail? finGroupedModel(per, id) : finModel(per, id, false);
+  return `${FIN_DOC_CSS}<div class="fin2"><h2>${esc(md.title)}</h2>${finTableHtml(finDocRows(md), null)}</div>`;
+}
+/* الـPDF: صفحة لكل ورقة، الصفوف متوزعة بالتساوي، واسم البند فوق صفحة التكملة */
+async function finDocPdf(per, key, detail, filename){
+  const md=detail? finGroupedModel(per, key) : finModel(per, key, false), rows=finDocRows(md), head=`<h2>${esc(md.title)}</h2>`;
+  const probe=mkDoc(`${FIN_DOC_CSS}<div class="fin2">${head}${finTableHtml(rows,null)}</div>`, false);
+  let hHead=0, hThead=0, hs=[];
+  try{
+    const hd=probe.querySelector('.dxhead'), h2=probe.querySelector('.fin2 h2'), th=probe.querySelector('.fin2 thead tr');
+    hHead=(hd?hd.getBoundingClientRect().height:50)+(h2?h2.getBoundingClientRect().height:24)+20;
+    hThead=th? th.getBoundingClientRect().height : 26;
+    hs=[...probe.querySelectorAll('.fin2 tbody tr')].map(t=>t.getBoundingClientRect().height||18);
+  } finally { probe.remove(); }
+  const PW=595.28, PH=841.89, MG=18, FOOT=20, DOCW=744;
+  const k=(PW-2*MG)/DOCW;
+  const cap=Math.max(80, ((PH-2*MG-FOOT)/k - hHead - hThead)*0.97);
+  const total=hs.reduce((a,b)=>a+b,0);
+  const nPages=Math.max(1, Math.ceil(total/cap));
+  const target=total/nPages;
+  const pages=[]; let cur=[], ch=0;
+  rows.forEach((r,i)=>{
+    const h=hs[i]||18;
+    if(cur.length && (ch+h>cap || (ch>=target && pages.length<nPages-1))){ pages.push(cur); cur=[]; ch=0; }
+    cur.push(i); ch+=h;
+  });
+  if(cur.length) pages.push(cur);
+  await loadLib('jspdf',()=>window.jspdf); await loadLib('html2canvas',()=>window.html2canvas);
+  const pdf=new window.jspdf.jsPDF({orientation:'p',unit:'pt',format:'a4'});
+  const pw=pdf.internal.pageSize.getWidth(), ph=pdf.internal.pageSize.getHeight(), mg=MG;
+  for(let pi=0; pi<pages.length; pi++){
+    const idxs=pages[pi], first=rows[idxs[0]];
+    const cont = first.isSub ? first.parent : null;
+    const body=`${FIN_DOC_CSS}<div class="fin2">${head}${finTableHtml(idxs.map(i=>rows[i]), cont)}</div>`;
+    const el=mkDoc(body, false);
+    try{
+      const c=await docToCanvas(el,2,12e6);
+      const sc=(pw-2*mg)/c.width;
+      if(pi) pdf.addPage();
+      pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',mg,mg,c.width*sc,c.height*sc);
+    } finally { el.remove(); }
+  }
+  const N=pdf.internal.getNumberOfPages();
+  for(let i=1;i<=N;i++){
+    const c=document.createElement('canvas'); c.width=360; c.height=40;
+    const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
+    x.fillStyle='#555'; x.font='bold 22px "LatinPDF", "ArabicPDF", Arial, sans-serif'; x.textAlign='center'; x.textBaseline='middle';
+    x.direction='rtl'; x.fillText('صفحة '+i+' من '+N, c.width/2, c.height/2);
+    pdf.setPage(i); pdf.addImage(c.toDataURL('image/png'),'PNG',(pw-126)/2,ph-mg+2-14,126,14);
+  }
+  pdf.save(filename+'.pdf'); toast('تم تنزيل ملف PDF');
+}
+function exportFinDoc(id, kind){
+  const per=finCur(); if(!per){ toast('ارفع ميزان مراجعة الأول'); return; }
+  const key=id.replace(/^fin_/,'');
+  const file=((FIN_TITLES[key]||'قائمة')+' — '+moName(per)).replace(/[\/:*?"<>|—]/g,'').trim().replace(/\s+/g,'_');
+  if(kind==='p'){ finDocPdf(per, key, finDetailOn(), file).catch(e=>{ console.error(e); toast('تعذر إنشاء PDF'); }); return; }
+  exportDocImage(finDocBodyHtml(per, key, finDetailOn()), file, false, true);
 }
 /* القايمة المنسدلة تحت البند: حساباته بأرقامها وقطاع كل واحد */
 function finLineHtml(id, k){
@@ -13236,7 +13377,7 @@ details.v12-period>summary::after,details.v12-extra>summary::after{content:none!
   }
 })();
 /* v16.74 — رقم النسخة في الهيدر بيتكتب من مكان واحد، مش بالإيد */
-const REPORTS_VER_TXT_ = '16.98';
+const REPORTS_VER_TXT_ = '16.99';
 (function(){ try{ var el=document.getElementById('verNum'); if(el) el.textContent = 'v' + REPORTS_VER_TXT_; }catch(e){} })();
 </script>
 <!-- ===== نهاية v446 ===== -->
