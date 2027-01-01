@@ -9138,27 +9138,45 @@ function finDocBodyHtml(per, id, detail){
   const md=detail? finGroupedModel(per, id) : finModel(per, id, false);
   return `${FIN_DOC_CSS}<div class="fin2"><h2>${esc(md.title)}</h2>${finTableHtml(finDocRows(md), null)}</div>`;
 }
-/* الـPDF: صفحة لكل ورقة، الصفوف متوزعة بالتساوي، واسم البند فوق صفحة التكملة */
+/* الـPDF: الصفوف بتتملى لحد آخر الصفحة فعلًا (مفيش صفحة نصها فاضي)،
+   ولو الورقة قربت تدخل في صفحة واحدة بنضغط ارتفاع الصفوف شوية بدل ما نقطعها. */
 async function finDocPdf(per, key, detail, filename){
   const md=detail? finGroupedModel(per, key) : finModel(per, key, false), rows=finDocRows(md), head=`<h2>${esc(md.title)}</h2>`;
-  const probe=mkDoc(`${FIN_DOC_CSS}<div class="fin2">${head}${finTableHtml(rows,null)}</div>`, false);
-  let hHead=0, hThead=0, hs=[];
+  const PW=595.28, PH=841.89, MG=18, FOOT=20;
+  /* الخطوط لازم تكون محمّلة قبل القياس — لو قِسنا على خط بديل الارتفاع
+     بيطلع غلط والصفحة بتتقسم من نصها. */
   try{
-    const hd=probe.querySelector('.dxhead'), h2=probe.querySelector('.fin2 h2'), th=probe.querySelector('.fin2 thead tr');
-    hHead=(hd?hd.getBoundingClientRect().height:50)+(h2?h2.getBoundingClientRect().height:24)+20;
-    hThead=th? th.getBoundingClientRect().height : 26;
-    hs=[...probe.querySelectorAll('.fin2 tbody tr')].map(t=>t.getBoundingClientRect().height||18);
-  } finally { probe.remove(); }
-  const PW=595.28, PH=841.89, MG=18, FOOT=20, DOCW=744;
-  const k=(PW-2*MG)/DOCW;
-  const cap=Math.max(80, ((PH-2*MG-FOOT)/k - hHead - hThead)*0.97);
-  const total=hs.reduce((a,b)=>a+b,0);
-  const nPages=Math.max(1, Math.ceil(total/cap));
-  const target=total/nPages;
-  const pages=[]; let cur=[], ch=0;
-  rows.forEach((r,i)=>{
-    const h=hs[i]||18;
-    if(cur.length && (ch+h>cap || (ch>=target && pages.length<nPages-1))){ pages.push(cur); cur=[]; ch=0; }
+    await document.fonts.load('400 12.5px ArabicPDF'); await document.fonts.load('700 12.5px ArabicPDF');
+    await document.fonts.load('400 12.5px LatinPDF');  await document.fonts.load('700 12.5px LatinPDF');
+    await document.fonts.ready;
+  }catch(e){}
+  /* بنقيس المستند مرة واحدة: ارتفاع كل صف بالبكسل، وطول الصفحة المتاح
+     بنفس البكسل. معامل التحويل من عرض المستند الفعلي (780) مش من عرض الجدول. */
+  function measure(css){
+    const el=mkDoc(`${FIN_DOC_CSS}${css}<div class="fin2">${head}${finTableHtml(rows,null)}</div>`, false);
+    try{
+      const W=el.offsetWidth||780, k=(PW-2*MG)/W;
+      const hs=[...el.querySelectorAll('.fin2 tbody tr')].map(t=>t.getBoundingClientRect().height||18);
+      const total=hs.reduce((a,b)=>a+b,0);
+      const avail=(PH-2*MG-FOOT)/k;
+      const over=(el.offsetHeight||0)-total;      /* رأس المستند + ترويسة الجدول + هوامش المستند */
+      return {hs:hs, total:total, cap:Math.max(60, avail-over-3)};
+    } finally { el.remove(); }
+  }
+  /* مستويات ضغط بارتفاع الصف بس (الخط بيفضل مقروء) — أول مستوى يدخل في صفحة واحدة بنستخدمه */
+  const LEVELS=[
+    '',
+    '<style>.fin2 td{padding:4px 8px;font-size:12px}.fin2 tr.sub td{padding-top:2px;padding-bottom:2px;font-size:11px}</style>',
+    '<style>.fin2 td{padding:3px 8px;font-size:11.5px}.fin2 tr.sub td{padding-top:1px;padding-bottom:1px;font-size:10.5px}.fin2 h2{font-size:17px;margin-bottom:8px}</style>',
+    '<style>.fin2 td{padding:2px 8px;font-size:11px}.fin2 tr.sub td{padding-top:1px;padding-bottom:1px;font-size:10px}.fin2 h2{font-size:16px;margin-bottom:6px}.fin2 th{padding:4px 8px;font-size:11.5px}</style>'
+  ];
+  let m=measure(''), css='', lvl=0;
+  for(let li=0; li<LEVELS.length; li++){ m=measure(LEVELS[li]); css=LEVELS[li]; lvl=li; if(m.total<=m.cap) break; }
+  /* لو لسه أطول من صفحة: صفحات مليانة بالكامل، وسطر «تابع:» بياخد مساحته على صفحات التكملة بس */
+  const pages=[]; let cur=[], ch=0, cap=m.cap;
+  rows.forEach(function(r,i){
+    const h=m.hs[i]||18;
+    if(cur.length && ch+h>cap){ pages.push(cur); cur=[]; ch=0; cap=m.cap-18; }
     cur.push(i); ch+=h;
   });
   if(cur.length) pages.push(cur);
@@ -9168,11 +9186,11 @@ async function finDocPdf(per, key, detail, filename){
   for(let pi=0; pi<pages.length; pi++){
     const idxs=pages[pi], first=rows[idxs[0]];
     const cont = first.isSub ? first.parent : null;
-    const body=`${FIN_DOC_CSS}<div class="fin2">${head}${finTableHtml(idxs.map(i=>rows[i]), cont)}</div>`;
+    const body=`${FIN_DOC_CSS}${css}<div class="fin2">${head}${finTableHtml(idxs.map(i=>rows[i]), cont)}</div>`;
     const el=mkDoc(body, false);
     try{
       const c=await docToCanvas(el,2,12e6);
-      const sc=(pw-2*mg)/c.width;
+      const sc=Math.min((pw-2*mg)/c.width, (ph-2*mg-FOOT)/c.height);   /* أمان: الصفحة متعديش الورقة */
       if(pi) pdf.addPage();
       pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',mg,mg,c.width*sc,c.height*sc);
     } finally { el.remove(); }
@@ -9185,6 +9203,7 @@ async function finDocPdf(per, key, detail, filename){
     x.direction='rtl'; x.fillText('صفحة '+i+' من '+N, c.width/2, c.height/2);
     pdf.setPage(i); pdf.addImage(c.toDataURL('image/png'),'PNG',(pw-126)/2,ph-mg+2-14,126,14);
   }
+  window.__finPages=N; window.__finDbg={level:lvl, rows:rows.length, total:m.total, cap:m.cap};   /* للتشخيص */
   pdf.save(filename+'.pdf'); toast('تم تنزيل ملف PDF');
 }
 function exportFinDoc(id, kind){
@@ -13432,7 +13451,7 @@ details.v12-period>summary::after,details.v12-extra>summary::after{content:none!
   }
 })();
 /* v16.74 — رقم النسخة في الهيدر بيتكتب من مكان واحد، مش بالإيد */
-const REPORTS_VER_TXT_ = '17.01';
+const REPORTS_VER_TXT_ = '17.02';
 (function(){ try{ var el=document.getElementById('verNum'); if(el) el.textContent = 'v' + REPORTS_VER_TXT_; }catch(e){} })();
 </script>
 <!-- ===== نهاية v446 ===== -->
