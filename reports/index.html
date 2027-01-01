@@ -2232,6 +2232,9 @@ const secSort = (a,b)=>{
 /* أسماء الشهور بالعربي — المفتاح بيفضل YYYY-MM في التخزين */
 const AR_MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 function moName(k){
+  /* v16.98: الفترة ممكن تبقى سنة كاملة بمفتاح «2026» لوحده */
+  const m3=String(k||'').match(/^(\d{4})$/);
+  if(m3) return 'سنة ' + m3[1] + ' كاملة';
   const m2=String(k||'').match(/^(\d{4})-(\d{1,2})$/);
   if(!m2) return String(k||'');
   const i=parseInt(m2[2],10)-1;
@@ -2240,7 +2243,8 @@ function moName(k){
 const MEDALS=['🥇','🥈','🥉'];
 /* شهور اتكتبت زمان بإيد «2026-1» كانت بتترتب نصيًا بعد «2026-02»،
    فيناير يطلع بعد فبراير وآخر شهر يتحسب غلط. الترتيب بقى بالرقم. */
-function moNum(k){ const m=String(k||'').match(/^(\d{4})-(\d{1,2})$/); return m? (+m[1])*12 + (+m[2]) : 1e9; }
+function moNum(k){ const y=String(k||'').match(/^(\d{4})$/); if(y) return (+y[1])*12 + 13;   /* v16.98: السنة الكاملة بعد ديسمبر */
+  const m=String(k||'').match(/^(\d{4})-(\d{1,2})$/); return m? (+m[1])*12 + (+m[2]) : 1e9; }
 const moSort = arr => arr.sort((a,b)=> moNum(a)-moNum(b) || String(a).localeCompare(String(b)));
 // تجميع مخصوص للتصدير: كرافت ونيو مع بعض، والاكسسوارات وكومبن مع بعض
 const EXPORT_GROUP_MAP={
@@ -8798,22 +8802,40 @@ function importTrialBalance(file){
         <p style="font-size:13px;line-height:1.8">${list.length} حساب (${lf.length} طرفي) —
           مدين ${fmtN(Math.round(td))} · دائن ${fmtN(Math.round(tc))}
           ${Math.abs(td-tc)>1? `<br><b style="color:var(--danger)">⚠️ الميزان مش متوازن — الفرق ${fmtN(Math.round(td-tc))}</b>`:'<br>✅ متوازن'}</p>
-        <div class="f-row"><label>الفترة *</label>
+        <div class="f-row"><label>نوع الفترة *</label>
+          <div style="display:flex;gap:6px">
+            <label class="mochip${''}" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer">
+              <input type="radio" name="tb_ptype" id="tb_ptype_m" checked onchange="tbToggleAnnual(0)"> شهري</label>
+            <label class="mochip" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer">
+              <input type="radio" name="tb_ptype" id="tb_ptype_y" onchange="tbToggleAnnual(1)"> سنة كاملة</label>
+          </div></div>
+        <div class="f-row"><label id="tb_perlbl">الفترة *</label>
           <div style="display:flex;gap:6px">
             <select id="tb_mo" style="flex:2">${AR_MONTHS.map((n,i)=>
               `<option value="${String(i+1).padStart(2,'0')}" ${i===new Date().getMonth()?'selected':''}>${n}</option>`).join('')}</select>
             <select id="tb_yr" style="flex:1">${(()=>{const y=new Date().getFullYear(); let o='';
               for(let v=y+1;v>=y-4;v--) o+=`<option ${v===y?'selected':''}>${v}</option>`; return o;})()}</select>
-          </div></div>
+          </div>
+          <div id="tb_annhint" style="display:none;font-size:12px;color:var(--muted);margin-top:6px">
+            هيتحفظ ميزان سنة كاملة لوحده — مش هيلامس أي ميزان شهري مرفوع.</div></div>
         <div class="f-actions"><button class="btn-cancel" onclick="closeSheet()">إلغاء</button>
           <button class="btn-save" onclick="commitTrialBalance()">💾 حفظ</button></div>`);
     }catch(err){ console.error(err); toast('خطأ في الملف'); }
   };
   r.readAsArrayBuffer(file);
 }
+/* v16.98: تبديل نوع الفترة في شيت رفع الميزان */
+function tbToggleAnnual(on){
+  const m=$('#tb_mo'), h=$('#tb_annhint'), l=$('#tb_perlbl');
+  if(m){ m.disabled=!!on; m.style.display = on? 'none':''; }   /* v16.98: الشهر بيتشال خالص في السنة الكاملة */
+  if(l) l.textContent = on? 'السنة *':'الفترة *';
+  if(h) h.style.display = on? 'block':'none';
+}
 function commitTrialBalance(){
   const p=pendingImport; if(!p||p.type!=='tb') return;
-  const per=$('#tb_yr').value+'-'+$('#tb_mo').value;
+  /* v16.98: «سنة كاملة» بتتخزن بمفتاح السنة لوحدها (2026) والفترات الشهرية زي ما هي */
+  const _ann = $('#tb_ptype_y') && $('#tb_ptype_y').checked;
+  const per = _ann ? $('#tb_yr').value : ($('#tb_yr').value+'-'+$('#tb_mo').value);
   if(trialBal[per] && !confirm('ميزان '+moName(per)+' مرفوع قبل كده — تستبدله؟')) return;
   trialBal[per]=p.list; save('trialBal_v1',trialBal); if(finAdj[per]){ delete finAdj[per]; save('finAdj_v1',finAdj); } save('_finPer_',per);
   finAutoSeg(per);                                  // توزيع أوّلي على فروع PVC
@@ -13214,7 +13236,7 @@ details.v12-period>summary::after,details.v12-extra>summary::after{content:none!
   }
 })();
 /* v16.74 — رقم النسخة في الهيدر بيتكتب من مكان واحد، مش بالإيد */
-const REPORTS_VER_TXT_ = '16.97';
+const REPORTS_VER_TXT_ = '16.98';
 (function(){ try{ var el=document.getElementById('verNum'); if(el) el.textContent = 'v' + REPORTS_VER_TXT_; }catch(e){} })();
 </script>
 <!-- ===== نهاية v446 ===== -->
