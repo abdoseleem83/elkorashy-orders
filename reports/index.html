@@ -8803,40 +8803,22 @@ function importTrialBalance(file){
         <p style="font-size:13px;line-height:1.8">${list.length} حساب (${lf.length} طرفي) —
           مدين ${fmtN(Math.round(td))} · دائن ${fmtN(Math.round(tc))}
           ${Math.abs(td-tc)>1? `<br><b style="color:var(--danger)">⚠️ الميزان مش متوازن — الفرق ${fmtN(Math.round(td-tc))}</b>`:'<br>✅ متوازن'}</p>
-        <div class="f-row"><label>نوع الفترة *</label>
-          <div style="display:flex;gap:6px">
-            <label class="mochip${''}" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer">
-              <input type="radio" name="tb_ptype" id="tb_ptype_m" checked onchange="tbToggleAnnual(0)"> شهري</label>
-            <label class="mochip" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer">
-              <input type="radio" name="tb_ptype" id="tb_ptype_y" onchange="tbToggleAnnual(1)"> سنة كاملة</label>
-          </div></div>
-        <div class="f-row"><label id="tb_perlbl">الفترة *</label>
-          <div style="display:flex;gap:6px">
-            <select id="tb_mo" style="flex:2">${AR_MONTHS.map((n,i)=>
-              `<option value="${String(i+1).padStart(2,'0')}" ${i===new Date().getMonth()?'selected':''}>${n}</option>`).join('')}</select>
-            <select id="tb_yr" style="flex:1">${(()=>{const y=new Date().getFullYear(); let o='';
-              for(let v=y+1;v>=y-4;v--) o+=`<option ${v===y?'selected':''}>${v}</option>`; return o;})()}</select>
-          </div>
-          <div id="tb_annhint" style="display:none;font-size:12px;color:var(--muted);margin-top:6px">
-            هيتحفظ ميزان سنة كاملة لوحده — مش هيلامس أي ميزان شهري مرفوع.</div></div>
+        <div class="f-row"><label>السنة *</label>
+          <select id="tb_yr" style="flex:1">${(()=>{const y=new Date().getFullYear(); let o='';
+            for(let v=y+1;v>=y-4;v--) o+=`<option ${v===y?'selected':''}>${v}</option>`; return o;})()}</select>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px">
+            الميزان بيتحفظ باسم «سنة YYYY كاملة» — مش هيلامس أي ميزان تاني.
+            لو السنة غلط، انقله بعد الحفظ بزر «تغيير السنة».</div></div>
         <div class="f-actions"><button class="btn-cancel" onclick="closeSheet()">إلغاء</button>
           <button class="btn-save" onclick="commitTrialBalance()">💾 حفظ</button></div>`);
     }catch(err){ console.error(err); toast('خطأ في الملف'); }
   };
   r.readAsArrayBuffer(file);
 }
-/* v16.98: تبديل نوع الفترة في شيت رفع الميزان */
-function tbToggleAnnual(on){
-  const m=$('#tb_mo'), h=$('#tb_annhint'), l=$('#tb_perlbl');
-  if(m){ m.disabled=!!on; m.style.display = on? 'none':''; }   /* v16.98: الشهر بيتشال خالص في السنة الكاملة */
-  if(l) l.textContent = on? 'السنة *':'الفترة *';
-  if(h) h.style.display = on? 'block':'none';
-}
 function commitTrialBalance(){
   const p=pendingImport; if(!p||p.type!=='tb') return;
   /* v16.98: «سنة كاملة» بتتخزن بمفتاح السنة لوحدها (2026) والفترات الشهرية زي ما هي */
-  const _ann = $('#tb_ptype_y') && $('#tb_ptype_y').checked;
-  const per = _ann ? $('#tb_yr').value : ($('#tb_yr').value+'-'+$('#tb_mo').value);
+  const per = $('#tb_yr').value;   /* v17.03 — الرفع بقى «سنة كاملة» بس */
   if(trialBal[per] && !confirm('ميزان '+moName(per)+' مرفوع قبل كده — تستبدله؟')) return;
   trialBal[per]=p.list; save('trialBal_v1',trialBal); if(finAdj[per]){ delete finAdj[per]; save('finAdj_v1',finAdj); } save('_finPer_',per);
   finAutoSeg(per);                                  // توزيع أوّلي على فروع PVC
@@ -8863,6 +8845,7 @@ function trialBalModel(per){
 }
 function renderTrialBalance(m){
   const ps=finPeriods(), per=finCur();
+  const ms=ps.filter(function(p){ return /^\d{4}-\d{2}$/.test(p); });
   const bar=`<div class="impbar"><label>📥 رفع ميزان مراجعة
       <input type="file" id="impTB" accept=".xlsx,.xls" style="display:none"></label></div>`;
   if(!per){ m.innerHTML = bar + `<div class="empty">لسه مفيش موازين — ارفع ملف إكسل فيه
@@ -8872,12 +8855,19 @@ function renderTrialBalance(m){
   const tot=md.body[md.body.length-1].cells;
   const diff=tot[2]-tot[3];
   const nAll=(trialBal[per]||[]).length;
-  m.innerHTML = bar
-    + (ps.length>1? `<div class="morow">${ps.map(p=>
-        `<button class="mochip${p===per?' on':''}" onclick="setFinPeriod('${p}')">${moName(p)}</button>`).join('')}
-        <button class="mochip" onclick="delTrialBalance('${per}')">🗑 حذف</button></div>`
-      : `<div class="morow"><button class="mochip on">${moName(per)}</button>
-        <button class="mochip" onclick="delTrialBalance('${per}')">🗑 حذف</button></div>`)
+  /* v17.03 — تنبيه الترتيب: النقل الأول، وبعد كده التنضيف */
+  const order=`<div class="warn">⚠️ <b>الترتيب مهم:</b>
+      ١) لو الميزان مرفوع على سنة غلط، اضغط <b>«تغيير السنة»</b> وانقله للسنة الصح الأول (مثال: من 2027 لـ2026).
+      ٢) بعد النقل امسح الموازين الشهرية القديمة بزر <b>«تنضيف الموازين الشهرية»</b>.<br>
+      مسح الشهري قبل النقل بيسيب سنة 2026 فاضية.</div>`;
+  m.innerHTML = bar + order
+    + `<div class="morow">${ps.map(p=>
+        `<button class="mochip${p===per?' on':''}" onclick="setFinPeriod('${p}')">${moName(p)}</button>`).join('')}</div>`
+    + `<div class="morow">
+        <button class="mochip" onclick="finChangeYear('${per}')">🗓 تغيير السنة</button>
+        <button class="mochip" onclick="delTrialBalance('${per}')">🗑 حذف الميزان المختار</button>
+        ${ms.length? `<button class="mochip" onclick="finCleanMonthly()">🧹 تنضيف الموازين الشهرية (${ms.length})</button>`:''}
+      </div>`
     + (Math.abs(diff)>1
         ? `<div class="warn">⚠️ الميزان مش متوازن — الفرق ${fmtN(Math.round(diff))}</div>`
         : `<div class="hnote" style="--ac:var(--ok)"><span class="dot"></span>
@@ -8886,6 +8876,60 @@ function renderTrialBalance(m){
     + `<div id="tb_t"></div>`;
   $('#impTB').onchange=e=>{ if(e.target.files[0]) importTrialBalance(e.target.files[0]); };
   renderRepTable($('#tb_t'), 'tb', md, {noMedal:true});
+}
+/* v17.03 — نقل ميزان من سنة لسنة من غير رفع تاني */
+function finChangeYear(per){
+  per=per||finCur(); if(!per || !trialBal[per]){ toast('مفيش ميزان مختار'); return; }
+  const ann=/^\d{4}$/.test(per), curY=per.slice(0,4), mm=ann? '' : per.slice(4);
+  const y=new Date().getFullYear();
+  let opts=''; for(let v=y+1; v>=y-6; v--) opts+=`<option value="${v}" ${String(v)===curY?'selected':''}>${v}</option>`;
+  openSheet(`<h3>تغيير سنة الميزان</h3>
+    <p style="font-size:13px;line-height:1.8">الميزان المختار حاليًا: <b>${esc(moName(per))}</b> — ${(trialBal[per]||[]).length} حساب.<br>
+      البيانات نفسها مش هتتغير، المفتاح بس بيتنقل من سنة لسنة.</p>
+    <div class="f-row"><label>السنة الصح *</label><select id="finchg_yr" style="flex:1">${opts}</select>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px" id="finchg_hint"></div></div>
+    <div class="f-actions"><button class="btn-cancel" onclick="closeSheet()">إلغاء</button>
+      <button class="btn-save" onclick="commitFinChangeYear('${per}')">💾 نقل السنة</button></div>`);
+  const upd=()=>{ const el=$('#finchg_hint'), yv=$('#finchg_yr'); if(el&&yv) el.textContent='هيتحفظ باسم: '+moName(String(yv.value)+mm); };
+  const yv=$('#finchg_yr'); if(yv){ yv.onchange=upd; upd(); }
+}
+function commitFinChangeYear(per){
+  const y=$('#finchg_yr') && $('#finchg_yr').value; if(!y) return;
+  const ann=/^\d{4}$/.test(per), np=String(y)+(ann? '' : per.slice(4));
+  if(np===per){ closeSheet(); toast('نفس السنة — مفيش تغيير'); return; }
+  if(trialBal[np] && !confirm('فيه ميزان مرفوع بالفعل على '+moName(np)+' — يستبدله؟')) return;
+  trialBal[np]=trialBal[per]; delete trialBal[per];
+  save('trialBal_v1',trialBal);
+  if(finAdj[per]){ finAdj[np]=finAdj[per]; delete finAdj[per]; save('finAdj_v1',finAdj); }
+  save('_finPer_',np);
+  closeSheet(); render(); toast('الميزان اتنقل لـ'+moName(np));
+}
+/* v17.03 — نسخة JSON كاملة من كل بيانات التطبيق قبل أي مسح */
+function finBackupAll(){
+  const data={app:'مجموعة القرشي — نسخة كاملة', at:new Date().toISOString(), keys:{}};
+  try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); data.keys[k]=localStorage.getItem(k); } }catch(e){}
+  const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url;
+  a.download='elkorashy-backup-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.json';
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); },2000);
+  return Object.keys(data.keys).length;
+}
+/* v17.03 — تنضيف الموازين الشهرية: نسخة احتياطية أولًا، وبعدين مسح بتأكيد */
+function finCleanMonthly(){
+  const ms=finPeriods().filter(function(p){ return /^\d{4}-\d{2}$/.test(p); });
+  if(!ms.length){ toast('مفيش موازين شهرية'); return; }
+  const ann=finPeriods().filter(function(p){ return /^\d{4}$/.test(p); });
+  const warn = ann.length? '' : '\n\n⚠️ مفيش ميزان سنة كاملة مرفوع — لو مسحت الشهور، القوائم هتفضل فاضية لحد ما تنقل الميزان السنوي أو ترفعه.';
+  if(!confirm('هيتم مسح '+ms.length+' ميزان شهري:\n'+ms.map(moName).join('، ')+warn+
+    '\n\nقبل المسح هيتنزّل ملف JSON فيه نسخة كاملة من كل البيانات.\n\nمتأكد؟')) return;
+  const nk=finBackupAll();
+  ms.forEach(function(p){ delete trialBal[p]; if(finAdj[p]) delete finAdj[p]; });
+  save('trialBal_v1',trialBal); save('finAdj_v1',finAdj);
+  const left=finPeriods();
+  if(left.length){ const cp=load('_finPer_',null); if(left.indexOf(cp)<0) save('_finPer_',left[left.length-1]); }
+  render(); toast('اتمسح '+ms.length+' ميزان شهري — النسخة الاحتياطية فيها '+nk+' مفتاح');
 }
 /* ── قوائم الدخل والمركز المالي ──
    بتتبني من الميزان نفسه: كل بند مجموع الحسابات الطرفية اللي
@@ -8983,6 +9027,17 @@ function setFinDetail(v){ save('_finDetail_', v?1:0); finOpen={}; render(); }
 /* حسابات البند كلها (مش المخصّصة للقطاع بس) عشان تقدر تخصّصها
    من جوه القائمة نفسها. اللي برّه القطاع بيبان باهت ومش بيتحسب. */
 function finLineAccounts(per, line){ return finAccounts(per, line, ''); }
+/* v17.03 — عنوان الفترة: الموازين الشهرية تراكمية، فالعنوان بيقول المدى
+   «يناير – سبتمبر 2026» بدل «سبتمبر 2026» لوحده. السنة الكاملة زي ما هي. */
+function finPeriodLabel(per){
+  const s=String(per||''), m=s.match(/^(\d{4})-(\d{1,2})$/);
+  if(!m) return moName(per);
+  const y=m[1], mi=parseInt(m[2],10);
+  const ms=finPeriods().filter(function(p){ return /^\d{4}-\d{2}$/.test(p) && p.slice(0,4)===y; });
+  const first=ms.length? ms[0] : s, fi=parseInt(String(first).slice(5,7),10);
+  if(!fi || fi>=mi) return moName(s);
+  return (AR_MONTHS[fi-1]||'')+' – '+(AR_MONTHS[mi-1]||'')+' '+y;
+}
 function finModel(per, id, detail){
   const R=finStatement(per, id), body=[];
   R.lines.forEach(l=>{
@@ -8993,7 +9048,8 @@ function finModel(per, id, detail){
         body.push({type:'sub', cells:['  '+a.name, Math.round(l.flip? -a.bal : a.bal)]}));
     }
   });
-  return {title:(FIN_TITLES[id]||'')+' — '+moName(per), header:['البيان','المبلغ'],
+  const pl=(id==='bs')? moName(per) : finPeriodLabel(per);   /* v17.03 */
+  return {title:(FIN_TITLES[id]||'')+' — '+pl, header:['البيان','المبلغ'],
     body, rowTap: detail? null : R.lines.filter(l=>!l.sub).map(l=>`toggleFinLine('${id}','${l.k}')`),
     tapCol:0, tapIcon:'▸',
     expand: detail? null : R.lines.filter(l=>!l.sub).map(l=> finOpen[id+'|'+l.k]? finLineHtml(id, l.k) : ''),
@@ -9113,7 +9169,8 @@ function finGroupedModel(per, id){
     const branchMode=!!(BT && ['sales','ret','disc','cogs'].indexOf(l.k)>=0);
     finGroupsOf(per, l, seg, branchMode).forEach(function(g){ body.push({type:'sub', cells:[g.label, Math.round(g.total)], grp:1}); });
   });
-  return {title:(FIN_TITLES[id]||'')+' — '+moName(per), header:['البيان','المبلغ'], body:body, R:R};
+  const pl=(id==='bs')? moName(per) : finPeriodLabel(per);   /* v17.03 */
+  return {title:(FIN_TITLES[id]||'')+' — '+pl, header:['البيان','المبلغ'], body:body, R:R};
 }
 function finDocRows(md){
   let lastTot=-1; md.body.forEach((r,i)=>{ if(r.type==='tot') lastTot=i; });
@@ -9209,7 +9266,7 @@ async function finDocPdf(per, key, detail, filename){
 function exportFinDoc(id, kind){
   const per=finCur(); if(!per){ toast('ارفع ميزان مراجعة الأول'); return; }
   const key=id.replace(/^fin_/,'');
-  const file=((FIN_TITLES[key]||'قائمة')+' — '+moName(per)).replace(/[\/:*?"<>|—]/g,'').trim().replace(/\s+/g,'_');
+  const file=((FIN_TITLES[key]||'قائمة')+' — '+(key==='bs'? moName(per) : finPeriodLabel(per))).replace(/[\/:*?"<>|—–]/g,'').trim().replace(/\s+/g,'_');
   if(kind==='p'){ finDocPdf(per, key, finDetailOn(), file).catch(e=>{ console.error(e); toast('تعذر إنشاء PDF'); }); return; }
   exportDocImage(finDocBodyHtml(per, key, finDetailOn()), file, false, true);
 }
@@ -9277,7 +9334,8 @@ function renderFinStatement(m, id){
   const per=finCur();
   if(!per){ m.innerHTML=`<div class="empty">ارفع ميزان مراجعة الأول من «موازين المراجعة»</div>`; return; }
   const det=finDetailOn();
-  const md=finModel(per, id, det), R=md.R;
+  /* v17.05 — الشاشة بتستخدم نفس تجميع الـPDF بالحرف (فروع + مجمل ربح لكل فرع) */
+  const md = det? finGroupedModel(per, id) : finModel(per, id, false), R=md.R;
   let bars='';
   if(!R.isBS && R.seg){
     const u=finUnassigned(per);
@@ -9295,7 +9353,7 @@ function renderFinStatement(m, id){
     <button class="mochip${det?'':' on'}" onclick="setFinDetail(0)">📄 مختصر</button>
     <button class="mochip${det?' on':''}" onclick="setFinDetail(1)">📋 مفصّل</button>
     <span class="mosep">${det? 'كل الحسابات ظاهرة وبتتطبع مع القائمة' : 'دوس على أي بند يفتحلك حساباته'}</span></div>`;
-  m.innerHTML = `<div class="hsec">${esc(FIN_TITLES[id]||'')} — ${moName(per)}</div><div id="fin_t"></div>`;
+  m.innerHTML = `<div class="hsec">${esc(FIN_TITLES[id]||'')} — ${id==='bs'? moName(per) : finPeriodLabel(per)}</div><div id="fin_t"></div>`;
   renderRepTable($('#fin_t'), 'fin_'+id, md, {boxes:bars, noColor:[1], noMedal:true});
 }
 /* ═══ قائمة المركز المالي بالتفصيل (زي ورقة العمل) ═══
@@ -13451,7 +13509,7 @@ details.v12-period>summary::after,details.v12-extra>summary::after{content:none!
   }
 })();
 /* v16.74 — رقم النسخة في الهيدر بيتكتب من مكان واحد، مش بالإيد */
-const REPORTS_VER_TXT_ = '17.02';
+const REPORTS_VER_TXT_ = '17.05';
 (function(){ try{ var el=document.getElementById('verNum'); if(el) el.textContent = 'v' + REPORTS_VER_TXT_; }catch(e){} })();
 </script>
 <!-- ===== نهاية v446 ===== -->
