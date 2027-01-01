@@ -8832,12 +8832,15 @@ function importTrialBalance(file){
         <p style="font-size:13px;line-height:1.8">${list.length} حساب (${lf.length} طرفي) —
           مدين ${fmtN(Math.round(td))} · دائن ${fmtN(Math.round(tc))}
           ${Math.abs(td-tc)>1? `<br><b style="color:var(--danger)">⚠️ الميزان مش متوازن — الفرق ${fmtN(Math.round(td-tc))}</b>`:'<br>✅ متوازن'}</p>
-        <div class="f-row"><label>السنة *</label>
-          <select id="tb_yr" style="flex:1">${(()=>{const y=new Date().getFullYear(); let o='';
-            for(let v=y+1;v>=y-4;v--) o+=`<option ${v===y?'selected':''}>${v}</option>`; return o;})()}</select>
+        <div class="f-row"><label>الشهر والسنة *</label>
+          <div style="display:flex;gap:6px">
+            <select id="tb_mo" style="flex:2">${AR_MONTHS.map((n,i)=>
+              `<option value="${String(i+1).padStart(2,'0')}" ${i===new Date().getMonth()?'selected':''}>${n}</option>`).join('')}</select>
+            <select id="tb_yr" style="flex:1">${(()=>{const y=new Date().getFullYear(); let o='';
+              for(let v=y+1;v>=y-4;v--) o+=`<option ${v===y?'selected':''}>${v}</option>`; return o;})()}</select>
+          </div>
           <div style="font-size:12px;color:var(--muted);margin-top:6px">
-            الميزان بيتحفظ باسم «سنة YYYY كاملة» — مش هيلامس أي ميزان تاني.
-            لو السنة غلط، انقله بعد الحفظ بزر «تغيير السنة».</div></div>
+            الميزان بيتحفظ للشهر ده لوحده. لو الشهر أو السنة غلط، غيّرها بعد الحفظ بزر «تغيير السنة».</div></div>
         <div class="f-actions"><button class="btn-cancel" onclick="closeSheet()">إلغاء</button>
           <button class="btn-save" onclick="commitTrialBalance()">💾 حفظ</button></div>`);
     }catch(err){ console.error(err); toast('خطأ في الملف'); }
@@ -8847,7 +8850,7 @@ function importTrialBalance(file){
 function commitTrialBalance(){
   const p=pendingImport; if(!p||p.type!=='tb') return;
   /* v16.98: «سنة كاملة» بتتخزن بمفتاح السنة لوحدها (2026) والفترات الشهرية زي ما هي */
-  const per = $('#tb_yr').value;   /* v17.03 — الرفع بقى «سنة كاملة» بس */
+  const per = $('#tb_yr').value+'-'+$('#tb_mo').value;   /* v17.08 — رفع شهري بس (بطلب المستخدم) */
   if(trialBal[per] && !confirm('ميزان '+moName(per)+' مرفوع قبل كده — تستبدله؟')) return;
   trialBal[per]=p.list; save('trialBal_v1',trialBal); if(finAdj[per]){ delete finAdj[per]; save('finAdj_v1',finAdj); } save('_finPer_',per);
   finAutoSeg(per);                                  // توزيع أوّلي على فروع PVC
@@ -13557,7 +13560,7 @@ details.v12-period>summary::after,details.v12-extra>summary::after{content:none!
   }
 })();
 /* v16.74 — رقم النسخة في الهيدر بيتكتب من مكان واحد، مش بالإيد */
-const REPORTS_VER_TXT_ = '17.07';
+const REPORTS_VER_TXT_ = '17.08';
 (function(){ try{ var el=document.getElementById('verNum'); if(el) el.textContent = 'v' + REPORTS_VER_TXT_; }catch(e){} })();
 </script>
 <!-- ===== نهاية v446 ===== -->
