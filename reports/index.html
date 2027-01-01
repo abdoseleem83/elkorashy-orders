@@ -1167,6 +1167,17 @@ body[data-sec] .mochip.on{background:var(--sec)!important}
 .v12-controls{display:flex;align-items:end;gap:12px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--border);padding:14px 16px;border-radius:14px;margin-bottom:18px}
 .v12-select{display:flex;flex-direction:column;gap:5px;flex:1;min-width:180px;font-size:10px;color:var(--muted);font-weight:700}
 .v12-select select{width:100%;background:var(--panel2);border:1px solid var(--border);border-radius:9px;padding:9px 12px;color:var(--text);font-size:13px;font-weight:700;min-height:44px}
+/* v17.07 — اختيار القائمة المالية بأيقونات ظاهرة بدل القايمة المنسدلة */
+.fin-navwrap{flex:1 1 100%;min-width:0}
+.fin-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;max-width:760px}
+.fin-navb{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:12px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font:inherit;font-weight:800;font-size:10.5px;cursor:pointer;min-width:0;transition:background .15s,color .15s}
+.fin-navb .fn-i{width:27px;height:27px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:var(--tint);color:var(--c)}
+.fin-navb .fn-i svg{width:16px;height:16px;display:block}
+.fin-navb .fn-l{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fin-navb.on{background:var(--c);border-color:var(--c);color:#fff}
+.fin-navb.on .fn-i{background:rgba(255,255,255,.24);color:#fff}
+.fin-navb:active{transform:scale(.97)}
+@media(max-width:759px){ body[data-sec="fin"] .fin-navwrap{grid-column:1 / -1} .fin-nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px} .fin-navb{padding:9px 4px;font-size:11px} }
 .v12-period{position:relative;align-self:end;flex:1;min-width:180px;font-size:12px}.v12-period summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;padding:12px;border:1px solid var(--border);border-radius:9px}.v12-period summary span{font-size:10px;color:#6aa6f7}.v12-period>div{padding-top:12px}.v12-period[open]{flex-basis:100%}
 .v12-extra{margin:14px 0;border:1px solid var(--border);border-radius:12px;padding:0 14px;background:var(--panel)}.v12-extra>summary{cursor:pointer;color:var(--muted);font-size:11.5px;padding:12px 0}.v12-extra[open]>summary{margin-bottom:10px;border-bottom:1px solid var(--border)}
 .v12-intro h2{font-size:23px;margin:0}.v12-intro p{font-size:12px;color:var(--muted);margin-bottom:24px}
@@ -8724,6 +8735,18 @@ async function finUnlock(){
   finUnlocked=true; closeSheet(); render();
 }
 function finLock(){ finUnlocked=false; render(); toast('اتقفلت'); }
+/* v17.07 — أيقونات القوائم المالية: شكل ولون لكل قائمة */
+const FIN_NAV=[['tb','الموازين','موازين المراجعة','scale','#2563eb','#e6eeff'],
+  ['isco','الشركة','دخل الشركة','building','#0ea5e9','#e2f5fe'],
+  ['ispvc','PVC','دخل PVC','brick','#10b981','#e3f8ef'],
+  ['isfac','المصنع','دخل المصنع','warehouse','#f59e0b','#fdf1dc'],
+  ['bs','المركز المالي','المركز المالي','chart','#8b5cf6','#f0e9fe'],
+  ['seg','القطاعات','توزيع القطاعات','tag','#ec4899','#fde8f1']];
+function finNav(active){
+  return '<div class="fin-navwrap"><div class="fin-nav">'+FIN_NAV.map(function(x){
+    return `<button type="button" class="fin-navb${x[0]===active?' on':''}" style="--c:${x[4]};--tint:${x[5]}" onclick="setFinView('${x[0]}')" title="${esc(x[2])}" aria-label="${esc(x[2])}"><span class="fn-i">${ico(x[3])}</span><span class="fn-l">${esc(x[1])}</span></button>`;
+  }).join('')+'</div></div>';
+}
 function renderFinance(m){
   if(!finUnlocked){
     m.innerHTML = `<div class="lockbox"><b>القوائم المالية</b><p>الشاشة دي محمية بكلمة سر.</p>
@@ -12146,7 +12169,7 @@ function renderFinance(m){
   if(!v){
     m.innerHTML=`<div class="v12-intro"><h2>مكتبة القوائم المالية</h2><p>اختر القائمة لعرضها مباشرة</p></div><div class="v12-library">${FIN_VIEWS.map(x=>`<button class="v12-module" onclick="setFinView('${x.id}')"><span class="v12-module-text"><b>${esc(reportName(x.name))}</b><small>${esc(FIN_DESC[x.id])}</small></span><span class="v12-arrow">←</span></button>`).join('')}</div><button class="v12-lock-btn" onclick="finLock()">قفل القوائم</button>`;return;
   }
-  m.innerHTML=`<div class="v12-controls">${viewSelect('القائمة',FIN_VIEWS,v,'setFinView(this.value)')}${ps.length?`<label class="v12-select"><span>الفترة</span><select aria-label="الفترة المالية" onchange="setFinPeriod(this.value)">${ps.map(p=>`<option value="${p}" ${p===per?'selected':''}>${esc(moName(p))}</option>`).join('')}</select></label>`:''}<button class="v12-lock-btn" onclick="finLock()" title="قفل القوائم المالية">قفل</button></div><div id="fin_c"></div>`;
+  m.innerHTML=`<div class="v12-controls">${finNav(v)}${ps.length?`<label class="v12-select"><span>الفترة</span><select aria-label="الفترة المالية" onchange="setFinPeriod(this.value)">${ps.map(p=>`<option value="${p}" ${p===per?'selected':''}>${esc(moName(p))}</option>`).join('')}</select></label>`:''}<button class="v12-lock-btn" onclick="finLock()" title="قفل القوائم المالية">قفل</button></div><div id="fin_c"></div>`;
   const c=$('#fin_c');
   if(v==='tb') renderTrialBalance(c);else if(v==='seg') renderFinSegments(c);else renderFinStatement(c,v);
 }
@@ -13534,7 +13557,7 @@ details.v12-period>summary::after,details.v12-extra>summary::after{content:none!
   }
 })();
 /* v16.74 — رقم النسخة في الهيدر بيتكتب من مكان واحد، مش بالإيد */
-const REPORTS_VER_TXT_ = '17.06';
+const REPORTS_VER_TXT_ = '17.07';
 (function(){ try{ var el=document.getElementById('verNum'); if(el) el.textContent = 'v' + REPORTS_VER_TXT_; }catch(e){} })();
 </script>
 <!-- ===== نهاية v446 ===== -->
